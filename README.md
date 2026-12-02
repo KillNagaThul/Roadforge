@@ -1,35 +1,117 @@
-# Roadforge
+<p align="center">
+  <img src="docs/img/banner_en.jpg" alt="Roadforge — Editor for ROADCRAFT" width="100%">
+</p>
 
-Editor para **ROADCRAFT** (Windows): vehículos, ruedas y neumáticos, equipo de trabajo, mods, arena infinita, carreteras libres y partidas.
-Interfaz oscura en gris/ámbar, con tamaño de texto ajustable.
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Download / Descargar</b></a> ·
+  <a href="#english">English</a> ·
+  <a href="#español">Español</a> ·
+  <a href="NOTICE.md">Credits / Créditos</a>
+</p>
 
-*Windows editor for ROADCRAFT: vehicles, wheels and tyres, work equipment, mods, infinite arena, free roads and save games.*
+<p align="center">
+  <img src="docs/img/visor3d.gif" alt="3D vehicle viewer" width="720">
+</p>
 
-> **Basado en [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) de @OscarD0823 (licencia MIT).**
-> Roadforge es una versión muy modificada con interfaz propia, pero conserva el visor 3D y varias ventanas del original.
-> Detalles en [NOTICE.md](NOTICE.md).
+---
 
-## Descarga e instalación
-1. Ve a **Releases** y descarga `Roadforge_7.0.6.zip`.
-2. Descomprímelo y ejecuta `Instalar_Roadforge_7.0.6.exe` (cierra antes Roadforge y ROADCRAFT).
-3. Se instala encima de la versión anterior, sin tocar tus datos, borradores, recetas ni partidas.
+## English
 
-Windows SmartScreen o tu antivirus pueden avisar porque el instalador **no está firmado**: «Más información → Ejecutar de todas formas».
-Puedes comprobar el archivo con el SHA-256 de `SHA256SUMS.txt`.
+**Roadforge** is a Windows editor for **ROADCRAFT**. Browse every vehicle in the game, see it in a 3D viewer with real measurements, and tune engine, suspension, transmission, wheels, tyres and work equipment — then apply everything to the game in one click. It also installs Nexus mods without losing your changes, and edits your save games safely.
 
-## Qué hace
-- Biblioteca y ficha de vehículos con visor 3D y cotas.
-- Ruedas y neumáticos: ancho visible y de agarre, Ø, subida del vehículo por ruedas mayores.
-- Equipo de trabajo (grúa, brazos, winch, imán).
-- Mods (activar/desactivar) y «Mis modificaciones» con «antes → ahora».
-- Arena infinita, carreteras libres y partidas.
+Dark grey and amber interface, with adjustable text size (Small → Very large) and English / Spanish language.
 
-## Aviso
-Herramienta **no oficial**. No incluye archivos del juego: lee modelos y texturas de tu propia instalación de ROADCRAFT.
-Haz copia de seguridad de tus partidas. Se ofrece «tal cual», sin garantía.
+> Based on [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) by **@OscarD0823** (MIT license). Roadforge has its own interface and many new features, but keeps the original 3D viewer and some windows. See [NOTICE.md](NOTICE.md).
 
-## Contenido de este repositorio
-`Fuentes/` contiene los archivos propios de Roadforge y los scripts de parche aplicados sobre la base de Auralis. `Fuentes/marca/` contiene el logo y las imágenes del instalador.
+### Features
 
-## Licencia
-MIT. Copyright (c) 2026 OscarD0823 (base) y TCN Design Studio (modificaciones). Ver [LICENSE](LICENSE) y [NOTICE.md](NOTICE.md).
+| | |
+|---|---|
+| **Vehicle library** | All vehicles and trailers, filtered by type (scouts, cargo, forestry, road works, cranes…) and state (new, restored, rusty, modified). |
+| **3D viewer** | Real game model on a turntable, jump to cab or each axle, measurements (width, height, wheelbase, ride height). |
+| **Parameter inspector** | Engine, fuel, suspension, transmission, steering, traction and work equipment, with the allowed range and quick presets (Low / Medium / High). |
+| **Wheels & tyres** | Use any tyre from any vehicle. Shows visible width, diameter and grip width, “widest first” sorting, and how much the vehicle rises with bigger wheels. |
+| **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. |
+| **Mods** | Drop the Nexus `.zip` as downloaded. Backup before install, on/off switch, clash check, and your own changes are re-applied on top. |
+| **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`, with automatic verified backup. |
+| **Extras** | Infinite arena (F9) and free roads. |
+
+### Screenshots
+
+<p align="center">
+  <img src="docs/img/05_biblioteca.jpg" width="49%" alt="Library">
+  <img src="docs/img/01_ficha_visor3d.jpg" width="49%" alt="Vehicle sheet and 3D viewer">
+  <img src="docs/img/02_cotas.jpg" width="49%" alt="Measurements">
+  <img src="docs/img/03_ruedas.jpg" width="49%" alt="Wheels and tyres">
+  <img src="docs/img/04_selector_neumaticos.jpg" width="49%" alt="Tyre picker">
+  <img src="docs/img/06_mis_modificaciones.jpg" width="49%" alt="My modifications">
+  <img src="docs/img/07_mods.jpg" width="49%" alt="Mods">
+  <img src="docs/img/08_partidas.jpg" width="49%" alt="Save games">
+</p>
+
+*The interface in the screenshots is in Spanish; switch to English in Settings → Language.*
+
+### Install
+
+1. Download **Roadforge_7.0.6.zip** from [Releases](../../releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.0.6.exe`.
+3. It installs over any previous version and keeps your data, drafts, recipes and saves.
+
+The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
+
+**Requirements:** Windows 10/11 (64-bit) and ROADCRAFT installed (Steam).
+
+### Good to know
+
+- Close ROADCRAFT before applying changes. A backup of the game files is made first.
+- Back up your saves before editing them.
+- The 3D viewer is a local preview, not the game engine: some special materials, tracks and equipment animations may look different.
+- Unofficial tool, not affiliated with the ROADCRAFT rights holders. It ships **no game files**: models and textures are read from your own installation.
+
+---
+
+## Español
+
+**Roadforge** es un editor para **ROADCRAFT** en Windows. Recorre todos los vehículos del juego, míralos en un visor 3D con sus medidas reales y ajusta motor, suspensión, transmisión, ruedas, neumáticos y equipo de trabajo; después lo aplicas todo al juego con un clic. También instala mods de Nexus sin perder tus cambios y edita tus partidas de forma segura.
+
+Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → Muy grande) y en español o inglés.
+
+> Basado en [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) de **@OscarD0823** (licencia MIT). Roadforge tiene interfaz propia y muchas funciones nuevas, pero conserva el visor 3D y algunas ventanas del original. Más en [NOTICE.md](NOTICE.md).
+
+### Qué hace
+
+| | |
+|---|---|
+| **Biblioteca** | Todos los vehículos y tráileres, con filtros por tipo (exploradores, carga, forestal, obras viales, grúas…) y estado (nuevo, restaurado, oxidado, modificado). |
+| **Visor 3D** | El modelo real del juego en una plataforma giratoria, saltos a la cabina o a cada eje y cotas (ancho, alto, distancia entre ejes, altura de suspensión). |
+| **Inspector de parámetros** | Motor, combustible, suspensión, transmisión, dirección, tracción y equipo de trabajo, con el rango permitido y valores rápidos (Poco / Medio / Alto). |
+| **Ruedas y neumáticos** | Usa el neumático de cualquier vehículo. Muestra ancho visible, diámetro y ancho de agarre, orden «Más anchos primero» y cuánto sube el vehículo con ruedas mayores. |
+| **Mis modificaciones** | Todo lo que guardas queda como receta: vuelve a aplicarlo tras una actualización del juego, compruébalo, vuelve a la copia anterior, impórtalo o expórtalo. |
+| **Mods** | Suelta el `.zip` de Nexus tal cual. Copia de seguridad antes de instalar, interruptor para activar o desactivar, aviso de choques y tus cambios se vuelven a aplicar encima. |
+| **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`, con copia automática verificada. |
+| **Extras** | Arena infinita (F9) y carreteras libres. |
+
+### Instalación
+
+1. Descarga **Roadforge_7.0.6.zip** desde [Releases](../../releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.0.6.exe`.
+3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
+
+El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.
+
+**Requisitos:** Windows 10/11 (64 bits) y ROADCRAFT instalado (Steam).
+
+### Conviene saber
+
+- Cierra ROADCRAFT antes de aplicar cambios. Antes se hace una copia de los archivos del juego.
+- Haz copia de tus partidas antes de editarlas.
+- El visor 3D es una vista previa local, no el motor del juego: algunos materiales, orugas y animaciones pueden verse distintos.
+- Herramienta no oficial, sin relación con los titulares de ROADCRAFT. **No incluye archivos del juego**: lee los modelos y texturas de tu propia instalación.
+
+---
+
+## Licencia / License
+
+MIT. Copyright (c) 2026 OscarD0823 (base project) and TCN Design Studio (Roadforge). See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and [`licenses/`](licenses/).
+
+Cambios de cada versión / Changelog: [CHANGELOG.md](CHANGELOG.md). Código: [`Fuentes/`](Fuentes/).
