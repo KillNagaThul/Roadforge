@@ -1,0 +1,1135 @@
+// Roadforge 0.25 — interfaz propia (Biblioteca, Ficha, Mods, Mis modificaciones, Partidas, Ajustes).
+// Usa la API de preload (window.roadcraft, window.rcmods, window.rcss) y reutiliza de la versión anterior
+// solo el visor 3D y las ventanas de Ruedas, Arena infinita y Carreteras libres (window.__RFV).
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RC = () => window.roadcraft, MODS = () => window.rcmods, RCSS = () => window.rcss;
+let V = null; // Vue y componentes antiguos
+
+// ------------------------------------------------------------------ estado
+const S = {
+  locale: 'es', version: '—', scan: null, scanning: false, scanError: '',
+  view: 'library', cat: 'all', chip: 'all', sort: 'az', sortOpen: false, q: '',
+  sel: null, tab: null,
+  sand: null, road: null, mods: null, modsDisabled: [], recipe: null, recipeChip: 'all', recipeQ: '', recipeOpen: {},
+  saves: [], save: null, saveTab: 'stats', saveQ: '', savesLoading: false, paint: null,
+  modPreview: null, modResult: '', recipeResult: '', busy: null, toast: null, viewerKey: 0,
+};
+const SCALES = [['Pequeño', 'Small', 0.92], ['Normal', 'Normal', 1.0], ['Grande', 'Large', 1.12], ['Muy grande', 'Extra large', 1.25]];
+let scaleIdx = 1; try { const v = parseInt(localStorage.getItem('rf.textScale2'), 10); if (v >= 0 && v < SCALES.length) scaleIdx = v; } catch {}
+const THEMES = { industrial: 'Forge Industrial', engineering: 'Forge Engineering' };
+const THEME_KEY = 'rf.graphicTheme';
+function applyTheme(value) {
+  document.documentElement.dataset.rfTheme = Object.hasOwn(THEMES, value) ? value : 'industrial';
+}
+const REFERENCE_KEY = 'rf.originalReference';
+const REFERENCE_COLOR_KEY = 'rf.originalReferenceColor';
+const REFERENCE_COLORS = {
+  cyan: ['Azul claro','Light blue',0xb6dffa],
+  yellow: ['Amarillo','Yellow',0xffe500],
+  red: ['Rojo','Red',0xff404a],
+  orange: ['Naranja','Orange',0xff861b],
+  green: ['Verde','Green',0x65ff38],
+  magenta: ['Magenta','Magenta',0xff4fe0]
+};
+let referenceColor = 'yellow';
+try {
+  const value = localStorage.getItem(REFERENCE_COLOR_KEY);
+  if (Object.hasOwn(REFERENCE_COLORS,value)) referenceColor = value;
+} catch {}
+function referenceColorOptions() {
+  return Object.entries(REFERENCE_COLORS).map(([key,[es,en]]) =>
+    `<option value="${key}"${key === referenceColor ? ' selected' : ''}>${L(es,en)}</option>`).join('');
+}
+let showDims = true;
+try { if (localStorage.getItem('rf.dims') === 'off') showDims = false; } catch {}
+let originalReference = 'edges';
+try { if (localStorage.getItem(REFERENCE_KEY) === 'off') originalReference = 'off'; } catch {}
+let savedTheme;
+try { savedTheme = localStorage.getItem(THEME_KEY); } catch {}
+applyTheme(savedTheme);
+const L = (es, en) => S.locale === 'en' ? en : es;
+const HEIGHT_LABELS = {
+  sharedSuspensionHeight: ['Altura de suspensión delantera y trasera (compartida)', 'Shared front and rear suspension height'],
+  middleSuspensionHeight: ['Altura de suspensión central', 'Middle suspension height'],
+  middleRearSuspensionHeight: ['Altura de suspensión central trasera', 'Middle-rear suspension height']
+};
+const t = k => Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
+
+// ------------------------------------------------------------------ borradores (mismo formato que antes)
+const DKEY = 'roadcraft-studio-recovery-v1';
+let D = { version: 1, entries: {} };
+try { const j = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (j && j.entries) D = j; } catch {}
+let dTimer = 0;
+function saveDrafts() { clearTimeout(dTimer); dTimer = setTimeout(() => { try { D.selected = S.sel || undefined; localStorage.setItem(DKEY, JSON.stringify(D)); } catch {} }, 300); }
+function draftOf(e) {
+  if (!D.entries[e.id]) { const v = Object.fromEntries(e.parameters.map(p => [p.id, p.value])); D.entries[e.id] = { values: v, baseline: { ...v }, conflicts: [], applyToVariants: true }; }
+  return D.entries[e.id];
+}
+const same = (a, b) => Object.is(a, b) || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-12);
+function pending(id) { const d = D.entries[id]; return !!d && (!!(d.conflicts || []).length || Object.keys(d.values).some(k => k !== 'infiniteSand' && !same(d.values[k], d.baseline[k]))); }
+function pendingCount(id) { const d = D.entries[id]; return d ? Object.keys(d.values).filter(k => k !== 'infiniteSand' && !same(d.values[k], d.baseline[k])).length : 0; }
+function reconcile(d, e) { // igual que la versión anterior: detecta conflictos si el archivo cambió por fuera
+  const now = new Map(e.parameters.map(p => [p.id, p.value])); const c = new Set();
+  for (const k of new Set([...Object.keys(d.values), ...now.keys()])) {
+    const ch = !same(d.values[k], d.baseline[k]);
+    if (!now.has(k)) { if (ch) c.add(k); else { delete d.values[k]; delete d.baseline[k]; } continue; }
+    const a = now.get(k);
+    if (!ch || same(d.values[k], a)) { d.values[k] = a; d.baseline[k] = a; } else if (!same(d.baseline[k], a)) c.add(k);
+  }
+  d.conflicts = [...c];
+}
+
+// ------------------------------------------------------------------ utilidades
+const entries = () => S.scan?.entries ?? [];
+const entryById = id => entries().find(e => e.id === id);
+const hide = e => V ? V.RSShide(e) : (!!e.access?.baseVariant || e.kind === 'ai');
+const inCat = (e, c) => V ? V.Wo(e, c) : true;
+const STATUS = { nuevo: 'new', new: 'new', restaurado: 'res', restored: 'res', oxidado: 'rusty', rusty: 'rusty', viejo: 'rusty', old: 'rusty' };
+function splitName(e) {
+  const m = /^(.*?)\s+[·\-–]\s+((nuevo|restaurado|oxidado|viejo|new|restored|rusty|old)\b.*)$/i.exec(e.name || ''); let st = m ? STATUS[m[3].toLowerCase()] : null;
+  if (!st && e.rusty) st = 'rusty';
+  return { base: m && st ? m[1] : e.name, st, stLabel: m && st ? m[2].trim() : (st === 'rusty' ? L('Oxidado', 'Rusty') : '') };
+}
+const stTag = st => st === 'new' ? 'g' : st === 'rusty' ? 'o' : 'b';
+function savedChanges(e) { return e.parameters.filter(p => p.id !== 'infiniteSand' && p.original !== undefined && !same(p.value, p.original)).length; }
+function num(x) {
+  if (typeof x === 'number') return x; if (x == null) return NaN;
+  let s = String(x).trim().replace(/\s| /g, ''); if (!s) return NaN;
+  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (s.includes(',')) s = s.replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return /^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s) ? Number(s) : NaN;
+}
+// valores internos (del juego / atributos data-x): siempre con punto decimal, nunca separador de miles
+function numJS(x) { if (typeof x === 'number') return x; const n = Number(String(x ?? '').trim()); return String(x ?? '').trim() !== '' && isFinite(n) ? n : num(x); }
+function fmt(n, raw) {
+  if (typeof n !== 'number' || !isFinite(n)) return String(n ?? '—');
+  const a = Math.abs(n); const d = a >= 1e5 ? 0 : a >= 100 ? 3 : 6;
+  return n.toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES', { maximumFractionDigits: d });
+}
+const fmtTime = ms => { try { return new Intl.DateTimeFormat(S.locale, { hour: '2-digit', minute: '2-digit' }).format(ms); } catch { return ''; } };
+const fmtDate = s => { try { return new Date(s).toLocaleString(S.locale === 'en' ? 'en-GB' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' }); } catch { return String(s); } };
+const fmtDay = s => { try { return new Date(s).toLocaleDateString(S.locale === 'en' ? 'en-GB' : 'es-ES'); } catch { return String(s); } };
+const mb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(n > 104857600 ? 0 : 1) + ' MB';
+function rangeOf(p) {
+  const o = typeof p.original === 'number' ? p.original : num(p.value);
+  let lo = p.minimum, hi = p.maximum;
+  if (!(isFinite(lo) && isFinite(hi) && hi > lo)) { if (isFinite(o) && o !== 0) { lo = Math.min(o * .5, o * 1.5); hi = Math.max(o * .5, o * 1.5); } else { lo = 0; hi = 1; } }
+  return [lo, hi];
+}
+function decimalsOf(n) { const s = String(n); const i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; }
+function variantsOf(e) {
+  const k = V && V.Go(e); if (!k) return [];
+  return entries().filter(n => n.id !== e.id && n.filePath === e.filePath && V.Go(n) === k);
+}
+const ICON = {
+  nLib: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+  nMine: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+  nMods: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="M3.3 7.6 12 12l8.7-4.4M12 22V12"/></svg>',
+  nSave: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca0" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  gear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2b705" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  down: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f2b705" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>',
+  info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f2b705" stroke-width="2" aria-hidden="true" style="margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>',
+  ok: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4fcf72" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  warn: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f2b705" stroke-width="2" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>',
+  truck: '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#4a4c50" stroke-width="1.5" aria-hidden="true"><path d="M2 16V6h11v10M13 9h4l3 4v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+};
+
+// ------------------------------------------------------------------ avisos, confirmaciones, progreso
+function toast(type, msg) { S.toast = { type, msg }; paintOverlays(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = null; paintOverlays(); }, type === 'error' ? 7000 : 4500); }
+const fail = e => toast('error', e instanceof Error ? e.message : String(e));
+function ask(title, html, yes = L('Continuar', 'Continue'), no = L('Cancelar', 'Cancel')) {
+  return new Promise(res => {
+    const m = document.createElement('div'); m.className = 'rf-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    m.innerHTML = `<div><h3>${esc(title)}</h3><div class="bd">${html}</div><div class="ft"><button class="rf-ghost" data-n>${esc(no)}</button><button class="rf-prim" data-y>${esc(yes)}</button></div></div>`;
+    const done = v => { m.remove(); res(v); };
+    m.querySelector('[data-y]').onclick = () => done(true); m.querySelector('[data-n]').onclick = () => done(false);
+    m.addEventListener('keydown', ev => { if (ev.key === 'Escape') done(false); });
+    $('#rf').appendChild(m); m.querySelector('[data-y]').focus();
+  });
+}
+function busy(text, pct) { S.busy = text == null ? null : { text, pct }; paintOverlays(); }
+function paintOverlays() {
+  let o = $('#rf-ov'); if (!o) return;
+  o.innerHTML = (S.busy ? `<div class="rf-busy"><div><div class="rf-loader"></div>${esc(S.busy.text)}${S.busy.pct != null ? `<div class="rf-prog"><i style="width:${S.busy.pct}%"></i></div>` : ''}</div></div>` : '') +
+    (S.toast ? `<div class="rf-toast ${S.toast.type === 'error' ? 'err' : S.toast.type === 'warn' ? 'warn' : ''}" role="status"><b>${S.toast.type === 'error' ? L('Error', 'Error') : '✓'}</b><span>${esc(S.toast.msg)}</span></div>` : '');
+}
+
+// ------------------------------------------------------------------ carga de datos
+async function scan() {
+  S.scanning = true; render();
+  try { applyScan(await RC().scan()); S.scanError = ''; } catch (e) { S.scanError = e.message || String(e); fail(e); }
+  finally { S.scanning = false; render(); }
+}
+function applyScan(r) {
+  for (const e of r.entries) { const d = D.entries[e.id]; if (d) { const s = e.parameters.find(p => p.id === 'infiniteSand'); if (s) { d.values.infiniteSand = s.value; d.baseline.infiniteSand = s.value; } reconcile(d, e); } }
+  S.scan = r; if (S.sel && !entryById(S.sel)) { S.sel = null; if (S.view === 'ficha') S.view = 'library'; }
+  saveDrafts();
+}
+async function pollStatus() {
+  try { S.sand = await RC().getInfiniteSandStatus(); } catch {}
+  paintHead(); paintNav();
+}
+async function loadRoad() { try { S.road = await RC().getRoadZoneStatus(); } catch {} paintNav(); }
+async function loadMods() {
+  try { const r = await MODS().state(); if (r.ok) S.mods = r.data; } catch {}
+  try { const r = await MODS().disabled(); if (r.ok) S.modsDisabled = r.data || []; } catch {}
+  paintNav();
+}
+async function loadRecipe() { try { const r = await RCSS().state(); if (r.ok) S.recipe = r.data; } catch {} paintNav(); }
+async function loadSaves(keep = true) {
+  S.savesLoading = true;
+  try {
+    const cur = keep ? S.save?.filePath : null;
+    S.saves = await RC().findSaveGames();
+    const fp = cur && S.saves.some(s => s.filePath === cur) ? cur : S.saves[0]?.filePath;
+    if (fp) await openSave(fp, false); else S.save = null;
+  } catch (e) { fail(e); } finally { S.savesLoading = false; }
+  paintNav(); if (S.view === 'saves') render();
+}
+async function openSave(fp, rr = true) {
+  try { S.save = structuredClone(await RC().readSaveGame(fp)); } catch (e) { fail(e); }
+  const pm = S.save?.companyCustomization?.truckMaterialName;
+  if (pm) { try { const p = await RC().getCompanyPaint(pm); if ((p?.id ?? null) !== (S.paint?.id ?? null)) { S.paint = p; S.viewerKey++; } } catch {} }
+  if (rr && S.view === 'saves') render();
+}
+
+// ------------------------------------------------------------------ Vue (visor 3D y ventanas antiguas)
+let M = null; // estado reactivo de las ventanas
+function mountVueModals() {
+  M = V.reactive({ sand: false, road: false, wheels: false, item: null, name: '', checkedAt: null });
+  const host = document.createElement('div'); host.className = 'rf-vue-modals'; document.body.appendChild(host);
+  // Las ventanas antiguas se cerraban al pulsar dentro de ellas (p. ej. «Elegir neumático»): solo se cierran con × o Esc.
+  let downTarget = null;
+  host.addEventListener('pointerdown', ev => { downTarget = ev.target; }, true);
+  host.addEventListener('click', ev => { if (ev.target && ev.target.tagName === 'DIALOG') { ev.stopImmediatePropagation(); ev.stopPropagation(); } downTarget = null; }, true);
+  V.createApp({ render: () => [
+    V.h(V.sand, { open: M.sand, 'onUpdate:open': v => { M.sand = v; if (!v) pollStatus(); }, t, checkedAt: M.checkedAt, onStatus: () => pollStatus(), onBusy: () => {}, onChanged: () => scan(), onRoads: () => { M.sand = false; M.road = true; } }),
+    V.h(V.road, { open: M.road, 'onUpdate:open': v => { M.road = v; if (!v) loadRoad(); }, t, checkedAt: M.checkedAt, onStatus: s => { S.road = s; paintNav(); }, onError: fail }),
+    M.item ? V.h(V.wheels, { key: M.item, open: M.wheels, 'onUpdate:open': v => { M.wheels = v; if (!v) { RFW.edits = null; syncViewer(); } }, itemId: M.item, vehicleName: M.name, t, onError: fail }) : null,
+  ] }).mount(host);
+}
+
+// 0.26 — visor 3D en taller: altura de suspensión y tamaño de neumático en directo, con silueta del original
+let RFW = { id:null, saved:[], edits:null };
+let wheelLoad = 0;
+function pDelta(e, ids) { for (const id of ids) { const p = e.parameters.find(x => x.id === id); if (p && p.original !== undefined) { const a = numJS(curVal(e, p)), b = numJS(p.original); if (isFinite(a) && isFinite(b)) return a - b; } } return 0; }
+function wheelTargets(wheels, edits) {
+  return Object.fromEntries(wheels.flatMap(wheel => {
+    const current = wheel.data;
+    const original = wheel.original ?? current;
+    if (!current || !(current.radius > 0) || !(current.width > 0)) return [];
+    const draft = edits?.[wheel.className];
+    const radius = draft?.radius > 0 ? draft.radius : current.radius;
+    const width = draft?.width > 0 ? draft.width : current.width;
+    const geom = draft?.geomRadius > 0 ? draft.geomRadius : current.geomRadius;
+    return [[wheel.className,{
+      radius, width, model: draft?.model || current.model, loadedModel: current.model,
+      geom: geom > 0 ? geom : 1, loadedGeom: current.geomRadius > 0 ? current.geomRadius : 1,
+      originalRadius: original.radius > 0 ? original.radius : current.radius,
+      originalWidth: original.width > 0 ? original.width : current.width
+    }]];
+  }));
+}
+addEventListener('rf-wheels-edit', ev => {
+  const e = S.view === 'ficha' ? entryById(S.sel) : null;
+  if (!e) return;
+  if (!ev.detail) {
+    RFW.edits = null;
+    syncViewer();
+    return;
+  }
+  if (ev.detail.itemId !== e.id) return;
+  ++wheelLoad;
+  RFW = { id:e.id, saved:ev.detail.wheels, edits:ev.detail.edits };
+  syncViewer();
+});
+// 6.0.2: el editor de ruedas se abre sin bloquear el resto de la ventana, para poder girar y hacer zoom en el visor.
+{ const modal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    if (this.classList.contains('wheel-dialog') && $('#rf-fright')) { this.show(); setTimeout(dockWheels, 0); return; }
+    return modal.call(this);
+  };
+  addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape') return;
+    const d = document.querySelector('.rf-vue-modals .wheel-dialog[open]');
+    if (d && !d.matches(':modal')) { ev.preventDefault(); d.dispatchEvent(new Event('cancel', { cancelable: true })); }
+  });
+}
+addEventListener('rf-wheels-open', () => { syncViewer(); setTimeout(dockWheels, 30); });
+function dockWheels() {
+  const d = document.querySelector('.rf-vue-modals .wheel-dialog[open]'), col = $('#rf-fright'); if (!d) return;
+  if (!col || getComputedStyle(col.closest('.rf-fbody')).gridTemplateColumns.split(' ').length < 2 || col.getBoundingClientRect().height < 320) {
+    d.classList.remove('rf-docked');
+    d.removeAttribute('style');
+    if (col && !d.classList.contains('rf-wheel-sheet')) $('#rf-view')?.scrollIntoView({block:'start'});
+    d.classList.toggle('rf-wheel-sheet', !!col);
+    return;
+  }
+  d.classList.remove('rf-wheel-sheet');
+  const c = col.getBoundingClientRect(); d.classList.add('rf-docked');
+  for (const [k, v] of [['left', c.left], ['top', c.top], ['width', c.width], ['height', c.height], ['max-height', c.height]]) d.style.setProperty(k, Math.round(v) + 'px', 'important');
+}
+addEventListener('resize', () => setTimeout(dockWheels, 50));
+async function loadWheelRatio(e) {
+  const token = ++wheelLoad;
+  if (RFW.id !== e.id) RFW = { id:e.id, saved:[], edits:null };
+  if (e.sourceType !== 'pak') return;
+  try {
+    const data = await RC().getWheels(e.id);
+    if (token !== wheelLoad || RFW.id !== e.id || RFW.edits) return;
+    RFW.saved = data?.wheels ?? [];
+  } catch {}
+}
+function pVal(e, ids) { for (const id of ids) { const p = e.parameters.find(x => x.id === id); if (p && p.original !== undefined) { const a = numJS(curVal(e, p)), b = numJS(p.original); if (isFinite(a) && isFinite(b)) return { v:a, o:b }; } } return null; }
+const cmTxt = m => { const c = Math.round(m * 100); return (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c) + ' cm'; };
+function syncViewer() {
+  const e = S.view === 'ficha' ? entryById(S.sel) : null; if (!e) return;
+  const df = pDelta(e, ['frontSuspensionHeight', 'axleFrontHeight', 'axleSharedHeight']), dr = pDelta(e, ['rearSuspensionHeight', 'axleRearHeight', 'axleSharedHeight']);
+  const wheels = RFW.id === e.id ? wheelTargets(RFW.saved, RFW.edits) : {};
+  const v = globalThis.__rfViewer;
+  let res = null;
+  if (v?.rfSet) {
+    try { res = v.rfSet({df, dr, wheels, wheelEditing: !!M?.wheels,
+      reference:originalReference, referenceColor:REFERENCE_COLORS[referenceColor][2], dims:showDims, lang:S.locale === 'en' ? 'en' : 'es',
+      hf:pVal(e, ['frontSuspensionHeight', 'axleFrontHeight', 'axleSharedHeight']), hr:pVal(e, ['rearSuspensionHeight', 'axleRearHeight', 'axleSharedHeight'])}); }
+    catch (err) { console.warn('rfSet',err); }
+  }
+  const host = document.querySelector('#rf-view .drive-scene'); if (!host) return;
+  paintNavx(host);
+  let box = host.querySelector('.rf-pose');
+  const edited = Object.values(wheels).filter(w =>
+    Math.abs(w.radius-w.originalRadius)>1e-4 || Math.abs(w.width-w.originalWidth)>1e-4 || w.model!==w.loadedModel);
+  if (Math.abs(df)<1e-4 && Math.abs(dr)<1e-4 && !edited.length) { box?.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.className = 'rf-pose'; host.appendChild(box); }
+  let h = `<div class="k">${L('Cambios respecto al original', 'Changes from original')}</div>`;
+  if (Math.abs(df)>=1e-4 || Math.abs(dr)>=1e-4) h += `<div>${L('Altura de suspensión', 'Suspension height')} · ${L('Delante','Front')} <b>${cmTxt(df)}</b> · ${L('Detrás','Rear')} <b>${cmTxt(dr)}</b></div>`;
+  if (edited.length === 1) {
+    const [w] = edited;
+    h += `<div>${L('Neumático', 'Tyre')} Ø <b>${fmt(w.radius * 2)} m</b> · ${L('Ancho de agarre','Grip width')} <b>${fmt(w.width)} m</b></div>`;
+  } else if (edited.length > 1) h += `<div>${L('Juegos de neumáticos con cambios','Changed tyre sets')} <b>${edited.length}</b></div>`;
+  if (v?.rfReferenceParts?.length && (!res || (edited.length && !res.matched))) {
+    h += `<div class="n">${L('El modelo no identifica estas ruedas para la vista en directo.', 'This model does not identify these wheels for live preview.')}</div>`;
+  }
+  box.innerHTML = h;
+}
+addEventListener('rf-viewer-ready', () => setTimeout(() => { const vw = globalThis.__rfViewer; if (vw?.rfSetView && view3d !== 'persp') vw.rfSetView(view3d); navxAxles = -1; syncViewer(); }, 0));
+addEventListener('rf-view', ev => { const v = ev.detail?.view || 'persp'; if (v !== view3d) { view3d = v; try { localStorage.setItem('rf.view3d', v); } catch {} } paintViewMenu(); });
+let viewer = null; // { key, el, app }
+function placeViewer(slot, e) {
+  const key = `${e.id}:${S.paint?.id ?? 'original'}:${S.viewerKey}:${S.locale}`;
+  if (viewer && viewer.key === key) { slot.replaceWith(viewer.el); setTimeout(syncViewer, 0); return; }
+  loadWheelRatio(e).then(syncViewer);
+  if (viewer) { try { viewer.app.unmount(); } catch {} viewer.el.remove(); viewer = null; }
+  const el = document.createElement('div'); el.className = 'rf-view'; el.id = 'rf-view'; slot.replaceWith(el);
+  const inner = document.createElement('div'); el.appendChild(inner);
+  try { const app = V.createApp({ render: () => V.h(V.viewer, { entry: e, companyPaint: S.paint, t }) }); app.mount(inner); viewer = { key, el, app }; }
+  catch (err) { el.innerHTML = `<div class="rf-empty">${esc(err.message || err)}</div>`; }
+}
+function dropViewer() { if (viewer) { try { viewer.app.unmount(); } catch {} viewer.el.remove(); viewer = null; } }
+
+
+// ------------------------------------------------------------------ 7.0 · TALLER
+// Biblioteca a la izquierda (plegable), visor 3D en el centro, inspector a la derecha.
+let libOpen = true; try { libOpen = localStorage.getItem('rf.libPanel') !== 'off'; } catch {}
+let libScroll = 0;
+function goTaller(first) {
+  let id = S.sel && entryById(S.sel) ? S.sel : null;
+  if (!id) { try { const last = localStorage.getItem('rf.lastSel'); if (last && entryById(last)) id = last; } catch {} }
+  if (!id && S.scan) id = libList()[0]?.id || entries().find(e => !hide(e))?.id || null;
+  if (!id) return first ? render() : go('library');
+  draftOf(entryById(id));
+  return go('ficha', { sel: id });
+}
+function libItem(e) {
+  const sn = splitName(e), pc = pending(e.id), sc = savedChanges(e), on = e.id === S.sel;
+  const img = e.imageUrl ? `<img src="${esc(e.imageUrl)}" alt="" loading="lazy" decoding="async" data-noimg>` : ICON.truck;
+  const badge = pc ? `<em class="p" title="${L('Sin guardar', 'Unsaved')}">●</em>` : sc ? `<em>${sc}</em>` : e.modified ? `<em>●</em>` : '';
+  return `<button class="rf-libit${on ? ' on' : ''}" data-act="open" data-v="${esc(e.id)}" ${on ? 'aria-current="true"' : ''}><span class="ph">${img}</span><span class="tx"><b>${esc(sn.base)}</b><span>${esc(e.category || t(e.kind === 'trailer' ? 'trailer' : 'truck'))}${sn.st ? ' · ' + esc(sn.stLabel) : ''}</span></span>${badge}</button>`;
+}
+function paintLibList() {
+  const box = $('#rf-libpanel .rf-liblist'); if (!box) return;
+  const list = libList();
+  box.innerHTML = list.length ? list.map(libItem).join('') : `<div class="rf-empty">${L('No hay vehículos con ese filtro', 'No vehicles match')}</div>`;
+  const n = $('#rf-libpanel .rf-libn'); if (n) n.textContent = String(list.length);
+}
+function paintLib() {
+  const box = $('#rf-libpanel'); if (!box) return;
+  box.classList.toggle('closed', !libOpen);
+  if (!libOpen) {
+    box.innerHTML = `<button class="rf-ghost rf-libtog" data-act="libpanel" aria-label="${L('Mostrar la biblioteca', 'Show library')}" title="${L('Mostrar la biblioteca', 'Show library')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span class="rf-libv">${L('Biblioteca de vehículos', 'Vehicle library')}</span>`;
+    return;
+  }
+  const d = navData();
+  const opt = (v, label, n) => `<option value="${esc(v)}"${S.cat === v ? ' selected' : ''}>${esc(label)} (${n})</option>`;
+  const cats = opt('all', L('Todos los vehículos', 'All vehicles'), d.all) + opt('modified', L('Modificados', 'Modified'), d.modified) + d.cats.map(c => opt(c.v, c.label, c.n)).join('');
+  box.innerHTML = `<div class="rf-libh"><b>${L('Biblioteca de vehículos', 'Vehicle library')}</b><span class="rf-libn"></span>` +
+    `<button class="rf-ghost rf-libgrid" data-act="libgrid" aria-label="${L('Ver la biblioteca en cuadrícula', 'Show library as grid')}" title="${L('Ver en cuadrícula', 'Grid view')}">${ICON.nLib}</button>` +
+    `<button class="rf-ghost rf-libtog" data-act="libpanel" aria-label="${L('Ocultar la biblioteca', 'Hide library')}" title="${L('Ocultar la biblioteca', 'Hide library')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>` +
+    `<label class="rf-search rf-libq">${ICON.search}<input id="rf-lq" value="${esc(S.q)}" placeholder="${L('Buscar vehículo…  (Ctrl+F)', 'Search vehicle…  (Ctrl+F)')}" aria-label="${L('Buscar vehículo', 'Search vehicle')}" autocomplete="off"></label>` +
+    `<label class="rf-libcat"><span class="rf-sr-only">${L('Tipo de vehículo', 'Vehicle type')}</span><select id="rf-lcat">${cats}</select></label>` +
+    `<div class="rf-liblist"></div>`;
+  paintLibList();
+  const list = box.querySelector('.rf-liblist'); list.scrollTop = libScroll;
+  const cur = list.querySelector('.rf-libit.on');
+  if (cur) { const a = cur.offsetTop - list.offsetTop, b = a + cur.offsetHeight; if (a < list.scrollTop || b > list.scrollTop + list.clientHeight) list.scrollTop = Math.max(0, a - list.clientHeight / 2 + cur.offsetHeight / 2); }
+  list.addEventListener('scroll', () => { libScroll = list.scrollTop; }, { passive: true });
+}
+
+// ------------------------------------------------------------------ 7.0 · VISTAS E «IR A»
+const VIEWS = [
+  ['persp', 'Perspectiva 3D', '3D perspective', '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'],
+  ['iso', 'Isométrica', 'Isometric', '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/><path d="M8 5.3l8 4.4" opacity=".5"/>'],
+  ['side', 'Lateral', 'Side', '<path d="M2 15V9h8l2-3h5v9"/><path d="M17 11h5v4"/><circle cx="6.5" cy="16.5" r="2"/><circle cx="17.5" cy="16.5" r="2"/>'],
+  ['front', 'Frontal', 'Front', '<rect x="5" y="4" width="14" height="13" rx="1.5"/><path d="M5 10h14M8 20v-3M16 20v-3"/>'],
+  ['rear', 'Trasera', 'Rear', '<rect x="5" y="4" width="14" height="13" rx="1.5"/><path d="M9 13h6M8 20v-3M16 20v-3"/>'],
+  ['top', 'Superior', 'Top', '<rect x="7" y="2" width="10" height="20" rx="1.5"/><path d="M7 8h10"/><path d="M4 5v3M20 5v3M4 15v4M20 15v4"/>'],
+  ['bottom', 'Inferior', 'Bottom', '<rect x="7" y="2" width="10" height="20" rx="1.5"/><path d="M12 5v14M9 9h6M9 15h6"/><path d="M4 5v3M20 5v3M4 15v4M20 15v4"/>'],
+];
+let view3d = 'persp'; try { const v = localStorage.getItem('rf.view3d'); if (VIEWS.some(x => x[0] === v)) view3d = v; } catch {}
+let navxAxles = -1;
+const vIcon = body => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+function setView3d(v) {
+  if (!VIEWS.some(x => x[0] === v)) v = 'persp';
+  view3d = v; try { localStorage.setItem('rf.view3d', v); } catch {}
+  document.querySelectorAll('.rf-viewmenu.open').forEach(w => { w.classList.remove('open'); w.querySelector('[data-act=viewmenu]')?.setAttribute('aria-expanded', 'false'); });
+  const vw = globalThis.__rfViewer; if (vw?.rfSetView) vw.rfSetView(v); else paintViewMenu();
+}
+function paintViewMenu() {
+  const w = document.querySelector('#rf-view .rf-viewmenu'); if (!w) return;
+  const cur = VIEWS.find(x => x[0] === view3d) || VIEWS[0];
+  const b = w.querySelector('[data-act=viewmenu]');
+  if (b) b.innerHTML = `${vIcon(cur[3])}<span>${esc(L(cur[1], cur[2]))}</span><svg class="ch" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+  w.querySelectorAll('[data-act=view3d]').forEach(x => { const on = x.dataset.v === view3d; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+}
+function paintNavx(host) {
+  const vw = globalThis.__rfViewer;
+  const tools = document.querySelector('#rf-view .drive-tools');
+  let menu = document.querySelector('#rf-view .rf-viewmenu');
+  if (!menu) {
+    menu = document.createElement('div'); menu.className = 'rf-viewmenu';
+    menu.innerHTML = `<button class="rf-vbtn" data-act="viewmenu" aria-haspopup="menu" aria-expanded="false" aria-label="${L('Vista', 'View')}"></button>` +
+      `<div class="rf-vlist" role="menu" aria-label="${L('Vistas', 'Views')}">${VIEWS.map(x => `<button role="menuitemradio" data-act="view3d" data-v="${x[0]}" aria-checked="false">${vIcon(x[3])}<span>${esc(L(x[1], x[2]))}</span><svg class="ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`).join('')}</div>`;
+  }
+  if (tools && menu.parentElement !== tools) { const first = tools.querySelector('button, .drive-tools__actions, [class*=actions]'); tools.insertBefore(menu, first && first.parentElement === tools ? first : null); }
+  else if (!tools && menu.parentElement !== host) host.appendChild(menu);
+  paintViewMenu();
+  const n = vw?.rfAxles ? vw.rfAxles().length : 0;
+  let go = host.querySelector('.rf-goto');
+  if (go && navxAxles === n) return;
+  navxAxles = n;
+  if (!go) { go = document.createElement('div'); go.className = 'rf-goto'; host.appendChild(go); }
+  const chip = (v, label) => `<button data-act="goto" data-v="${v}">${esc(label)}</button>`;
+  go.innerHTML = `<span>${L('Ir a:', 'Go to:')}</span>` + chip('all', L('Completo', 'Whole')) + chip('cab', L('Cabina', 'Cab')) +
+    Array.from({ length: n }, (_, i) => chip('axle:' + i, L('Eje ', 'Axle ') + (i + 1))).join('') + chip('end', L('Final', 'Rear end'));
+}
+
+// ------------------------------------------------------------------ pintado general
+// 6.0.3: historial propio para el botón «Atrás» (cabecera). Cada cambio de pantalla guarda la anterior.
+const NAV_HIST = [];
+const navKeyOf = (view, sel, cat) => view === 'ficha' ? 'ficha:' + sel : view === 'library' ? 'library:' + (cat ?? 'all') : view;
+function navSnap() { return { view: S.view, sel: S.sel, cat: S.cat, scroll: $('#rf-main')?.scrollTop ?? 0 }; }
+// Cierra el editor de ruedas (no modal) al salir de la ficha de ese vehículo. Si hay cambios sin aplicar, pregunta antes.
+function wheelsOpen() { return !!(M && M.wheels); }
+function wheelsPending() { // solo cuenta lo que cambia de verdad respecto a los valores del juego
+  const ed = RFW.edits; if (!ed) return false;
+  return Object.entries(ed).some(([k, d]) => {
+    const c = RFW.saved.find(w => w.className === k)?.data;
+    if (!d || !c) return !!d;
+    return (d.radius > 0 && d.radius !== c.radius) || (d.width > 0 && d.width !== c.width) || (!!d.model && d.model !== c.model);
+  });
+}
+function closeWheels() {
+  if (M) M.wheels = false;
+  RFW.edits = null;
+  document.querySelectorAll('.rf-vue-modals .wheel-dialog[open]').forEach(d => { try { d.close(); } catch {} });
+  syncViewer();
+}
+function go(view, extra = {}, opts = {}) {
+  const sel = 'sel' in extra ? extra.sel : S.sel, cat = 'cat' in extra ? extra.cat : S.cat;
+  if (wheelsOpen() && !(view === 'ficha' && sel === M.item)) {
+    if (!opts.leaving && wheelsPending()) {
+      ask(L('Cambios sin aplicar', 'Unapplied changes'), `<p>${esc(L('El editor de ruedas tiene cambios sin aplicar. ¿Salir y descartarlos?', 'The wheel editor has unapplied changes. Leave and discard them?'))}</p>`, L('Salir y descartar', 'Leave and discard'), L('Seguir editando', 'Keep editing'))
+        .then(ok => { if (ok) go(view, extra, { ...opts, leaving: true }); });
+      return;
+    }
+    closeWheels();
+  }
+  if (!opts.back && S.view && navKeyOf(S.view, S.sel, S.cat) !== navKeyOf(view, sel, cat)) { NAV_HIST.push(navSnap()); if (NAV_HIST.length > 60) NAV_HIST.shift(); }
+  if (S.view === 'ficha' && view !== 'ficha') dropViewer();
+  if (view === 'ficha' && sel) { try { localStorage.setItem('rf.lastSel', sel); } catch {} }
+  Object.assign(S, { view, sortOpen: false }, extra); render.lastView = null; render();
+  const mm = $('#rf-main'); if (mm) mm.scrollTop = opts.scroll ?? 0;
+  if (view === 'mods') loadMods().then(() => S.view === 'mods' && render());
+  if (view === 'recipe') loadRecipe().then(() => S.view === 'recipe' && render());
+}
+function navBack() {
+  let snap = null;
+  while (NAV_HIST.length && !snap) { const c = NAV_HIST.pop(); if (c.view !== 'ficha' || entryById(c.sel)) snap = c; }
+  if (!snap) return;
+  go(snap.view, { sel: snap.sel, cat: snap.cat }, { back: true, scroll: snap.scroll });
+}
+function render() {
+  const root = $('#rf'); if (!root) return;
+  const keepViewer = viewer && viewer.el.isConnected ? viewer.el : null;
+  if (keepViewer) keepViewer.remove();
+  const ae = document.activeElement; const focusId = ae && ae.id; const selS = ae && ae.selectionStart;
+  const oldMain = $('#rf-main'); const keepScroll = oldMain && render.lastView === S.view && render.lastSel === S.sel ? oldMain.scrollTop : 0; const oldP = $('.rf-params'); const keepP = oldP && render.lastSel === S.sel ? oldP.scrollTop : 0;
+  const lib = S.view === 'library';
+  root.innerHTML = `<header class="rf-head" id="rf-head"></header><div class="rf-body">${S.view === 'library' ? '<nav class="rf-nav" id="rf-nav" aria-label="Filtros"></nav>' : ''}<main class="rf-main rf-v-${S.view}" id="rf-main" style="${S.view === 'ficha' ? 'padding:0' : ''}"></main></div><footer class="rf-foot" id="rf-foot"></footer><div id="rf-ov"></div>`;
+  paintHead(); paintNav(); paintFoot(); paintOverlays();
+  const m = $('#rf-main');
+  if (S.view === 'ficha' && entryById(S.sel)) renderFicha(m);
+  else if (S.view === 'mods') renderMods(m);
+  else if (S.view === 'recipe') renderRecipe(m);
+  else if (S.view === 'saves') renderSaves(m);
+  else if (S.view === 'settings') renderSettings(m);
+  else { S.view = 'library'; renderLibrary(m); }
+  { const eb = { recipe: L('MI TRABAJO', 'MY WORK'), mods: 'MODS', saves: L('JUEGO', 'GAME'), settings: 'ROADFORGE' }[S.view]; const h1 = m.querySelector('.rf-title h1'); if (eb && h1 && !m.querySelector('.rf-eyebrow')) h1.insertAdjacentHTML('beforebegin', `<div class="rf-eyebrow">${esc(eb)}</div>`); }
+  render.lastView = S.view; render.lastSel = S.sel; const nm = $('#rf-main'); if (nm && keepScroll) nm.scrollTop = keepScroll; const np = $('.rf-params'); if (np && keepP) np.scrollTop = keepP;
+  if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { if (selS != null) el.setSelectionRange(selS, selS); } catch {} } }
+  void lib;
+}
+function paintHead() {
+  const h = $('#rf-head'); if (!h) return;
+  const g = S.sand?.game, sa = S.sand;
+  const sandTxt = !sa ? L('Arena infinita · F9', 'Infinite sand · F9') : sa.active ? (sa.patched ? L('Arena activa · F9', 'Sand on · F9') : L('Arena lista · F9', 'Sand ready · F9')) : L('Arena infinita · F9', 'Infinite sand · F9');
+  const gameTxt = g ? L('RoadCraft abierto', 'RoadCraft running') : L('RoadCraft cerrado', 'RoadCraft closed');
+  const rs = S.recipe?.status; const recWarn = !!S.recipe && (!rs?.pakExists || !rs.lastApplied || rs.changedSinceApply);
+  const modsOn = (S.mods?.mods ?? []).filter(m => m.state === 'instalado').length;
+  const tab = (v, label, icon, badge, on) => `<button class="rf-tabnav${on ? ' on' : ''}" data-act="${v === 'library' ? 'home' : 'go'}" data-v="${v}" ${on ? 'aria-current="page"' : ''}>${icon}<span>${esc(label)}</span>${badge ? `<em class="${badge[1] || ''}">${esc(badge[0])}</em>` : ''}</button>`;
+  const back = `<button type="button" class="rf-hback" data-act="nav-back" ${NAV_HIST.length ? '' : 'disabled'} aria-label="${L('Volver a la pantalla anterior', 'Back to previous screen')}" title="${L('Atrás (Alt + ←)', 'Back (Alt + ←)')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>${L('Atrás', 'Back')}</span></button>`;
+  const html = `<button type="button" class="rf-brand" data-act="home" aria-label="${L('Roadforge · Biblioteca', 'Roadforge · Library')}" title="${L('Biblioteca', 'Library')}"><svg class="rf-mark" viewBox="0 0 76 36" aria-hidden="true" focusable="false"><defs><linearGradient id="gSteel" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".30" stop-color="#c3cad1"/><stop offset=".48" stop-color="#7d868f"/><stop offset=".56" stop-color="#dfe4e9"/><stop offset=".80" stop-color="#9aa3ab"/><stop offset="1" stop-color="#565e66"/></linearGradient><linearGradient id="gGun" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#a7b0b8"/><stop offset=".35" stop-color="#5d666e"/><stop offset=".5" stop-color="#3a4046"/><stop offset=".58" stop-color="#7a838b"/><stop offset="1" stop-color="#262a2e"/></linearGradient><linearGradient id="gYel" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset=".28" stop-color="#ffc21a"/><stop offset=".48" stop-color="#c98400"/><stop offset=".57" stop-color="#ffd24a"/><stop offset=".82" stop-color="#e09a00"/><stop offset="1" stop-color="#8a5600"/></linearGradient><filter id="fE" x="-10%" y="-20%" width="120%" height="150%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.004 1.25" numOctaves="4" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="ng"/><feComposite in="SourceGraphic" in2="ng" operator="arithmetic" k1="0.88" k2="0.56" result="brushed"/><feTurbulence type="fractalNoise" baseFrequency="0.015 0.55" numOctaves="2" seed="23" result="sn"/><feColorMatrix in="sn" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 6 0 -3.4" result="sc"/><feComposite in="sc" in2="SourceAlpha" operator="in" result="sc2"/><feComponentTransfer in="sc2" result="scr"><feFuncA type="linear" slope="0.35"/></feComponentTransfer><feGaussianBlur in="SourceAlpha" stdDeviation="0.75" result="bump"/><feDiffuseLighting in="bump" surfaceScale="2.2" diffuseConstant="1.05" lighting-color="#fff" result="dif"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting><feComposite in="brushed" in2="dif" operator="arithmetic" k1="1.15" result="shaded"/><feSpecularLighting in="bump" surfaceScale="2.6" specularConstant="1.0" specularExponent="22" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="38"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="spIn"/><feComposite in="shaded" in2="spIn" operator="arithmetic" k2="1" k3="0.6" result="lit"/><feMorphology in="SourceAlpha" operator="erode" radius="0.45" result="er"/><feOffset in="er" dx="0.35" dy="0.45" result="erO"/><feComposite in="SourceAlpha" in2="erO" operator="out" result="edge"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="edge" operator="in" result="edgeL"/><feMerge result="m"><feMergeNode in="lit"/><feMergeNode in="scr"/><feMergeNode in="edgeL"/></feMerge><feComposite in="m" in2="SourceAlpha" operator="in" result="mc"/><feDropShadow in="mc" dx="0.3" dy="1.5" stdDeviation="0.8" flood-color="#000" flood-opacity="0.85"/></filter></defs><path d="M6 2H40L46 8L39 20H29L44 36H32L17 21H16L9 33H0L13 12H23L20 16H34L38 10H14Z" fill="url(#gSteel)" filter="url(#fE)"/><path d="M48 2H76L70 10H53L49 16H66L60 23H47L42 31L37 25Z" fill="url(#gYel)" filter="url(#fE)"/></svg><div><div class="rf-word">ROAD<span>FORGE</span></div><div class="rf-ver">v${esc(String(S.version ?? '').replace(/\.0$/, ''))}</div></div></button>` +
+    `<nav class="rf-tabsnav" aria-label="${L('Secciones', 'Sections')}">` +
+      tab('library', L('Biblioteca', 'Library'), ICON.nLib, null, S.view === 'library' || S.view === 'ficha') +
+      tab('recipe', L('Mis modificaciones', 'My modifications'), ICON.nMine, recWarn ? ['!', 'warn'] : null, S.view === 'recipe') +
+      tab('mods', 'Mods', ICON.nMods, modsOn ? [String(modsOn), ''] : null, S.view === 'mods') +
+      tab('saves', L('Partidas', 'Save games'), ICON.nSave, S.saves.length ? [String(S.saves.length), ''] : null, S.view === 'saves') +
+    `</nav><div class="rf-spacer"></div>` +
+    `<div class="rf-acts"><span class="rf-pill ${g ? 'warn' : 'ok'}" title="${esc(g ? L('Ciérralo para guardar', 'Close it to save') : L('Puedes guardar', 'You can save'))}"><i></i>${esc(gameTxt)}</span>` +
+    `<button class="rf-pill ${sa?.active ? 'on' : ''}" data-act="sand"><i></i>${esc(sandTxt)}</button>` +
+    `<button class="rf-ghost rf-aa" data-act="aa" aria-label="${L('Tamaño del texto', 'Text size')}: ${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}" title="${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}">Aa</button>` +
+    `<button class="rf-ghost${S.view === 'settings' ? ' on' : ''}" data-act="settings" aria-label="${L('Ajustes', 'Settings')}">${ICON.gear}${L('Ajustes', 'Settings')}</button></div>`;
+  const full = back + html;
+  if (h.dataset.html !== full) { h.innerHTML = full; h.dataset.html = full; }
+}
+function navData() {
+  const es = entries();
+  const cats = [['cat_SCOUT', 'catScout'], ['cat_CARGO', 'catCargo'], ['cat_LOGGING', 'catLogging'], ['cat_ROADWORKS', 'catRoadworks'], ['cat_CONSTRUCTION', 'catConstruction'], ['cat_CRANE', 'catCrane'], ['cat_SPECIAL', 'catSpecial'], ['cat_SAR_TRUCK', 'catSar'], ['cat_RUSTY', 'catRusty'], ['cat_NONE', 'catNone'], ['trailer', 'trailers'], ['ai', 'aiVehicles'], ['other', 'other']]
+    .map(([v, k]) => ({ v, label: t(k), n: es.filter(e => inCat(e, v)).length })).filter(c => c.n > 0 || !['cat_NONE', 'other', 'ai'].includes(c.v));
+  return { all: es.filter(e => !hide(e)).length, cats, modified: es.filter(e => e.modified || pending(e.id)).length };
+}
+function paintNav() {
+  const n = $('#rf-nav'); if (!n) return;
+  const d = navData();
+  const on = (v, c) => (S.view === 'library' && S.cat === v) || c ? ' on' : '';
+  const rs = S.recipe?.status; const recEm = !S.recipe ? ['', ''] : !rs?.pakExists ? [L('sin juego', 'no game'), 'warn'] : !rs.lastApplied ? [L('sin aplicar', 'not applied'), 'warn'] : rs.changedSinceApply ? [L('juego cambiado', 'game changed'), 'warn'] : [L('al día', 'up to date'), 'ok'];
+  const modsOn = (S.mods?.mods ?? []).filter(m => m.state === 'instalado').length, modsBad = (S.mods?.mods ?? []).some(m => m.state === 'desaparecido');
+  const sandOn = !!S.sand?.active, roadOn = S.road?.status === 'enabled' || S.road?.status === 'partial';
+  const b = (act, v, label, em, cls, active) => `<button class="rf-nb${active ? ' on' : ''}" data-act="${act}" data-v="${esc(v)}" ${active ? 'aria-current="page"' : ''}>${esc(label)}<em class="${cls || ''}">${esc(em)}</em></button>`;
+  n.innerHTML = `<div class="rf-navhead">${L('Filtros', 'Filters')}</div><div><h4>${L('VEHÍCULOS', 'VEHICLES')}</h4>${b('cat', 'all', L('Todos los vehículos', 'All vehicles'), d.all, '', on('all'))}${b('cat', 'modified', L('Modificados', 'Modified'), d.modified, '', on('modified'))}</div>` +
+    `<div><h4>${L('POR TIPO', 'BY TYPE')}</h4>${d.cats.map(c => b('cat', c.v, c.label, c.n, '', on(c.v))).join('')}</div>` +
+    `<div><h4>${L('HERRAMIENTAS', 'TOOLS')}</h4>${b('sand', '', L('Arena infinita', 'Infinite sand'), sandOn ? L('activa', 'on') : 'no', sandOn ? 'ok' : '', false)}${b('road', '', L('Carreteras libres', 'Free roads'), roadOn ? L('activas', 'on') : 'no', roadOn ? 'ok' : '', false)}</div>`;
+}
+function paintFoot() {
+  const f = $('#rf-foot'); if (!f) return;
+  const ip = S.scan?.installPath;
+  const rs = S.recipe?.status; const pak = !rs ? '' : rs.changedSinceApply ? L(' · default_other.pak cambiado desde la última aplicación', ' · default_other.pak changed since last apply') : L(' · default_other.pak sin cambios externos', ' · default_other.pak without external changes');
+  f.innerHTML = `<span title="${esc(ip || '')}">${L('Juego', 'Game')}: ${esc(ip || L('no encontrado', 'not found'))}${esc(pak)}</span><span>${L('Borradores guardados automáticamente', 'Drafts saved automatically')}</span>`;
+}
+
+// ------------------------------------------------------------------ BIBLIOTECA
+const CHIPS = [['all', 'Todos', 'All'], ['new', 'Nuevos', 'New'], ['res', 'Restaurados', 'Restored'], ['rusty', 'Oxidados', 'Rusty'], ['mod', 'Modificados', 'Modified']];
+const SORTS = [['az', 'A–Z', 'A–Z'], ['za', 'Z–A', 'Z–A'], ['mod', 'Modificados primero', 'Modified first'], ['cat', 'Por tipo', 'By type']];
+function libList() {
+  const q = S.q.trim().toLowerCase();
+  let list = entries().filter(e => {
+    const okc = S.cat === 'all' ? !hide(e) : S.cat === 'modified' ? (e.modified || pending(e.id)) : inCat(e, S.cat);
+    if (!okc) return false;
+    if (q && !`${e.name} ${e.internalName} ${e.relativePath} ${e.category}`.toLowerCase().includes(q)) return false;
+    if (S.chip === 'all') return true;
+    if (S.chip === 'mod') return e.modified || pending(e.id);
+    return splitName(e).st === S.chip;
+  });
+  const nm = e => splitName(e).base.toLowerCase();
+  list.sort((a, b) => S.sort === 'za' ? nm(b).localeCompare(nm(a)) : S.sort === 'mod' ? ((b.modified || pending(b.id)) - (a.modified || pending(a.id))) || nm(a).localeCompare(nm(b)) : S.sort === 'cat' ? String(a.category).localeCompare(String(b.category)) || nm(a).localeCompare(nm(b)) : nm(a).localeCompare(nm(b)));
+  return list;
+}
+function catTitle() {
+  if (S.cat === 'all') return L('Todos los vehículos', 'All vehicles');
+  if (S.cat === 'modified') return L('Modificados', 'Modified');
+  const c = navData().cats.find(c => c.v === S.cat); return c ? c.label : '';
+}
+function renderLibrary(m) {
+  if (!S.scan) {
+    m.innerHTML = S.scanning ? `<div class="rf-empty"><div class="rf-loader"></div>${L('Analizando los archivos del juego…', 'Scanning game files…')}</div>`
+      : `<div class="rf-empty"><b>${L('No encuentro RoadCraft', 'RoadCraft not found')}</b>${esc(S.scanError)}<div style="margin-top:14px"><button class="rf-prim" data-act="choose-install">${L('Elegir carpeta del juego', 'Choose game folder')}</button></div></div>`;
+    return;
+  }
+  const list = libList();
+  const sortLbl = (SORTS.find(s => s[0] === S.sort) || SORTS[0]);
+  const missing = Object.keys(D.entries).filter(id => pending(id) && !entryById(id));
+  m.innerHTML = `<div class="rf-libbar"><label class="rf-search">${ICON.search}<input id="rf-q" value="${esc(S.q)}" placeholder="${L('Buscar vehículo, tráiler o nombre interno…  (Ctrl+F)', 'Search vehicle, trailer or internal name…  (Ctrl+F)')}" aria-label="${L('Buscar', 'Search')}"></label></div><div class="rf-title"><div><h1>${esc(catTitle())}</h1><div class="rf-sub">${list.length} ${L('elementos editables', 'editable items')} · ${L('último análisis', 'last scan')} ${fmtTime(S.scan.scannedAt)}${S.scanning ? ' · ' + L('analizando…', 'scanning…') : ''}</div></div>` +
+    `<div class="rf-row">${CHIPS.map(c => `<button class="rf-chip${S.chip === c[0] ? ' on' : ''}" data-act="chip" data-v="${c[0]}">${L(c[1], c[2])}</button>`).join('')}` +
+    `<div class="rf-sortwrap"><button class="rf-ghost" data-act="sortmenu" aria-expanded="${S.sortOpen}">${L('Orden', 'Sort')}: ${L(sortLbl[1], sortLbl[2])} ▾</button>${S.sortOpen ? `<div class="rf-menu" role="menu">${SORTS.map(s => `<button role="menuitem" class="${S.sort === s[0] ? 'on' : ''}" data-act="sort" data-v="${s[0]}">${L(s[1], s[2])}</button>`).join('')}</div>` : ''}</div></div></div>` +
+    (S.cat === 'ai' ? `<div class="rf-note">${esc(t('logisticsSectionHelp'))}</div>` : '') +
+    (missing.length ? `<div class="rf-note">${esc(t('missingDraftHelp'))} (${missing.length}) <button class="rf-ghost" data-act="drop-missing">${esc(t('discardMissingDrafts'))}</button></div>` : '') +
+    (S.scan.logisticsScanIncomplete ? `<div class="rf-note">${esc(t('logisticsScanIncomplete'))}</div>` : '') +
+    (list.length ? `<div class="rf-grid">${list.map(card).join('')}</div>` : `<div class="rf-empty"><b>${L('No hay vehículos con ese filtro', 'No vehicles match')}</b>${L('Prueba con otra categoría o borra la búsqueda.', 'Try another category or clear the search.')}</div>`);
+}
+function card(e) {
+  const sn = splitName(e), pc = pending(e.id), sc = savedChanges(e);
+  const badge = pc ? `<span class="rf-badge p">● ${L('sin guardar', 'unsaved')}</span>` : (e.modified || sc) ? `<span class="rf-badge">● ${sc ? sc + ' ' + L(sc === 1 ? 'cambio' : 'cambios', sc === 1 ? 'change' : 'changes') : L('modificado', 'modified')}</span>` : '';
+  const img = e.imageUrl ? `<img src="${esc(e.imageUrl)}" alt="${esc(e.name)}" loading="lazy" decoding="async" data-noimg>` : ICON.truck;
+  return `<button class="rf-card" data-act="open" data-v="${esc(e.id)}"><div class="ph"><i class="rf-stage" aria-hidden="true"></i>${img}${badge}</div><div class="tx"><div class="nm">${esc(sn.base)}</div><div class="tg"><span class="rf-tag">${esc(e.category || t(e.kind === 'trailer' ? 'trailer' : 'truck'))}</span>${sn.st ? `<span class="rf-tag ${stTag(sn.st)}">${esc(sn.stLabel)}</span>` : ''}${e.access?.control === 'shared' ? `<span class="rf-tag m">${esc(t('sharedRouteBadge'))}</span>` : ''}</div></div></button>`;
+}
+
+// ------------------------------------------------------------------ FICHA
+function groupsOf(e) {
+  const g = new Map(); for (const p of e.parameters) { if (p.id === 'infiniteSand') continue; if (!g.has(p.groupKey)) g.set(p.groupKey, []); g.get(p.groupKey).push(p); }
+  return [...g.entries()].map(([key, params]) => ({ key, params }));
+}
+const curVal = (e, p) => { const d = D.entries[e.id]; return d && p.id in d.values ? d.values[p.id] : p.value; };
+const changed = (e, p) => { const v = curVal(e, p); const o = p.original; if (o === undefined) return false; if (p.kind === 'number' || (p.kind ?? 'number') === 'number') { const a = num(v), b = num(o); return isFinite(a) && isFinite(b) ? !same(a, b) : String(v) !== String(o); } return !same(v, o); };
+function renderFicha(m) {
+  const e = entryById(S.sel); const d = draftOf(e); const sn = splitName(e);
+  const groups = groupsOf(e); if (!groups.some(g => g.key === S.tab)) S.tab = groups[0]?.key;
+  const vars = variantsOf(e); const sc = savedChanges(e);
+  const ac = e.access || {};
+  const sum = [ac.buyCost !== undefined ? `${L('Tienda', 'Shop')}: ${fmt(ac.buyCost)}` : '', ac.rankToUnlock !== undefined ? `${L('Rango', 'Rank')} ${ac.rankToUnlock}` : '', ac.control ? t('control_' + ac.control) : '', vars.length ? L(`Se aplica a ${vars.length + 1} variantes`, `Applies to ${vars.length + 1} variants`) : (e.sourceType === 'pak' ? 'default_other.pak' : '.bro')].filter(Boolean).join(' · ');
+  const accessHelp = ac.control ? (ac.logistics?.length ? t(ac.control === 'shared' ? 'sharedRouteHelp' : 'aiRouteHelp') : ac.baseVariant ? t('unconfirmedBaseHelp') : t('accessConfigHelp')) : '';
+  m.innerHTML = `<div class="rf-ficha"><div class="rf-fhead"><div><button class="rf-crumb rf-back" data-act="back">← ${L('Biblioteca', 'Library')}</button><span class="rf-crumb"><span> / ${esc(e.category || '')}</span></span>` +
+    `<h1>${esc(e.name)}</h1><div class="rf-row" id="rf-ftags" style="gap:6px"></div></div>` +
+    `<details class="rf-info"><summary>${esc(sum)}</summary><p>${esc(t(e.sourceType === 'pak' ? 'pakSafeNotice' : 'safeNotice'))}</p>${accessHelp ? `<p>${esc(accessHelp)}</p>` : ''}` +
+    (vars.length ? `<label><input type="checkbox" id="rf-variants" ${d.applyToVariants !== false ? 'checked' : ''}>${esc(t('applyToVariants'))}</label><p>${esc(t('variantEditHelp'))}</p><ul>${[e, ...vars].map(v => `<li>${esc(v.name)}</li>`).join('')}</ul>` : '') +
+    (ac.logistics?.length ? `<p><b>${esc(t('logisticsEvidence'))}</b></p><ul>${ac.logistics.map(l => `<li>${esc(l.map)} · ${esc(t('logistics_' + l.role))}${l.cargoNames?.length ? ' · ' + esc(l.cargoNames.join(', ')) : ''}</li>`).join('')}</ul>` : '') + `</details></div>` +
+    `<div class="rf-fbody rf-taller"><aside id="rf-libpanel" class="rf-libpanel${libOpen ? '' : ' closed'}" aria-label="${L('Biblioteca de vehículos', 'Vehicle library')}"></aside><section class="rf-left"><div id="rf-vslot"></div><div class="rf-btns"><button class="rf-ghost" data-act="dims" aria-pressed="${showDims}">${L('Cotas', 'Dimensions')}</button><button class="rf-ghost" data-act="reference" aria-pressed="${originalReference === 'edges'}">${L('Contorno original 3D', 'Original 3D outline')}</button><label class="rf-reference-color"><span class="rf-sr-only">${L('Color del contorno 3D','3D outline colour')}</span><select id="rf-reference-color">${referenceColorOptions()}</select></label><button class="rf-ghost rf-frame" data-act="frame">${L('Encuadrar','Fit vehicle')}</button>${e.sourceType === 'pak' ? `<button class="rf-wheels" data-act="wheels">${L('Ruedas y neumáticos', 'Wheels and tyres')}</button>` : ''}<button class="rf-ghost" data-act="img">${L('Elegir imagen', 'Choose image')}</button><button class="rf-ghost" data-act="file">${L('Mostrar archivo', 'Show file')}</button></div></section>` +
+    `<section class="rf-right" id="rf-fright"></section></div></div>`;
+  placeViewer($('#rf-vslot'), e);
+  paintFichaTags(e, sc); paintRight(e); paintLib();
+}
+function paintFichaTags(e) {
+  const box = $('#rf-ftags'); if (!box) return; const sn = splitName(e); const sc = savedChanges(e);
+  box.innerHTML = `<span class="rf-tag">${esc(e.category || '')}</span>${sn.st ? `<span class="rf-tag ${stTag(sn.st)}">${esc(sn.stLabel)}</span>` : ''}` +
+    (sc ? `<span class="rf-tag y">● ${sc} ${L(sc === 1 ? 'cambio guardado' : 'cambios guardados', sc === 1 ? 'saved change' : 'saved changes')}</span>` : e.modified ? `<span class="rf-tag y">● ${esc(t('edited'))}</span>` : '') +
+    (ac(e).variant === 'rusty' && !sn.st ? `<span class="rf-tag o">${esc(t('rustyVariant'))}</span>` : '') + `<span class="rf-tag m">${esc(e.internalName)}</span>`;
+}
+const ac = e => e.access || {};
+function paintRight(e) {
+  const box = $('#rf-fright'); if (!box) return; const op = box.querySelector('#rf-components'); const keep = op && paintRight.tab === S.tab ? op.scrollTop : 0; paintRight.tab = S.tab;
+  const groups = groupsOf(e); const g = groups.find(g => g.key === S.tab);
+  const d = draftOf(e); const conflicts = d.conflicts || [];
+  const pc = pendingCount(e.id);
+  const tabs = null;
+  let extra = '';
+  if (conflicts.length) extra += `<div class="rf-callout warn"><b>${esc(t('draftConflict'))}</b><span>${esc(t('draftConflictHelp'))}</span><button class="rf-ghost" data-act="discard">${esc(t('discardDraft'))}</button></div>`;
+  if (S.tab === 'workEquipment' && e.parameters.some(p => ['sandCapacity', 'sandOperatingDistance'].includes(p.id))) {
+    const on = S.road?.status === 'enabled';
+    extra += `<div class="rf-callout"><div style="flex:1 1 260px"><b>${esc(t(on ? 'roadStatus_enabled' : 'protectedDumpZones'))}</b><div>${esc(t(on ? 'roadLimits' : 'protectedDumpZonesHelp'))}</div></div><button class="rf-ghost" data-act="road">${L('Carreteras libres', 'Free roads')}</button></div>`;
+  }
+  if (S.tab === 'suspension') {
+    const ids = new Set(e.parameters.map(p => p.id));
+    const front = ids.has('frontSuspensionHeight') || ids.has('axleFrontHeight') || ids.has('axleSharedHeight');
+    const rear = ids.has('rearSuspensionHeight') || ids.has('axleRearHeight') || ids.has('axleSharedHeight');
+    if (['axleMiddleHeight1','axleMiddleHeight2','axleMiddleRearHeight'].some(id => ids.has(id))) {
+      extra += `<p class="rf-suspension-note">${L('El ajuste de los ejes centrales se guarda en el juego. El visor no simula su movimiento por separado.', 'Middle axle settings can be saved. The viewer does not simulate their movement separately.')}</p>`;
+    }
+    if (!front || !rear) {
+      const note = !front && !rear
+        ? L('Altura de suspensión sin campo compatible para este vehículo.', 'No compatible suspension height field for this vehicle.')
+        : front
+          ? L('Altura trasera sin campo compatible.', 'No compatible rear height field.')
+          : L('Altura delantera sin campo compatible.', 'No compatible front height field.');
+      extra += `<p class="rf-suspension-note">${note}</p>`;
+    }
+  }
+  const rows = g ? g.params.map(p => paramRow(e, p)).join('') : `<div class="rf-empty">${esc(t('noParams'))}</div>`;
+  box.innerHTML = `<div class="rf-inspector-title">${L('Inspector de parámetros', 'Parameter inspector')}</div><div id="rf-components" class="rf-acc">${groups.length ? groups.map(gr => { const c = gr.params.filter(p => changed(e, p)).length, on = gr.key === S.tab; return `<button class="rf-tab${on ? ' on' : ''}" aria-expanded="${on}" id="rf-tab-${esc(gr.key)}" data-act="tab" data-v="${esc(gr.key)}">${esc(t(gr.key))}${c ? `<b>${c}</b>` : ''}</button>` + (on ? `<div class="rf-params" id="rf-panel" role="region" aria-labelledby="rf-tab-${esc(gr.key)}">${extra}${rows}</div>` : ''); }).join('') : `<div class="rf-params">${rows}</div>`}</div>` +
+    `<div class="rf-bar"><span class="s ${pc ? '' : 'm'}" id="rf-pc">${pc ? `● ${pc} ${L(pc === 1 ? 'cambio sin guardar' : 'cambios sin guardar', pc === 1 ? 'unsaved change' : 'unsaved changes')}` : L('Sin cambios pendientes', 'No pending changes')}</span>` +
+    `<button class="rf-ghost" data-act="discard" ${pc || conflicts.length ? '' : 'disabled'}>${L('Descartar', 'Discard')}</button>` +
+    `<button class="rf-ghost" data-act="restore" ${e.modified || savedChanges(e) || variantsOf(e).some(v => v.modified) ? '' : 'disabled'}>${L('Restaurar todo el original', 'Restore all original')}</button>` +
+    `<button class="rf-prim" data-act="save" ${e.parameters.length && !conflicts.length ? '' : 'disabled'}>${L('Guardar cambios', 'Save changes')}</button></div>`;
+  const np = box.querySelector('.rf-params'); if (np) np.scrollTop = keep;
+}
+function pctLeft(v, lo, hi) { const x = (v - lo) / (hi - lo); return Math.max(0, Math.min(1, isFinite(x) ? x : 0)) * 100; }
+function deltaTxt(e, p) {
+  const v = num(curVal(e, p)), o = num(p.original); if (!changed(e, p)) return '';
+  if (!isFinite(v) || !isFinite(o)) return L('cambiado', 'changed');
+  if (o === 0) return (v > 0 ? '+' : '') + fmt(v);
+  const pc = (v - o) / Math.abs(o) * 100; const r = Math.abs(pc) >= 10 ? Math.round(pc) : Math.round(pc * 10) / 10;
+  return (r > 0 ? '+' : '') + r.toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES') + ' %';
+}
+function paramRow(e, p) {
+  const kind = p.kind ?? 'number'; const v = curVal(e, p); const ch = changed(e, p);
+  const label = esc(t(p.labelKey));
+  const origTxt = kind === 'boolean' ? t(p.original ? 'enabled' : 'disabled') : kind === 'select' ? esc(t(p.options?.find(o => o.value === p.original)?.labelKey ?? String(p.original))) : `${fmt(p.original)}${p.unit ? ' ' + esc(p.unit) : ''}`;
+  const head = `<div class="t"><b>${label}</b><div class="o">${L('Original', 'Original')} ${origTxt}<span class="d" data-delta>${esc(kind === 'number' ? deltaTxt(e, p) : ch ? L('cambiado', 'changed') : '')}</span>${`<button class="rf-rst" data-act="reset" data-v="${esc(p.id)}" aria-label="${L('Restaurar este valor', 'Restore this value')}" ${ch ? '' : 'hidden'}>↺ ${L('Original', 'Original')}</button>`}</div></div>`;
+  let body = '';
+  if (kind === 'number') {
+    const [lo, hi] = rangeOf(p); const n = num(v); const o = num(p.original);
+    const shown = typeof v === 'number' ? fmt(v) : String(v ?? '');
+    body = `<div class="v"><input class="rf-num" id="rf-p-${esc(p.id)}" data-p="${esc(p.id)}" value="${esc(shown)}" inputmode="decimal" autocomplete="off" aria-label="${label}"><span class="rf-unit">${esc(p.unit || '')}</span>` +
+      `<div class="rf-sl"><div class="tr"></div><div class="fi" style="width:${pctLeft(n, lo, hi)}%"></div>${isFinite(o) ? `<div class="og" title="${L('Original', 'Original')}" style="left:${pctLeft(o, lo, hi)}%"></div>` : ''}<input type="range" data-r="${esc(p.id)}" min="${lo}" max="${hi}" step="${(hi - lo) / 1000}" value="${isFinite(n) ? n : lo}" aria-label="${label}"></div>` +
+      (p.recommended ? `<div class="rf-pre">${[['low', 'Poco', 'Low'], ['medium', 'Medio', 'Medium'], ['high', 'Alto', 'High']].map(([k, es, en]) => `<button class="${same(num(v), numJS(p.recommended[k])) ? 'on' : ''}" data-act="preset" data-v="${esc(p.id)}" data-x="${esc(p.recommended[k])}" title="${fmt(p.recommended[k])}">${L(es, en)}</button>`).join('')}</div>` : '') + `</div>` +
+      (p.id === 'sandOperatingDistance' ? `<div><button class="rf-ghost" data-act="preset" data-v="${esc(p.id)}" data-x="10000">${esc(t('wholeMapSand'))}</button></div>` : '') +
+      `<div class="rf-rng">${p.minimum !== undefined && p.maximum !== undefined ? `${L('Permitido', 'Allowed')}: ${fmt(p.minimum)} – ${fmt(p.maximum)}${p.unit ? ' ' + esc(p.unit) : ''}` : ''}${p.recommended ? `${p.minimum !== undefined ? ' · ' : ''}${L('Poco', 'Low')} ${fmt(p.recommended.low)} · ${L('Medio', 'Medium')} ${fmt(p.recommended.medium)} · ${L('Alto', 'High')} ${fmt(p.recommended.high)}` : ''}</div>`;
+  } else if (kind === 'select') {
+    body = `<div class="v"><select class="rf-sel" data-p="${esc(p.id)}" aria-label="${label}">${(p.options || []).map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(t(o.labelKey))}</option>`).join('')}</select></div>`;
+  } else {
+    body = `<div class="v"><button class="rf-sw" role="switch" aria-checked="${!!v}" data-act="toggle" data-v="${esc(p.id)}" aria-label="${label}"><span></span></button><span>${esc(t(v ? 'enabled' : 'disabled'))}</span></div>`;
+  }
+  return `<article class="rf-prm${ch ? ' ch' : ''}" data-row="${esc(p.id)}">${head}${body}${kind === 'number' ? liftNote(e, p) : ''}${p.helpKey ? `<div class="rf-help">${esc(t(p.helpKey))}</div>` : ''}</article>`;
+}
+function setParam(id, value, { full = false } = {}) {
+  const e = entryById(S.sel); if (!e) return; const d = draftOf(e); d.values[id] = value; saveDrafts(); queueMicrotask(syncViewer);
+  if (full) { paintRight(e); return; }
+  // actualización parcial (sin perder el foco del campo)
+  const p = e.parameters.find(x => x.id === id); const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`); if (!p || !row) { paintRight(e); return; }
+  const ch = changed(e, p); row.classList.toggle('ch', ch);
+  const dl = row.querySelector('[data-delta]'); if (dl) dl.textContent = deltaTxt(e, p);
+  const rb = row.querySelector('.rf-rst'); if (rb) rb.hidden = !ch;
+  const [lo, hi] = rangeOf(p); const n = num(value);
+  const fi = row.querySelector('.fi'); if (fi && isFinite(n)) fi.style.width = pctLeft(n, lo, hi) + '%';
+  const r = row.querySelector('input[type=range]'); if (r && isFinite(n) && document.activeElement !== r) r.value = n;
+  const inp = row.querySelector('.rf-num'); if (inp) inp.classList.toggle('bad', !isFinite(n));
+  row.querySelectorAll('.rf-pre button').forEach(b => b.classList.toggle('on', same(n, numJS(b.dataset.x))));
+  const g = groupsOf(e).find(g => g.key === S.tab); const tab = document.querySelector('.rf-tab.on');
+  if (g && tab) { const c = g.params.filter(x => changed(e, x)).length; tab.innerHTML = `${esc(t(g.key))}${c ? `<b>${c}</b>` : ''}`; }
+  const pc = pendingCount(e.id); const s = $('#rf-pc');
+  if (s) { s.className = 's' + (pc ? '' : ' m'); s.textContent = pc ? `● ${pc} ${L(pc === 1 ? 'cambio sin guardar' : 'cambios sin guardar', pc === 1 ? 'unsaved change' : 'unsaved changes')}` : L('Sin cambios pendientes', 'No pending changes'); }
+  const bar = document.querySelector('.rf-bar'); if (bar) bar.querySelector('[data-act=discard]').disabled = !pc && !(d.conflicts || []).length;
+}
+async function saveEntry() {
+  const e = entryById(S.sel); if (!e || S.busy) return; const d = draftOf(e);
+  if ((d.conflicts || []).length) return;
+  try {
+    const vals = Object.fromEntries(Object.entries(d.values).filter(([k]) => k !== 'infiniteSand'));
+    for (const [k, v] of Object.entries(vals)) {
+      const p = e.parameters.find(x => x.id === k); if (!p || (p.kind ?? 'number') !== 'number') continue;
+      const n = num(v); if (!isFinite(n)) throw new Error(L(`Escribe un número válido en «${t(p.labelKey)}». Puedes usar coma o punto (por ejemplo 6,5).`, `Enter a valid number in “${t(p.labelKey)}”.`));
+      if (n < (p.minimum ?? -Infinity) || n > (p.maximum ?? Infinity)) throw new Error(L(`«${t(p.labelKey)}» debe estar entre ${fmt(p.minimum)} y ${fmt(p.maximum)}. Has puesto ${fmt(n)}.`, `“${t(p.labelKey)}” must be between ${fmt(p.minimum)} and ${fmt(p.maximum)}.`));
+      vals[k] = n; d.values[k] = n;
+    }
+    busy(L('Guardando…', 'Saving…'));
+    const r = await RC().save({ filePath: e.id, values: vals, applyToVariants: d.applyToVariants !== false });
+    if (!r.ok) throw new Error(r.message);
+    delete D.entries[e.id]; saveDrafts();
+    applyScan(await RC().scan());
+    toast('success', `${t('successSaved')} ${r.affectedIds?.length ?? 1} ${t('variantsUpdated')}`);
+    loadRecipe();
+  } catch (err) { fail(err); } finally { busy(null); render(); }
+}
+async function restoreEntry() {
+  const e = entryById(S.sel); if (!e || S.busy) return; const d = draftOf(e);
+  if (!await ask(L('Restaurar todo el original', 'Restore all original'), `<p>${L('Se devolverán los valores originales del juego a', 'Original game values will be restored to')} <b>${esc(e.name)}</b>${d.applyToVariants !== false && variantsOf(e).length ? L(' y a sus variantes', ' and its variants') : ''}.</p><p>${L('RoadCraft tiene que estar cerrado.', 'RoadCraft must be closed.')}</p>`, L('Restaurar', 'Restore'))) return;
+  busy(L('Restaurando…', 'Restoring…'));
+  try {
+    const r = await RC().restore(e.id, d.applyToVariants !== false); if (!r.ok) throw new Error(r.message);
+    delete D.entries[e.id]; saveDrafts(); applyScan(await RC().scan()); toast('success', t('successRestored')); loadRecipe();
+  } catch (err) { fail(err); } finally { busy(null); render(); }
+}
+
+// ------------------------------------------------------------------ MODS
+function rfName(n) { n = String(n || ''); const r = n.match(/^(.*?)\s+(\d{1,6})\s+([\d.]+)\s+\d{4}-\d\d-\d\dT\S+(?:\s+\S+)?$/); if (!r) return { t: n, v: '', id: '' }; return { t: r[1].replace(/([a-z])([A-Z])/g, '$1 $2').trim(), id: r[2], v: r[3] }; }
+const ini = s => (s.match(/\b[A-Za-z0-9]/g) || ['M']).slice(0, 2).join('').toUpperCase();
+function renderMods(m) {
+  const st = S.mods; const mods = st?.mods ?? []; const dis = S.modsDisabled || [];
+  const inst = mods.filter(x => x.state === 'instalado').length; const gone = mods.filter(x => x.state === 'desaparecido').length;
+  const sub = !st ? L('Cargando…', 'Loading…') : !st.gameDir ? L('No encuentro RoadCraft. Elige su carpeta en Ajustes.', 'RoadCraft not found. Choose its folder in Settings.') :
+    `${L('Instala mods de Nexus sin perder tus modificaciones.', 'Install Nexus mods without losing your modifications.')} ${mods.length + dis.length} ${L('instalados', 'installed')} · ${inst} ${L(inst === 1 ? 'activo' : 'activos', 'active')}${gone ? ' · ' + gone + ' ' + L('quitados por el juego', 'removed by the game') : ' · ' + L('sin choques', 'no conflicts')}`;
+  const where = x => x.injects && !x.touchesOther && x.count === x.injects ? L('Dentro de default_other.pak', 'Inside default_other.pak') : x.injects || x.touchesOther ? L('Archivos del juego + default_other.pak', 'Game files + default_other.pak') : L('Archivos del juego', 'Game files');
+  const row = (x, off) => {
+    const n = rfName(x.name); const on = !off && x.state === 'instalado'; const goneX = !off && x.state === 'desaparecido';
+    return `<div class="rf-mod${off ? ' off' : ''}"><div class="rf-ini">${esc(ini(n.t))}</div><div class="tx"><div class="nm"><b>${esc(n.t)}</b><span>${n.v ? 'v' + esc(n.v) : ''}${n.id ? ' · Nexus #' + esc(n.id) : ''}</span></div>` +
+      `<div class="ds">${x.count ?? '?'} ${L('archivos', 'files')}${x.size ? ' · ' + mb(x.size) : ''}${x.touchesOther ? ' · ' + L('cambia el archivo de vehículos; tus modificaciones se vuelven a aplicar encima', 'changes the vehicle file; your modifications are re-applied on top') : ''}</div>` +
+      (goneX ? `<div class="ds" style="color:#f3c66b">${L('El juego se actualizó o Steam verificó los archivos y quitó el mod. Cuando el autor saque versión nueva, vuelve a instalarlo.', 'The game was updated or Steam verified files and removed the mod.')}</div>` : '') +
+      `<div class="rf-row" style="gap:6px;margin-top:8px"><span class="rf-tag">${esc(where(x))}</span><span class="rf-tag">${off ? L('Desactivado', 'Disabled') + ' ' + fmtDay(x.disabledAt) : L('Instalado', 'Installed') + ' ' + fmtDay(x.installed)}</span>${goneX ? `<span class="rf-tag o">${L('Ya no está', 'Gone')}</span>` : off ? '' : `<span class="rf-tag g">${L('Sin choques', 'No conflicts')}</span>`}</div></div>` +
+      (goneX ? '' : `<div class="rf-swl"><button class="rf-sw" role="switch" aria-checked="${on}" aria-label="${L('Activar', 'Enable')} ${esc(n.t)}" data-act="${off ? 'mod-on' : 'mod-off'}" data-v="${esc(x.id || x.key)}"><span></span></button>${on ? L('Activo', 'Active') : L('Desactivado', 'Disabled')}</div>`) +
+      `<div class="rf-row" style="gap:6px">${n.id ? `<button class="rf-ghost" data-act="nexus" data-v="${esc(n.id)}">${L('Ver en Nexus', 'View on Nexus')}</button>` : ''}${goneX ? `<button class="rf-ghost" data-act="mod-forget" data-v="${esc(x.id)}">${L('Quitar de la lista', 'Remove from list')}</button>` : off ? `<button class="rf-ghost" data-act="mod-drop" data-v="${esc(x.key)}">${L('Quitar', 'Remove')}</button>` : `<button class="rf-ghost" data-act="mod-un" data-v="${esc(x.id)}">${L('Desinstalar', 'Uninstall')}</button>`}</div></div>`;
+  };
+  const p = S.modPreview;
+  const prev = p ? `<div class="rf-box"><h3>${esc(rfName(p.name).t)}</h3><ul>${p.files ? `<li>${p.files} ${L('archivos', 'files')} (${esc(p.sizeText)})</li><li>${p.replaced.length} ${L('reemplazan archivos del juego', 'replace game files')}</li><li>${p.newFiles} ${L('archivos nuevos', 'new files')}</li>` : ''}` +
+    `${(p.injects || []).length ? `<li><b>${L('Añade', 'Adds')} ${p.injects.length} ${L('archivo(s) dentro de', 'file(s) inside')} ${esc([...new Set(p.injects.map(i => i.pak))].join(', '))}</b>: ${L('el paso que el autor pide hacer con 7-Zip lo hace Roadforge solo.', 'Roadforge does the 7-Zip step for you.')}${p.injects.some(i => !i.found) ? ` <span style="color:#f19a9a">${L('No encuentro ese archivo en el juego.', 'File not found in the game.')}</span>` : ''}</li>` : ''}` +
+    `${p.touchesOther && !(p.injects || []).length ? `<li>${L('Cambia el archivo de vehículos (default_other.pak): después se vuelven a aplicar tus modificaciones encima.', 'Changes default_other.pak: your modifications are re-applied afterwards.')}</li>` : ''}</ul>` +
+    `${p.clashes.length ? `<p style="color:#f19a9a">${L('Choca con', 'Conflicts with')} <b>${esc(p.clashes.join(', '))}</b>. ${L('Desinstálalo antes.', 'Uninstall it first.')}</p>` : p.sameName ? `<p style="color:#f3c66b">${L('Ya tienes instalado un mod con este nombre.', 'A mod with this name is already installed.')}</p>` : ''}` +
+    `<div class="rf-row" style="margin-top:10px"><button class="rf-prim" data-act="mod-install" ${p.clashes.length ? 'disabled' : ''}>${L('Instalar', 'Install')}</button><button class="rf-ghost" data-act="mod-cancel">${L('Cancelar', 'Cancel')}</button></div></div>` : '';
+  m.innerHTML = `<div class="rf-stack"><div class="rf-title" style="margin:0"><div><h1>Mods</h1><div class="rf-sub">${esc(sub)}</div></div><div class="rf-row"><button class="rf-ghost" data-act="mods-folder">${L('Abrir copias de seguridad', 'Open backups')}</button><button class="rf-ghost" data-act="mods-game">${L('Abrir carpeta del juego', 'Open game folder')}</button></div></div>` +
+    `<div class="rf-drop" id="rf-drop">${ICON.down}<div class="tx"><b>${L('Suelta aquí el .zip del mod', 'Drop the mod .zip here')}</b><div>${L('Tal como lo descargas de Nexus, sin descomprimir. Sirve para mods con carpeta «root» y para los que van dentro de default_other.pak.', 'As downloaded from Nexus, without unzipping.')}</div></div><button class="rf-prim" style="height:42px;padding:0 20px" data-act="mod-pick">${L('Elegir .zip…', 'Choose .zip…')}</button></div>` +
+    prev + (S.modResult || '') +
+    `<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:17px">${L('Instalados', 'Installed')}</h2><span class="rf-small">${L('Ordenar: último instalado', 'Sort: last installed')}</span></div>` +
+    ([...mods].reverse().map(x => row(x, false)).join('') + dis.slice().reverse().map(x => row(x, true)).join('') || `<p class="rf-sub">${L('Todavía no has instalado ningún mod desde aquí.', 'No mods installed from here yet.')}</p>`) + `</div>` +
+    `<div class="rf-info2">${ICON.info}<div>${L('Antes de instalar se guarda una copia de lo que el mod sustituye. Al desactivar o desinstalar se recupera el original y se vuelven a aplicar tus «Mis modificaciones» encima, sin que tengas que hacer nada. Al desactivar se guarda una copia del .zip para poder volver a activarlo.', 'A backup is made before installing. Disabling or uninstalling restores the original and re-applies your modifications. A copy of the .zip is kept so it can be enabled again.')}</div></div></div>`;
+}
+function modResult(d, title) {
+  let h = `<div class="rf-box ok"><h3 style="color:#8fdca5">${esc(title)}</h3><ul>`;
+  if (d.files != null) h += `<li>${d.files} ${L('archivos colocados', 'files placed')} (${d.replaced} ${L('reemplazados, con copia de seguridad', 'replaced, with backup')}).</li>`;
+  if (d.recipe) { if (d.recipe.ok) { const s = d.recipe.summary; h += `<li>${L('Tus modificaciones', 'Your modifications')}: ${s.aplicado} ${L('aplicadas de nuevo', 're-applied')}, ${s['ya-estaba']} ${L('ya estaban', 'already there')}${s.otros ? `, <b style="color:#f3c66b">${s.otros} ${L('no se pudieron aplicar', 'could not be applied')}</b>` : ''}.</li>`; } else h += `<li style="color:#f19a9a">${L('No se pudieron volver a aplicar tus modificaciones', 'Could not re-apply your modifications')}: ${esc(d.recipe.message)}.</li>`; }
+  const ov = d.overlaps || { files: [], leaves: [] };
+  if (ov.files?.length) h += `<li style="color:#f3c66b">${L('El mod también cambia', 'The mod also changes')} ${ov.files.length} ${L('archivo(s) que tú modificaste. Se han mantenido sus cambios y los tuyos.', 'file(s) you modified. Both sets of changes were kept.')}</li>`;
+  if (ov.leaves?.length) h += ov.leaves.slice(0, 12).map(o => `<li>${esc(o.veh)} · ${esc(o.path)}: mod ${esc(o.mod)} → ${L('tuyo', 'yours')} ${esc(o.tuyo)}</li>`).join('');
+  return h + `</ul><p class="rf-small">${L('Ya puedes abrir el juego.', 'You can start the game now.')}</p></div>`;
+}
+async function modOp(fn, text, title) {
+  busy(text, 0); S.modResult = '';
+  try { const r = await fn(); if (!r.ok) throw new Error(r.message); if (r.data) S.modResult = modResult(r.data, title(r.data)); return r.data; }
+  catch (e) { S.modResult = `<div class="rf-box err">${esc(e.message || e)}</div>`; }
+  finally { busy(null); await loadMods(); loadRecipe(); render(); }
+}
+async function modPreviewPath(p) { const r = await MODS().preview(p); if (!r.ok) { S.modResult = `<div class="rf-box err">${esc(r.message)}</div>`; S.modPreview = null; } else S.modPreview = r.data; render(); }
+
+// ------------------------------------------------------------------ MIS MODIFICACIONES
+function recipeGroups() {
+  const gs = (S.recipe?.groups ?? []).map(g => {
+    const it = g.items; const modI = it.some(i => /mod integrado|integrated mod/i.test(i.veh || g.name));
+    const kind = modI ? 'm' : it.some(i => i.group) ? 'r' : 'v';
+    return { ...g, kind };
+  });
+  const q = S.recipeQ.trim().toLowerCase();
+  return gs.filter(g => S.recipeChip === 'all' || g.kind === S.recipeChip).map(g => ({ ...g, shown: g.items.filter(i => !q || (g.name + ' ' + i.label).toLowerCase().includes(q)) })).filter(g => g.shown.length);
+}
+function splitLabel(it) { const i = it.label.lastIndexOf(': '); return i > 0 ? [it.label.slice(0, i), it.label.slice(i + 2)] : [it.label, '']; }
+const fmtRaw = s => { const n = numJS(String(s ?? '').replace(/^"|"$/g, '')); return isFinite(n) && /^-?[\d.]+$/.test(String(s).trim()) ? fmt(n) : String(s ?? '').replace(/^"|"$/g, ''); };
+function renderRecipe(m) {
+  const R = S.recipe; const s = R?.status;
+  let hero = '';
+  if (!R) hero = `<div class="rf-hero warn"><div class="tx"><b>${L('Cargando…', 'Loading…')}</b></div></div>`;
+  else {
+    let cls = '', ttl = '', txt = '', icon = ICON.ok;
+    if (!s.pakExists) { cls = 'err'; icon = ICON.warn; ttl = L('No encuentro el juego', 'Game not found'); txt = L('Elige la carpeta donde está instalado RoadCraft.', 'Choose the RoadCraft folder.'); }
+    else if (s.running) { cls = 'err'; icon = ICON.warn; ttl = L('Cierra RoadCraft', 'Close RoadCraft'); txt = L('Para comprobar o aplicar tus modificaciones el juego tiene que estar cerrado.', 'The game must be closed to check or apply.'); }
+    else if (!s.lastApplied) { cls = 'warn'; icon = ICON.warn; ttl = L('Tus modificaciones no constan como aplicadas', 'Your modifications are not marked as applied'); txt = L('Pulsa «Comprobar» para ver cómo está el juego, o «Aplicar al juego» para ponerlas.', 'Press Check, or Apply to game.'); }
+    else if (s.changedSinceApply) { cls = 'warn'; icon = ICON.warn; ttl = L('El juego ha cambiado desde la última vez', 'The game changed since last time'); txt = L('Puede ser una actualización o una verificación de Steam. Pulsa «Comprobar» y luego «Aplicar al juego».', 'Maybe an update or a Steam verification. Check, then Apply.'); }
+    else { ttl = L('Tus modificaciones están aplicadas', 'Your modifications are applied'); txt = `${L('Última vez', 'Last time')} ${fmtDate(s.lastApplied.when)} · ${s.active === s.total ? L('todos los cambios activos', 'all changes active') : `${s.active} ${L('de', 'of')} ${s.total} ${L('cambios activos', 'changes active')}`}`; }
+    hero = `<div class="rf-hero ${cls}">${icon}<div class="tx"><b>${esc(ttl)}</b><div>${esc(txt)}</div></div><button class="rf-ghost" data-act="rc-check">${L('Comprobar', 'Check')}</button><button class="rf-ghost" data-act="rc-restore" ${R.latestBackup ? '' : 'disabled'}>${L('Volver a la copia anterior', 'Back to previous copy')}</button>${!s.pakExists ? `<button class="rf-prim" data-act="rc-pick">${L('Elegir carpeta', 'Choose folder')}</button>` : `<button class="rf-prim" data-act="rc-apply">${L('Aplicar al juego', 'Apply to game')}</button>`}</div>`;
+  }
+  const chips = [['all', 'Todo', 'All'], ['v', 'Vehículos', 'Vehicles'], ['m', 'Mods integrados', 'Integrated mods'], ['r', 'Recetas importadas', 'Imported recipes']];
+  const KIND = { v: ['', L('Vehículo', 'Vehicle')], m: ['b', L('Mod integrado', 'Integrated mod')], r: ['y', L('Receta importada', 'Imported recipe')] };
+  const gs = R ? recipeGroups() : [];
+  const q = !!S.recipeQ.trim();
+  const groups = gs.map(g => {
+    const on = g.shown.filter(i => !i.disabled).length; const open = q || S.recipeOpen[g.name];
+    const ent = entries().find(e => e.name.toLowerCase() === g.name.toLowerCase());
+    return `<div class="rf-grp"><div class="h"><input type="checkbox" data-grp="${esc(g.name)}" ${on ? 'checked' : ''} ${on && on < g.shown.length ? 'data-ind' : ''} aria-label="${L('Activar', 'Enable')} ${esc(g.name)}"><button data-act="grp" data-v="${esc(g.name)}" aria-expanded="${!!open}"><span class="ar">${open ? '▾' : '▸'}</span><span class="n">${esc(g.name)}</span><span class="rf-tag ${KIND[g.kind][0]}" style="font-size:11px">${esc(KIND[g.kind][1])}</span></button><span class="c">${on === g.shown.length ? '' : on + '/'}${g.shown.length} ${L(g.shown.length === 1 ? 'cambio' : 'cambios', g.shown.length === 1 ? 'change' : 'changes')}</span></div>` +
+      (open ? `<div class="it">${g.shown.map(i => { const [nm, val] = splitLabel(i); return `<label class="rf-op${i.disabled ? ' off' : ''}"><input type="checkbox" data-op="${i.i}" ${i.disabled ? '' : 'checked'}><span class="l">${esc(nm)}</span>${i.base != null && val ? `<span class="a">${esc(fmtRaw(i.base))}</span><span class="a">→</span>` : ''}<span class="b">${esc(val ? fmtRaw(i.value ?? val) : '')}</span></label>`; }).join('')}${ent ? `<a data-act="open" data-v="${esc(ent.id)}" style="font-size:13px">${L('Ver en la ficha →', 'Open vehicle →')}</a>` : ''}</div>` : '') + `</div>`;
+  }).join('');
+  m.innerHTML = `<div class="rf-stack" style="gap:16px"><div class="rf-title" style="margin:0"><div><h1>${L('Mis modificaciones', 'My modifications')}</h1><div class="rf-sub">${L('Todo lo que guardas en el editor queda aquí y se puede volver a aplicar si el juego se actualiza.', 'Everything you save is kept here and can be re-applied after a game update.')}</div></div><div class="rf-row"><button class="rf-ghost" data-act="rc-import">${L('Importar receta', 'Import recipe')}</button><button class="rf-ghost" data-act="rc-export">${L('Exportar', 'Export')}</button></div></div>` +
+    hero + (S.recipeResult || '') +
+    `<div class="rf-row">${chips.map(c => `<button class="rf-chip${S.recipeChip === c[0] ? ' on' : ''}" data-act="rchip" data-v="${c[0]}">${L(c[1], c[2])}</button>`).join('')}<label class="rf-sbox">${ICON.search}<input id="rf-rq" value="${esc(S.recipeQ)}" placeholder="${L('Buscar vehículo o ajuste…', 'Search vehicle or setting…')}" aria-label="${L('Buscar', 'Search')}"></label></div>` +
+    `<div style="display:flex;flex-direction:column;gap:6px">${groups || `<p class="rf-sub">${R ? L('No hay cambios con ese filtro.', 'No changes match.') : ''}</p>`}</div>` +
+    `<div class="rf-small">${L('Se guardan automáticamente las 10 últimas versiones en', 'The last 10 versions are kept in')} ${esc(R?.backups || 'Documentos\\RoadCraft_copias_pak')} · <a data-act="rc-backups">${L('Abrir carpeta', 'Open folder')}</a></div></div>`;
+  m.querySelectorAll('[data-ind]').forEach(c => c.indeterminate = true);
+}
+function recipeResultHtml(res, title) {
+  const s = res.summary; const issues = res.report.filter(r => !['aplicado', 'ya-estaba'].includes(r.status));
+  const tag = { 'falta-archivo': L('Vehículo no está', 'Vehicle missing'), 'no-encontrado': L('Ajuste no existe', 'Setting missing'), 'tipo-distinto': L('Tipo distinto', 'Different type'), error: 'Error' };
+  return `<div class="rf-box"><h3>${esc(title)}</h3><div class="rf-stats"><div class="rf-stat"><b>${s.aplicado}</b>${title.startsWith(L('Compro', 'Check')) ? L('por aplicar', 'to apply') : L('aplicados', 'applied')}</div><div class="rf-stat"><b>${s['ya-estaba']}</b>${L('ya estaban', 'already there')}</div><div class="rf-stat"><b>${s.otros}</b>${L('no se pueden aplicar', 'cannot apply')}</div><div class="rf-stat"><b>${s.archivos}</b>${L('archivos del juego', 'game files')}</div></div>` +
+    (res.backup ? `<p class="rf-small">${L('Copia del pak anterior en', 'Previous pak copy in')}: ${esc(res.backup)}</p>` : '') +
+    (issues.length ? `<ul>${issues.slice(0, 40).map(r => `<li><span class="rf-tag r">${esc(tag[r.status] || r.status)}</span> <b>${esc(r.veh)}</b> · ${esc(r.label)} <span class="rf-small">${esc(r.detail)}</span></li>`).join('')}</ul>` : '') + `</div>`;
+}
+
+// ------------------------------------------------------------------ PARTIDAS
+function renderSaves(m) {
+  const sv = S.save; const mask = s => s && s.length > 4 ? '••••' + s.slice(-4) : (s || '');
+  const slots = S.saves.map(s => `<button class="rf-slot${sv?.filePath === s.filePath ? ' on' : ''}" data-act="slot" data-v="${esc(s.filePath)}"><b>${esc(s.slotName)}</b><small>${esc(t('profile'))} ${esc(mask(s.profileId))}</small><small>${fmtDate(s.modifiedAt)}${s.size ? ' · ' + (s.size / 1024).toFixed(1) + ' KB' : ''}</small></button>`).join('');
+  let ed = '';
+  if (S.savesLoading && !sv) ed = `<div class="rf-empty"><div class="rf-loader"></div>${esc(t('loadingSaveGame'))}</div>`;
+  else if (!sv) ed = `<div class="rf-empty"><b>${esc(t('selectSaveGame'))}</b>${esc(t('saveSelectionHelp'))}</div>`;
+  else {
+    const tabs = [['stats', t('playerStats')], ['trucks', `${t('saveTrucks')} (${sv.trucks.length})`], ['maps', `${t('mapsResources')} (${sv.maps.length})`]].map(([k, l]) => `<button class="rf-tab${S.saveTab === k ? ' on' : ''}" data-act="stab" data-v="${k}">${esc(l)}</button>`).join('');
+    let body = '';
+    if (S.saveTab === 'stats') body = `<div class="rf-callout">${S.paint ? `<span style="display:flex;gap:3px">${(S.paint.colors || []).map(c => `<i style="width:16px;height:16px;border-radius:4px;display:block;background:rgb(${c.join(',')})"></i>`).join('')}</span>` : ''}<div><b>${esc(t('companyPaintTitle'))}</b><div>${esc(t(S.paint ? 'companyPaintHelp' : 'companyPaintMissing'))}</div></div></div>` +
+      `<div class="rf-callout"><div><b>${esc(t('automaticBackup'))}</b><div>${esc(t('automaticBackupHelp'))}</div></div></div>` +
+      `<div class="rf-fields"><label>${esc(t('money'))}<input type="number" min="0" max="2000000000" step="1000" data-sf="money" value="${esc(sv.money)}"><small>0 – 2.000.000.000</small></label><label>${esc(t('experience'))}<input type="number" min="0" max="2000000000" step="1000" data-sf="xp" value="${esc(sv.xp)}"><small>0 – 2.000.000.000</small></label><label>${esc(t('companyName'))}<input type="text" maxlength="64" data-sf="companyName" value="${esc(sv.companyName)}"><small>${(sv.companyName || '').length}/64</small></label></div>`;
+    else if (S.saveTab === 'trucks') {
+      const q = S.saveQ.trim().toLowerCase(); const list = sv.trucks.filter(x => !q || x.id.toLowerCase().includes(q));
+      body = `<div class="rf-row"><label class="rf-sbox" style="margin:0;flex:1">${ICON.search}<input id="rf-sq" value="${esc(S.saveQ)}" placeholder="${esc(t('searchTruckInSave'))}"></label><button class="rf-ghost" data-act="trk-all" data-v="0">${esc(t('lockAll'))}</button><button class="rf-prim" data-act="trk-all" data-v="1">${esc(t('unlockAll'))}</button></div>` +
+        (list.length ? `<div class="rf-trucks">${list.map(x => `<label class="rf-truck${x.unlocked ? ' on' : ''}"><input type="checkbox" data-trk="${esc(x.id)}" ${x.unlocked ? 'checked' : ''} ${x.missing ? 'disabled' : ''}><span>${esc(x.id)}${x.missing ? ` <span class="rf-small">· ${esc(t('notInSave'))}</span>` : ''}</span></label>`).join('')}</div>` : `<p class="rf-sub">${esc(t('noTrucksInSave'))}</p>`);
+    } else {
+      const nm = id => { const s = id.replace(/^rb_map_\d+_/i, '').replace(/^rb_/i, '').replaceAll('_', ' ').trim(); return s ? s[0].toUpperCase() + s.slice(1) : id; };
+      const ni = (x, k, max = 999999) => `<input type="number" min="0" max="${max}" data-map="${esc(x.id)}" data-k="${k}" value="${esc(k.includes('.') ? x.resources?.[k.split('.')[1]] : x[k])}">`;
+      body = `<div class="rf-row"><span class="rf-sub" style="flex:1;margin:0">${esc(t('mapsResourcesHelp'))}</span><button class="rf-prim" data-act="maps-unlock">${esc(t('unlockAllMaps'))}</button><button class="rf-ghost" data-act="maps-prog" data-v="0">${esc(t('resetProgress'))}</button><button class="rf-prim" data-act="maps-prog" data-v="100">${esc(t('completeAll'))}</button></div>` +
+        `<div class="rf-tw"><table class="rf-table"><thead><tr><th>${esc(t('map'))}</th><th>${esc(t('unlocked'))}</th><th>${esc(t('completed'))}</th><th>${esc(t('progress'))}</th><th>${esc(t('fuelCoins'))}</th><th>${esc(t('logs'))}</th><th>${esc(t('steelBeams'))}</th><th>${esc(t('concreteSlabs'))}</th><th>${esc(t('steelPipes'))}</th><th>${esc(t('concretePiles'))}</th></tr></thead><tbody>` +
+        sv.maps.map(x => `<tr><td><b>${esc(nm(x.id))}</b>${x.dlc ? ' <span class="rf-tag y" style="font-size:10px">DLC</span>' : ''}<div class="rf-small">${esc(x.id)}${x.missing ? ' · ' + esc(t(x.unlocked ? 'willAddToSave' : 'mapNotInSave')) : ''}</div></td><td><input type="checkbox" data-map="${esc(x.id)}" data-k="unlocked" ${x.unlocked ? 'checked' : ''}></td><td><input type="checkbox" data-map="${esc(x.id)}" data-k="completed" ${x.completed ? 'checked' : ''}></td><td>${ni(x, 'progress', 100)}</td><td>${ni(x, 'recoveryCoins')}</td><td>${ni(x, 'r.logs')}</td><td>${ni(x, 'r.steelBeams')}</td><td>${ni(x, 'r.concreteSlabs')}</td><td>${ni(x, 'r.steelPipes')}</td><td>${ni(x, 'r.concretePiles')}</td></tr>`).join('') + `</tbody></table></div>`;
+    }
+    ed = `<div class="hd"><div><div class="rf-small">${esc(mask(sv.profileId))} · ${esc(sv.slotName)}</div><h2 style="font-size:20px;margin-top:4px">${esc(sv.companyName || t('unnamedCompany'))}</h2><div class="rf-small" title="${esc(sv.filePath)}" style="max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sv.filePath)}</div></div><div class="rf-row"><span class="rf-tag g">${sv.trucks.filter(x => x.unlocked).length} ${esc(t('unlockedTrucks'))}</span><span class="rf-tag g">${sv.maps.filter(x => x.unlocked).length} ${esc(t('unlockedMaps'))}</span></div></div>` +
+      `<div class="rf-tabs">${tabs}</div><div class="bd">${body}</div><div class="rf-bar rf-bar-sticky"><span class="s m">${esc(t('closeGameBeforeSaving'))}</span><button class="rf-prim" data-act="save-write">${esc(t('saveGameChanges'))}</button></div>`;
+  }
+  m.innerHTML = `<div class="rf-title"><div><h1>${esc(t('saveGames'))}</h1><div class="rf-sub">${esc(t('saveGamesHelp'))}</div></div><div class="rf-row"><button class="rf-ghost" data-act="saves-find">↻ ${esc(t('findSaveGames'))}</button><button class="rf-ghost" data-act="saves-open">${esc(t('openSaveFile'))}</button></div></div>` +
+    `<div class="rf-saves"><div class="rf-slots"><h4 class="rf-small" style="margin:0 0 4px">${esc(t('detectedSaveGames'))} · ${S.saves.length}</h4>${slots || `<div class="rf-box"><b>${esc(t('noSaveGames'))}</b><p class="rf-small" style="margin-top:6px">${esc(t('manualSaveHelp'))}</p></div>`}</div><section class="rf-sed">${ed}</section></div>`;
+}
+async function writeSave() {
+  const sv = S.save; if (!sv || S.busy) return; busy(t('savingSaveGame'));
+  try {
+    const r = await RC().writeSaveGame(JSON.parse(JSON.stringify({ filePath: sv.filePath, money: sv.money, xp: sv.xp, companyName: sv.companyName, trucks: sv.trucks, maps: sv.maps })));
+    if (!r.ok) throw new Error(r.message); await openSave(sv.filePath, false); toast('success', t('saveGameSaved'));
+  } catch (e) { fail(e); } finally { busy(null); render(); }
+}
+
+// ------------------------------------------------------------------ AJUSTES
+function renderSettings(m) {
+  const row = (title, txt, btns) => `<div class="rf-setrow"><div class="tx"><b>${title}</b><div>${txt}</div></div><div class="rf-row">${btns}</div></div>`;
+  m.innerHTML = `<div class="rf-title"><div><h1>${L('Ajustes', 'Settings')}</h1><div class="rf-sub">Roadforge v${esc(S.version)} · ${L('Editor para ROADCRAFT', 'Editor for ROADCRAFT')}</div></div></div><div class="rf-set">` +
+    row(L('Carpeta del juego', 'Game folder'), esc(S.scan?.installPath || L('No encontrada', 'Not found')), `<button class="rf-ghost" data-act="open-game">${L('Abrir', 'Open')}</button><button class="rf-prim" data-act="choose-install">${L('Cambiar carpeta…', 'Change folder…')}</button>`) +
+    row(L('Analizar el juego', 'Scan the game'), `${L('Vuelve a leer los vehículos (por ejemplo, después de una actualización de RoadCraft).', 'Read vehicles again (for example after a RoadCraft update).')}${S.scan ? ' ' + L('Último análisis', 'Last scan') + ': ' + fmtTime(S.scan.scannedAt) : ''}`, `<button class="rf-prim" data-act="rescan" ${S.scanning ? 'disabled' : ''}>${S.scanning ? L('Analizando…', 'Scanning…') : L('Volver a analizar', 'Scan again')}</button>`) +
+    `<div class="rf-setrow rf-setwide"><div class="tx"><b>${L('Tema gráfico', 'Graphic theme')}</b><div>${L('Se aplica al instante y se recuerda.', 'Applies instantly and is remembered.')}</div></div><div class="rf-themes" role="radiogroup" aria-label="${L('Tema gráfico', 'Graphic theme')}">${Object.entries(THEMES).map(([value, label]) => { const on = value === document.documentElement.dataset.rfTheme; return `<button class="rf-themecard t-${value}${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="theme" data-v="${value}"><span class="pv"><i></i><i></i><i></i></span><span class="nm"><b>${label}</b>${on ? `<em>● ${L('En uso', 'In use')}</em>` : ''}</span></button>`; }).join('')}</div></div>` +
+    `<div class="rf-setrow"><div class="tx"><b>${L('Color del contorno 3D', '3D outline colour')}</b><div>${esc(L(...REFERENCE_COLORS[referenceColor].slice(0, 2)))}</div></div><div class="rf-swatches" role="radiogroup" aria-label="${L('Color del contorno 3D', '3D outline colour')}">${Object.entries(REFERENCE_COLORS).map(([key, [es, en, hex]]) => `<button class="rf-swatch${key === referenceColor ? ' on' : ''}" role="radio" aria-checked="${key === referenceColor}" aria-label="${esc(L(es, en))}" title="${esc(L(es, en))}" data-act="refcolor" data-v="${key}" style="--c:#${hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div></div>` +
+    row(L('Idioma', 'Language'), L('Idioma de Roadforge y del aviso de voz de F9.', 'Language of Roadforge and the F9 voice notice.'), (V?.Ko ?? []).map(o => `<button class="rf-chip${o.value === S.locale ? ' on' : ''}" data-act="lang" data-v="${o.value}">${esc(o.label)}</button>`).join('')) +
+    row(L('Tamaño del texto', 'Text size'), L('También con el botón Aa de arriba.', 'Also with the Aa button above.'), `<div class="rf-seg">${SCALES.map((s, i) => `<button class="rf-chip${i === scaleIdx ? ' on' : ''}" data-act="scale" data-v="${i}">${L(s[0], s[1])}</button>`).join('')}</div>`) +
+    row(L('Copias de seguridad', 'Backups'), esc(S.recipe?.backups || 'Documentos\\RoadCraft_copias_pak'), `<button class="rf-ghost" data-act="rc-backups">${L('Abrir carpeta', 'Open folder')}</button>`) +
+    row(L('Editor de mods oficial', 'Official mod editor'), L('Abre la herramienta de mods de RoadCraft, si la tienes instalada.', 'Opens the RoadCraft mod tool, if installed.'), `<button class="rf-ghost" data-act="mod-editor">${L('Abrir', 'Open')}</button>`) +
+    row(L('Créditos', 'Credits'), L('Basado en Auralis RoadCraft Studio de OscarD0823 (licencia MIT).', 'Based on Auralis RoadCraft Studio by OscarD0823 (MIT license).'), `<button class="rf-ghost" data-act="credits">GitHub</button>`) + `</div>`;
+}
+
+// ------------------------------------------------------------------ eventos
+async function act(a, v, el) {
+  switch (a) {
+    case 'home': return goTaller();
+    case 'libpanel': libOpen = !libOpen; try { localStorage.setItem('rf.libPanel', libOpen ? 'on' : 'off'); } catch {} { const lp = $('#rf-libpanel'); if (lp) lp.classList.toggle('closed', !libOpen); } paintLib(); setTimeout(() => { dispatchEvent(new Event('resize')); }, 30); return;
+    case 'libgrid': return go('library');
+    case 'viewmenu': { const w = el.closest('.rf-viewmenu'); const open = !w.classList.contains('open'); w.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open)); return; }
+    case 'view3d': setView3d(v); return;
+    case 'goto': { const vw = globalThis.__rfViewer; if (!vw?.rfGoto) return; const [k, i] = String(v).split(':'); vw.rfGoto(k, Number(i) || 0); return; }
+    case 'settings': return go('settings');
+    case 'cat': return go('library', { cat: v });
+    case 'go': return go(v);
+    case 'chip': S.chip = v; return render();
+    case 'sortmenu': S.sortOpen = !S.sortOpen; return render();
+    case 'sort': S.sort = v; S.sortOpen = false; return render();
+    case 'open': { const e = entryById(v); if (!e) return; draftOf(e); libScroll = $('.rf-liblist')?.scrollTop ?? libScroll; return go('ficha', { sel: v }); }
+    case 'back': return go('library');
+    case 'nav-back': return navBack();
+    case 'sand': M.checkedAt = S.scan?.scannedAt; M.sand = false; setTimeout(() => { M.sand = true; }, 0); return;
+    case 'road': M.checkedAt = S.scan?.scannedAt; M.road = false; setTimeout(() => { M.road = true; }, 0); return;
+    case 'aa': scaleIdx = (scaleIdx + 1) % SCALES.length; return applyScale();
+    case 'theme': applyTheme(v); try { localStorage.setItem(THEME_KEY, document.documentElement.dataset.rfTheme); } catch {} return render();
+    case 'refcolor': if (Object.hasOwn(REFERENCE_COLORS, v)) { referenceColor = v; try { localStorage.setItem(REFERENCE_COLOR_KEY, referenceColor); } catch {} syncViewer(); } return render();
+    case 'scale': scaleIdx = +v; return applyScale();
+    case 'lang': return setLocale(v);
+    case 'drop-missing': for (const id of Object.keys(D.entries)) if (!entryById(id)) delete D.entries[id]; saveDrafts(); return render();
+    // ficha
+    case 'frame': return globalThis.__rfViewer?.rfFrameVehicle();
+    case 'dims':
+      showDims = !showDims;
+      try { localStorage.setItem('rf.dims', showDims ? 'on' : 'off'); } catch {}
+      el.setAttribute('aria-pressed', String(showDims));
+      return syncViewer();
+    case 'reference':
+      originalReference = originalReference === 'edges' ? 'off' : 'edges';
+      try { localStorage.setItem(REFERENCE_KEY, originalReference); } catch {}
+      el.setAttribute('aria-pressed', String(originalReference === 'edges'));
+      return syncViewer();
+    case 'tab': { S.tab = v; paintRight(entryById(S.sel)); const tb = document.getElementById('rf-tab-' + v); tb?.focus({ preventScroll: true }); const acc = $('#rf-components'); if (tb && acc) acc.scrollTop = Math.max(0, tb.offsetTop - acc.offsetTop - 4); return; }
+    case 'reset': { const e = entryById(S.sel); const p = e.parameters.find(x => x.id === v); return setParam(v, p.original, { full: true }); }
+    case 'preset': return setParam(v, numJS(el.dataset.x), { full: true });
+    case 'toggle': { const e = entryById(S.sel); const p = e.parameters.find(x => x.id === v); return setParam(v, !curVal(e, p), { full: true }); }
+    case 'discard': { const e = entryById(S.sel); delete D.entries[e.id]; draftOf(e); saveDrafts(); return render(); }
+    case 'restore': return restoreEntry();
+    case 'save': return saveEntry();
+    case 'wheels': { const e = entryById(S.sel); M.wheels = false; M.item = e.id; M.name = e.name; setTimeout(() => { M.wheels = true; }, 60); return; }
+    case 'img': { const e = entryById(S.sel); try { const u = await RC().chooseImage(e.id); if (u) { e.imageUrl = u; toast('success', L('Imagen guardada', 'Image saved')); } } catch (err) { fail(err); } return; }
+    case 'file': { const e = entryById(S.sel); return RC().openFile(e.id); }
+    // ajustes
+    case 'choose-install': {
+      if (Object.keys(D.entries).some(pending)) return toast('error', t('pendingBeforePath'));
+      try { const r = await RC().chooseInstall(); if (r) { D.entries = {}; saveDrafts(); applyScan(r); render(); loadMods(); loadRecipe(); } } catch (err) { fail(err); } return;
+    }
+    case 'rescan': return scan();
+    case 'open-game': return RC().openSourceFolder();
+    case 'mod-editor': { const r = await RC().launchModEditor(); if (!r.ok) toast('error', r.message || t('error')); return; }
+    case 'credits': return RC().openProjectLink('repository');
+    // mods
+    case 'mods-folder': return MODS().openFolder();
+    case 'mods-game': return MODS().openGame();
+    case 'mod-pick': { const r = await MODS().pick(); if (!r.ok) { S.modResult = `<div class="rf-box err">${esc(r.message)}</div>`; return render(); } if (r.data) { S.modPreview = r.data; S.modResult = ''; render(); } return; }
+    case 'mod-cancel': S.modPreview = null; return render();
+    case 'mod-install': {
+      const p = S.modPreview; if (!p) return;
+      if (!await ask(L('Instalar', 'Install') + ' ' + rfName(p.name).t, `<p>${L('Cierra RoadCraft antes de seguir.', 'Close RoadCraft first.')}</p><p>${L('Se guardará una copia de los archivos que reemplaza y luego se colocará el mod.', 'A backup of replaced files is made, then the mod is placed.')}${p.touchesOther ? ' ' + L('Después se volverán a aplicar tus modificaciones.', 'Your modifications are re-applied afterwards.') : ''}</p>`, L('Instalar', 'Install'))) return;
+      S.modPreview = null; return modOp(() => MODS().install(p.zip), L('Preparando…', 'Preparing…'), d => `${rfName(d.name).t} ${L('instalado', 'installed')}`);
+    }
+    case 'mod-un': {
+      const x = S.mods.mods.find(m => m.id === v); if (!x) return;
+      if (!await ask(L('Desinstalar', 'Uninstall') + ' ' + rfName(x.name).t, `<p>${L('Cierra RoadCraft antes de seguir.', 'Close RoadCraft first.')}</p><p>${L('Se devolverán los archivos originales del juego y se borrarán los archivos nuevos del mod.', 'Original files are restored and the mod files removed.')}${x.touchesOther ? ' ' + L('Tus modificaciones se mantienen.', 'Your modifications are kept.') : ''}</p>`, L('Desinstalar', 'Uninstall'))) return;
+      return modOp(() => MODS().uninstall(v), L('Desinstalando…', 'Uninstalling…'), d => `${rfName(d.name).t} ${L('desinstalado', 'uninstalled')}`);
+    }
+    case 'mod-off': {
+      const x = S.mods.mods.find(m => m.id === v); if (!x) return;
+      if (!await ask(L('Desactivar', 'Disable') + ' ' + rfName(x.name).t, `<p>${L('Cierra RoadCraft antes de seguir.', 'Close RoadCraft first.')}</p><p>${L('Se quita el mod del juego (con tus modificaciones encima) y se guarda una copia de su .zip para volver a activarlo cuando quieras.', 'The mod is removed and a copy of its .zip is kept so you can enable it again.')}</p>`, L('Desactivar', 'Disable'))) return;
+      return modOp(() => MODS().disable(v), L('Desactivando…', 'Disabling…'), d => `${rfName(d.name).t} ${L('desactivado', 'disabled')}`);
+    }
+    case 'mod-on': {
+      const x = S.modsDisabled.find(m => m.key === v); if (!x) return;
+      if (!await ask(L('Activar', 'Enable') + ' ' + rfName(x.name).t, `<p>${L('Cierra RoadCraft antes de seguir.', 'Close RoadCraft first.')}</p><p>${L('Se vuelve a instalar desde la copia guardada.', 'It is reinstalled from the saved copy.')}</p>`, L('Activar', 'Enable'))) return;
+      return modOp(() => MODS().enable(v), L('Activando…', 'Enabling…'), d => `${rfName(d.name).t} ${L('activado', 'enabled')}`);
+    }
+    case 'mod-drop': {
+      const x = S.modsDisabled.find(m => m.key === v); if (!x) return;
+      if (!await ask(L('Quitar', 'Remove') + ' ' + rfName(x.name).t, `<p>${L('Se borra la copia guardada del .zip. El mod ya no está en el juego.', 'The saved .zip copy is deleted. The mod is not in the game.')}</p>`, L('Quitar', 'Remove'))) return;
+      await MODS().dropDisabled(v); await loadMods(); return render();
+    }
+    case 'mod-forget': {
+      const x = S.mods.mods.find(m => m.id === v); if (!x) return;
+      if (!await ask(L('Quitar de la lista', 'Remove from list'), `<p>«${esc(rfName(x.name).t)}» ${L('ya no está en el juego. Se quita de la lista y se borra su copia de seguridad antigua.', 'is no longer in the game. It is removed from the list.')}</p>`, L('Quitar', 'Remove'))) return;
+      await MODS().forget(v); await loadMods(); return render();
+    }
+    case 'nexus': return MODS().openUrl('https://www.nexusmods.com/roadcraft/mods/' + encodeURIComponent(v));
+    // mis modificaciones
+    case 'rchip': S.recipeChip = v; return render();
+    case 'grp': S.recipeOpen[v] = !S.recipeOpen[v]; return render();
+    case 'rc-check': { busy(L('Comprobando el juego…', 'Checking the game…')); const r = await RCSS().check(); busy(null); S.recipeResult = r.ok ? recipeResultHtml(r.data, L('Comprobación (no se ha cambiado nada)', 'Check (nothing changed)')) : `<div class="rf-box err">${esc(r.message)}</div>`; await loadRecipe(); return render(); }
+    case 'rc-apply': {
+      if (!await ask(L('Aplicar tus modificaciones', 'Apply your modifications'), `<p>${L('Se hará una copia del pak actual, se aplicarán los cambios activos y se borrará la caché para que el juego la regenere.', 'The current pak is backed up, active changes applied and the cache cleared.')}</p><p>${L('RoadCraft tiene que estar cerrado.', 'RoadCraft must be closed.')}</p>`, L('Aplicar', 'Apply'))) return;
+      busy(L('Aplicando… (puede tardar un minuto)', 'Applying… (may take a minute)')); const r = await RCSS().apply(); busy(null);
+      S.recipeResult = r.ok ? recipeResultHtml(r.data, r.data.changed ? L('Aplicado', 'Applied') : L('Nada que cambiar: ya estaba todo', 'Nothing to change')) : `<div class="rf-box err">${esc(r.message)}</div>`;
+      await loadRecipe(); if (r.ok) scan(); return render();
+    }
+    case 'rc-restore': {
+      if (!await ask(L('Volver a la copia anterior', 'Back to previous copy'), `<p>${L('Se repondrá el pak guardado en la última copia:', 'The pak from the last copy will be restored:')}</p><p class="rf-small">${esc(S.recipe?.latestBackup || '')}</p>`, L('Restaurar', 'Restore'))) return;
+      busy(L('Restaurando…', 'Restoring…')); const r = await RCSS().restore(); busy(null);
+      S.recipeResult = r.ok ? `<div class="rf-box ok">${L('Restaurado desde', 'Restored from')} ${esc(r.data.restoredFrom)}</div>` : `<div class="rf-box err">${esc(r.message)}</div>`;
+      await loadRecipe(); if (r.ok) scan(); return render();
+    }
+    case 'rc-pick': { const r = await RCSS().pickGame(); if (!r.ok) S.recipeResult = `<div class="rf-box err">${esc(r.message)}</div>`; await loadRecipe(); return render(); }
+    case 'rc-backups': return RCSS().openBackups();
+    case 'rc-export': { const r = await RCSS().exportRecipe(); if (r.ok && r.data) toast('success', L('Receta guardada en ', 'Recipe saved to ') + r.data); return; }
+    case 'rc-import': { const r = await RCSS().importRecipe(); if (r.ok && r.data) toast('success', `${L('Receta cargada', 'Recipe loaded')}: ${r.data.added} ${L('nuevos', 'new')}, ${r.data.updated} ${L('actualizados', 'updated')}`); else if (!r.ok) fail(r.message); await loadRecipe(); return render(); }
+    // partidas
+    case 'slot': S.savesLoading = true; render(); await openSave(v, false); S.savesLoading = false; return render();
+    case 'stab': S.saveTab = v; return render();
+    case 'saves-find': return loadSaves(true);
+    case 'saves-open': {
+      try { const r = await RC().chooseSaveGame(); if (r) { S.save = structuredClone(r); if (!S.saves.some(s => s.filePath === r.filePath)) S.saves.unshift({ filePath: r.filePath, slotName: r.slotName, profileId: r.profileId, modifiedAt: r.modifiedAt, size: 0 }); render(); } } catch (err) { fail(err); } return;
+    }
+    case 'trk-all': for (const x of S.save?.trucks ?? []) if (!x.missing) x.unlocked = v === '1'; return render();
+    case 'maps-unlock': for (const x of S.save?.maps ?? []) if (!x.dlc) x.unlocked = true; return render();
+    case 'maps-prog': { const n = +v; for (const x of S.save?.maps ?? []) { if (n === 100 && x.dlc && !x.unlocked) continue; x.progress = n; if (n === 100) { x.unlocked = true; x.completed = true; } } return render(); }
+    case 'save-write': return writeSave();
+  }
+}
+function fitRoot() { document.documentElement.dataset.rfScale = String(scaleIdx); const r = $('#rf'); if (!r) return; const z = SCALES[scaleIdx][2]; document.documentElement.style.zoom = ''; r.style.zoom = String(z); r.style.height = (window.innerHeight / z) + 'px'; const m = document.querySelector('.rf-vue-modals'); if (m) { m.style.zoom = ''; m.style.setProperty('--rfvh', window.innerHeight + 'px'); m.style.setProperty('--rfvw', window.innerWidth + 'px'); } }
+function applyScale() {
+  document.documentElement.dataset.rfScale = String(scaleIdx); try { localStorage.setItem('rf.textScale2', String(scaleIdx)); } catch {} fitRoot(); render(); }
+async function setLocale(v) {
+  S.locale = ['es', 'en'].includes(v) ? v : 'es'; document.documentElement.lang = S.locale;
+  try { await RC().setLocale(S.locale); } catch {}
+  render();
+}
+
+function wire(root) {
+  root.addEventListener('click', ev => {
+    if (!ev.target.closest('.rf-viewmenu')) document.querySelectorAll('.rf-viewmenu.open').forEach(w => { w.classList.remove('open'); w.querySelector('[data-act=viewmenu]')?.setAttribute('aria-expanded', 'false'); });
+    const el = ev.target.closest('[data-act]'); if (!el || !root.contains(el) || el.disabled) { if (S.sortOpen && !ev.target.closest('.rf-sortwrap')) { S.sortOpen = false; render(); } return; }
+    if (el.tagName === 'A') ev.preventDefault();
+    act(el.dataset.act, el.dataset.v, el);
+  });
+  root.addEventListener('keydown', ev => {
+    if (ev.target.getAttribute('role') !== 'tab') return;
+    const tabs = [...ev.target.parentElement.querySelectorAll('[role=tab]')];
+    const index = tabs.indexOf(ev.target);
+    const offset = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[ev.key];
+    const next = ev.key === 'Home' ? tabs[0] : ev.key === 'End' ? tabs.at(-1) :
+      offset ? tabs[(index + offset + tabs.length) % tabs.length] : null;
+    if (next) { ev.preventDefault(); next.click(); }
+  });
+  root.addEventListener('input', ev => {
+    const el = ev.target;
+    if (el.id === 'rf-lq') { S.q = el.value; paintLibList(); return; }
+    if (el.id === 'rf-q') { S.q = el.value; const pos = el.selectionStart; const m = $('#rf-main'); if (m && S.view === 'library') { renderLibrary(m); const q = $('#rf-q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch {} } } return; }
+    if (el.id === 'rf-rq') { S.recipeQ = el.value; renderRecipe($('#rf-main')); const q = $('#rf-rq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); return; }
+    if (el.id === 'rf-sq') { S.saveQ = el.value; render(); return; }
+    if (el.dataset.p && el.classList.contains('rf-num')) { const n = num(el.value); setParam(el.dataset.p, isFinite(n) ? n : el.value); return; }
+    if (el.dataset.r) {
+      const e = entryById(S.sel); const p = e.parameters.find(x => x.id === el.dataset.r); const raw = parseFloat(el.value);
+      const o = num(p.original); const dec = Math.max(decimalsOf(isFinite(o) ? o : 0), Math.abs(raw) < 1 ? 4 : Math.abs(raw) < 100 ? 3 : Math.abs(raw) < 10000 ? 1 : 0);
+      const v = +raw.toFixed(dec); const inp = document.getElementById('rf-p-' + p.id); if (inp) inp.value = fmt(v); setParam(p.id, v); return;
+    }
+    if (el.dataset.sf && S.save) { S.save[el.dataset.sf] = el.type === 'number' ? (el.value === '' ? 0 : Number(el.value)) : el.value; return; }
+    if (el.dataset.map && el.type === 'number' && S.save) { const x = S.save.maps.find(m => m.id === el.dataset.map); const k = el.dataset.k; const n = el.value === '' ? 0 : Number(el.value); if (k.startsWith('r.')) { x.resources = x.resources || {}; x.resources[k.slice(2)] = n; } else x[k] = n; return; }
+  });
+  root.addEventListener('change', async ev => {
+    const el = ev.target;
+    if (el.id === 'rf-reference-color' && Object.hasOwn(REFERENCE_COLORS, el.value)) {
+      referenceColor = el.value;
+      try { localStorage.setItem(REFERENCE_COLOR_KEY,referenceColor); } catch {}
+      syncViewer();
+      return;
+    }
+    if (el.id === 'rf-theme') {
+      applyTheme(el.value);
+      try { localStorage.setItem(THEME_KEY, document.documentElement.dataset.rfTheme); } catch {}
+      return;
+    }
+    if (el.id === 'rf-lang') return setLocale(el.value);
+    if (el.id === 'rf-lcat') { S.cat = el.value; paintLibList(); return; }
+    if (el.id === 'rf-variants') { const e = entryById(S.sel); draftOf(e).applyToVariants = el.checked; saveDrafts(); return; }
+    if (el.classList.contains('rf-num')) { const e = entryById(S.sel); const n = num(el.value); if (isFinite(n)) { el.value = fmt(n); } void e; return; }
+    if (el.classList.contains('rf-sel')) { const e = entryById(S.sel); const p = e.parameters.find(x => x.id === el.dataset.p); const o = p.options.find(o => String(o.value) === el.value); return setParam(p.id, o ? o.value : el.value, { full: true }); }
+    if (el.dataset.trk && S.save) { const x = S.save.trucks.find(t => t.id === el.dataset.trk); x.unlocked = el.checked; el.closest('.rf-truck').classList.toggle('on', el.checked); return; }
+    if (el.dataset.map && el.type === 'checkbox' && S.save) { const x = S.save.maps.find(m => m.id === el.dataset.map); x[el.dataset.k] = el.checked; return; }
+    if (el.dataset.op != null && el.dataset.op !== undefined && el.matches('[data-op]')) { await RCSS().toggle(Number(el.dataset.op), !el.checked); const it = S.recipe.groups.flatMap(g => g.items).find(i => i.i == el.dataset.op); if (it) it.disabled = !el.checked; await loadRecipe(); return render(); }
+    if (el.dataset.grp) { const g = S.recipe.groups.find(g => g.name === el.dataset.grp); const q = S.recipeQ.trim().toLowerCase(); const items = g.items.filter(i => !q || (g.name + ' ' + i.label).toLowerCase().includes(q)); await RCSS().toggleGroup(items.map(i => i.i), !el.checked); await loadRecipe(); return render(); }
+  });
+  root.addEventListener('error', ev => { const img = ev.target; if (img.tagName === 'IMG' && img.hasAttribute('data-noimg')) { const ph = img.parentElement; img.remove(); ph.insertAdjacentHTML('afterbegin', ICON.truck); } }, true);
+  // arrastrar y soltar mods
+  document.addEventListener('dragover', ev => { if (S.view !== 'mods') return; ev.preventDefault(); $('#rf-drop')?.classList.add('over'); });
+  document.addEventListener('dragleave', ev => { if (ev.target.id === 'rf-drop') $('#rf-drop')?.classList.remove('over'); });
+  document.addEventListener('drop', ev => {
+    if (S.view !== 'mods') return; ev.preventDefault(); $('#rf-drop')?.classList.remove('over'); if (S.busy) return;
+    const f = ev.dataTransfer.files && ev.dataTransfer.files[0]; if (!f) return; const p = MODS().pathOf(f);
+    if (!/\.zip$/i.test(p)) { S.modResult = `<div class="rf-box err">${L('Solo se pueden instalar mods en .zip. Si viene en .7z o .rar, descomprímelo y vuelve a comprimir su contenido como .zip.', 'Only .zip mods can be installed.')}</div>`; return render(); }
+    S.modResult = ''; modPreviewPath(p);
+  });
+  document.addEventListener('keydown', ev => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f') { ev.preventDefault(); if (S.view === 'ficha') { if (!libOpen) act('libpanel'); setTimeout(() => $('#rf-lq')?.focus(), 0); return; } if (S.view !== 'library') go('library'); setTimeout(() => $('#rf-q')?.focus(), 0); }
+    else if (ev.altKey && ev.key === 'ArrowLeft' && !document.querySelector('.rf-modal') && !(M && (M.sand || M.road))) { ev.preventDefault(); navBack(); }
+    else if (ev.key === 'Escape') { const vm = document.querySelector('.rf-viewmenu.open'); if (vm) { vm.classList.remove('open'); vm.querySelector('[data-act=viewmenu]')?.setAttribute('aria-expanded', 'false'); } }
+  });
+  window.addEventListener('focus', () => { if (S.view === 'mods') loadMods().then(() => S.view === 'mods' && !S.busy && render()); if (S.view === 'recipe') loadRecipe().then(() => S.view === 'recipe' && !S.busy && render()); });
+  MODS().onProgress(p => { if (S.busy) busy(p.step || S.busy.text, p.pct ?? S.busy.pct); });
+}
+
+// ------------------------------------------------------------------ arranque
+async function start() {
+  V = window.__RFV;
+  const root = document.createElement('div'); root.id = 'rf'; document.body.appendChild(root);
+  fitRoot(); window.addEventListener('resize', fitRoot);
+  wire(root);
+  try { const s = await RC().getSettings(); S.locale = ['es', 'en'].includes(s.locale) ? s.locale : 'es'; S.version = s.version || '—'; document.documentElement.lang = S.locale; } catch {}
+  if (D.selected) { /* se abre en la biblioteca; el borrador sigue guardado */ }
+  mountVueModals(); fitRoot();
+  render();
+  await Promise.allSettled([scan(), pollStatus(), loadRoad(), loadMods(), loadRecipe(), loadSaves(false)]);
+  if (S.view === 'library') goTaller(true); else render();
+  setInterval(pollStatus, 4000);
+}
+
+// ---- 7.0.4: subida por ruedas más grandes y aviso de choques ----
+var RFLIFT = { f:0, r:0 };
+const LIFT_F = ['frontSuspensionHeight', 'axleFrontHeight'], LIFT_R = ['rearSuspensionHeight', 'axleRearHeight'], LIFT_S = ['axleSharedHeight'];
+function liftOf(id) { return LIFT_F.includes(id) ? RFLIFT.f : LIFT_R.includes(id) ? RFLIFT.r : LIFT_S.includes(id) ? (RFLIFT.f + RFLIFT.r) / 2 : null; }
+function liftNote(e, p) {
+  const l = liftOf(p.id); if (l == null || Math.abs(l) < .005) return '';
+  const v = num(curVal(e, p));
+  return `<div class="rf-wlift">${l > 0 ? L('Con las ruedas nuevas el vehículo sube', 'With the new wheels the vehicle rises') : L('Con las ruedas nuevas el vehículo baja', 'With the new wheels the vehicle lowers')} <b>${cmTxt(l)}</b>${isFinite(v) ? ` · ${L('altura real', 'actual height')} <b>${fmt(Math.round((v + l) * 1000) / 1000)} m</b>` : ''}<small>${L('El valor guardado no cambia: el juego ya suma la subida de las ruedas.', 'The saved value does not change: the game already adds the rise from the wheels.')}</small></div>`;
+}
+function paintLift() {
+  const e = S.view === 'ficha' ? entryById(S.sel) : null; if (!e) return;
+  for (const p of e.parameters) {
+    if (liftOf(p.id) == null) continue;
+    const row = document.querySelector(`[data-row="${CSS.escape(p.id)}"]`); if (!row) continue;
+    const html = liftNote(e, p); const old = row.querySelector('.rf-wlift');
+    if (!html) { old?.remove(); continue; }
+    const tmp = document.createElement('div'); tmp.innerHTML = html; const n = tmp.firstElementChild;
+    if (old) old.replaceWith(n); else (row.querySelector('.v') ?? row.firstElementChild)?.after(n);
+  }
+}
+addEventListener('rf-wheels-clash', ev => {
+  const d = ev.detail; RFLIFT = { f: d?.liftF || 0, r: d?.liftR || 0 };
+  queueMicrotask(paintLift);
+});
+if (window.__RFV) start(); else window.addEventListener('rfv-ready', start, { once: true });
+})();

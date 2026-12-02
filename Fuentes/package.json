@@ -1,0 +1,24 @@
+{
+  "name": "roadcraft-studio",
+  "productName": "RoadCraft Suite Studio",
+  "version": "7.0.6",
+  "description": "Roadforge — editor personal de vehículos, mapas y partidas de ROADCRAFT. Basado en Auralis RoadCraft Studio de OscarD0823 (licencia MIT).",
+  "main": ".vite/build/index.cjs",
+  "author": {
+    "name": "OscarD0823"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OscarD0823/auralis-roadcraft.git"
+  },
+  "config": {},
+  "dependencies": {
+    "electron-squirrel-startup": "^1.0.1",
+    "tex-decoder": "^2.0.0",
+    "three": "^0.186.1",
+    "vue": "^3.5.42",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  }
+}
