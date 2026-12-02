@@ -17,9 +17,9 @@
 
 ## English
 
-**Roadforge** is a Windows editor for **ROADCRAFT**. Browse every vehicle in the game, see it in a 3D viewer with real measurements, and tune engine, suspension, transmission, wheels, tyres and work equipment — then apply everything to the game in one click. It also installs Nexus mods without losing your changes, and edits your save games safely.
+**Roadforge** is a Windows editor for **ROADCRAFT**. Browse every vehicle in the game, see it in a 3D viewer with real measurements, and tune engine, suspension, transmission, wheels, tires and work equipment — then apply everything to the game in one click. It also installs Nexus mods without losing your changes, and edits your save games safely.
 
-Dark grey and amber interface, with adjustable text size (Small → Very large) and English / Spanish language.
+Dark grey and amber interface, with adjustable text size (Small → Extra large) and English / Spanish language.
 
 > Based on [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) by **@OscarD0823** (MIT license). Roadforge has its own interface and many new features, but keeps the original 3D viewer and some windows. See [NOTICE.md](NOTICE.md).
 
@@ -30,26 +30,24 @@ Dark grey and amber interface, with adjustable text size (Small → Very large) 
 | **Vehicle library** | All vehicles and trailers, filtered by type (scouts, cargo, forestry, road works, cranes…) and state (new, restored, rusty, modified). |
 | **3D viewer** | Real game model on a turntable, jump to cab or each axle, measurements (width, height, wheelbase, ride height). |
 | **Parameter inspector** | Engine, fuel, suspension, transmission, steering, traction and work equipment, with the allowed range and quick presets (Low / Medium / High). |
-| **Wheels & tyres** | Use any tyre from any vehicle. Shows visible width, diameter and grip width, “widest first” sorting, and how much the vehicle rises with bigger wheels. |
+| **Wheels & tires** | Use any tire from any vehicle. Shows visible width, diameter and grip width, “widest first” sorting, and how much the vehicle rises with bigger wheels. |
 | **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. |
 | **Mods** | Drop the Nexus `.zip` as downloaded. Backup before install, on/off switch, clash check, and your own changes are re-applied on top. |
 | **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`, with automatic verified backup. |
-| **Extras** | Infinite arena (F9) and free roads. |
+| **Extras** | Infinite sand (F9) and free roads. |
 
 ### Screenshots
 
 <p align="center">
-  <img src="docs/img/05_biblioteca.jpg" width="49%" alt="Library">
-  <img src="docs/img/01_ficha_visor3d.jpg" width="49%" alt="Vehicle sheet and 3D viewer">
-  <img src="docs/img/02_cotas.jpg" width="49%" alt="Measurements">
-  <img src="docs/img/03_ruedas.jpg" width="49%" alt="Wheels and tyres">
-  <img src="docs/img/04_selector_neumaticos.jpg" width="49%" alt="Tyre picker">
-  <img src="docs/img/06_mis_modificaciones.jpg" width="49%" alt="My modifications">
-  <img src="docs/img/07_mods.jpg" width="49%" alt="Mods">
-  <img src="docs/img/08_partidas.jpg" width="49%" alt="Save games">
+  <img src="docs/img/en/05_library.jpg" width="49%" alt="Library">
+  <img src="docs/img/en/01_vehicle_sheet_3d_viewer.jpg" width="49%" alt="Vehicle sheet and 3D viewer">
+  <img src="docs/img/en/02_dimensions.jpg" width="49%" alt="Dimensions">
+  <img src="docs/img/en/03_wheels_and_tires.jpg" width="49%" alt="Wheels and tires">
+  <img src="docs/img/en/04_tire_picker.jpg" width="49%" alt="Tire picker">
+  <img src="docs/img/en/06_my_modifications.jpg" width="49%" alt="My modifications">
+  <img src="docs/img/en/07_mods.jpg" width="49%" alt="Mods">
+  <img src="docs/img/en/08_save_games.jpg" width="49%" alt="Save games">
 </p>
-
-*The interface in the screenshots is in Spanish; switch to English in Settings → Language.*
 
 ### Install
 
@@ -90,6 +88,15 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 | **Mods** | Suelta el `.zip` de Nexus tal cual. Copia de seguridad antes de instalar, interruptor para activar o desactivar, aviso de choques y tus cambios se vuelven a aplicar encima. |
 | **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`, con copia automática verificada. |
 | **Extras** | Arena infinita (F9) y carreteras libres. |
+
+### Capturas
+
+<p align="center">
+  <img src="docs/img/05_biblioteca.jpg" width="49%" alt="Biblioteca">
+  <img src="docs/img/01_ficha_visor3d.jpg" width="49%" alt="Ficha y visor 3D">
+  <img src="docs/img/03_ruedas.jpg" width="49%" alt="Ruedas y neumáticos">
+  <img src="docs/img/07_mods.jpg" width="49%" alt="Mods">
+</p>
 
 ### Instalación
 
