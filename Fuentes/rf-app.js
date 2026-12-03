@@ -17,7 +17,7 @@ const RF_TRS = [
   [/Ancho \(rueda\)/g, "Grip width (wheel)"],
   [/Radio \(rueda\)/g, "Radius (wheel)"],
   [/\(rueda\)/g, "(wheel)"],
-  [/ · Restaurado/g, " · Restored"], [/ · Nuevo \(tienda\)/g, " · New (shop)"], [/ · Nuevo/g, " · New"], [/ · Oxidado/g, " · Rusty"],
+  [/\bNuevo \(tienda\)/g, "New (shop)"], [/\bNuevo\b/g, "New"], [/\bRestaurado\b/g, "Restored"], [/\bOxidado\b/g, "Rusty"],
   [/^Cámara\b/, "Camera"], [/^Construcciones\b/, "Constructions"]
 ];
 const esc = s => trMsg(String(s ?? '')).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
