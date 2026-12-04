@@ -71,6 +71,8 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;margin-top:2
     <div class="actions">
       <button id="btnCheck" data-en="Check">Comprobar</button>
       <button class="primary" id="btnApply" data-en="Apply to game">Aplicar al juego</button>
+      <button id="btnKeep" data-en="Keep current game files" hidden>Mantener lo del juego</button>
+      <button id="btnFactory" data-en="Restore factory PAK">Restaurar el original</button>
       <button id="btnRestore" data-en="Restore previous backup">Volver a la copia anterior</button>
       <div class="busy" id="busy"><div class="spin"></div><span id="busyText" data-en="Working…">Trabajando…</span></div>
     </div>
@@ -83,6 +85,7 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;margin-top:2
       <input class="search" id="search" placeholder="Buscar vehículo o ajuste…" data-en-placeholder="Search for a vehicle or setting…" style="margin-left:auto">
     </div>
     <p class="muted small" style="margin:0 0 6px"><span data-en="Clear the checkbox for any change you want to skip. Changes saved in the editor appear here automatically. A backup is saved in">Desmarca lo que no quieras aplicar. Lo que guardes con el editor se añade aquí solo, y se guarda una copia automática en</span> <b><span data-en="Documents">Documentos</span>\RoadCraft_copias_pak\Mis_modificaciones</b> <span data-en="(with the last 30 versions). If you reinstall Windows or the editor, your changes are restored from there.">(con historial de las 30 últimas versiones). Si reinstalas Windows o el editor, se recupera sola desde ahí.</span></p>
+    <div id="activeVehicleMods"></div>
     <div id="groups"></div>
     <div class="row" style="margin-top:12px">
       <button class="link" id="btnBackups" data-en="Open backups folder">Abrir carpeta de copias</button>
@@ -123,9 +126,15 @@ async function load(){
   const hero=$('#hero');hero.className='card hero';const pill=$('#pill');
   if(!s.pakExists){pill.className='pill err';pill.textContent=L("Juego no encontrado", "Game not found");$('#heroTitle').textContent=L("No encuentro el juego", "Game not found");$('#heroText').textContent=L("Elige la carpeta donde está instalado RoadCraft.", "Choose the folder where RoadCraft is installed.");}
   else if(s.running){pill.className='pill err';pill.textContent=L("RoadCraft abierto", "RoadCraft is running");$('#heroTitle').textContent=L("Cierra RoadCraft", "Close RoadCraft");$('#heroText').textContent=L("Para comprobar o aplicar tus modificaciones el juego tiene que estar cerrado.", "Close the game before checking or applying your changes.");}
+  else if(s.managedModChange||(!s.lastApplied&&ST.vehicleMods?.length)){pill.className='pill ok';pill.textContent=L('Mods activos','Mods active');$('#heroTitle').textContent=ST.vehicleMods?.length?L('Mods de vehículo activos','Vehicle mods active'):L('Cambios de Mods reconocidos','Mod changes recognized');$('#heroText').textContent=L('Roadforge reconoce los cambios efectuados desde Mods.','Roadforge recognizes the changes made through Mods.');}
   else if(!s.lastApplied){pill.className='pill warn';pill.textContent=L("Sin aplicar", "Not applied");hero.classList.add('warn');$('#heroTitle').textContent=L("Tus modificaciones no constan como aplicadas", "Your modifications are not marked as applied");$('#heroText').textContent=L("Pulsa \"Comprobar\" para ver cómo está el juego, o \"Aplicar al juego\" para ponerlas.", "Click \"Check\" to see the game status, or \"Apply to game\" to apply your changes.");}
   else if(s.changedSinceApply){pill.className='pill warn';pill.textContent=L("El juego ha cambiado", "Game changed");hero.classList.add('warn');$('#heroTitle').textContent=L("El juego ha cambiado desde la última vez", "The game has changed since your last apply");$('#heroText').textContent=L("Puede ser una actualización, una verificación de Steam o una reinstalación. Pulsa \"Comprobar\" y luego \"Aplicar al juego\" para recuperar tus modificaciones.", "An update, Steam verification or reinstall may have changed the game. Click \"Check\" and then \"Apply to game\" to restore your changes.");}
+  else if(s.signature!==s.lastApplied.signature){pill.className='pill';pill.textContent=L('Juego conservado','Game files kept');$('#heroTitle').textContent=L('Se mantiene el estado del juego','Keeping the current game files');$('#heroText').textContent=L('Puedes comprobar la receta antes de aplicarla.','You can check the recipe before applying it.');}
   else{pill.className='pill ok';pill.textContent=L("Al día", "Up to date");hero.classList.add('ok');$('#heroTitle').textContent=L("Tus modificaciones están aplicadas", "Your modifications are applied");$('#heroText').textContent=L("Última vez: ", "Last applied: ")+fmtDate(s.lastApplied.when)+'.';}
+  const mods=ST.vehicleMods||[];
+  $('#activeVehicleMods').innerHTML=mods.length?`<h3>${L('Mods activos en el juego','Mods active in the game')}</h3><ul>${mods.map(mod=>`<li><b>${esc(mod.name)}</b> · ${mod.count} ${L('archivos del vehículo instalados','vehicle files installed')}${mod.editedFiles ? ` · ${mod.editedFiles} ${L('personalizados','customized')}` : ''}</li>`).join('')}</ul>`:'';
+  $('#btnKeep').hidden=!ST.status.changedSinceApply;
+  $('#btnFactory').disabled=!ST.status.pakExists || ST.status.running;
   $('#btnRestore').disabled=!ST.latestBackup; renderGroups();
 }
 function renderGroups(){
@@ -147,14 +156,43 @@ function showResult(res,title,checking = false){
   $('#result').innerHTML=`<h3 style="margin:16px 0 6px;font-size:15px">${esc(title)}</h3><div class="stats">
    <div class="stat ok"><b>${s.aplicado}</b>${checking?L("por aplicar", "to apply"):L("aplicados", "applied")}</div><div class="stat"><b>${s['ya-estaba']}</b>${L("ya estaban", "already applied")}</div><div class="stat ${s.otros?'err':''}"><b>${s.otros}</b>${L("no se pueden aplicar", "cannot be applied")}</div><div class="stat"><b>${s.archivos}</b>${L("archivos del juego", "game files")}</div></div>
    ${res.backup?`<p class="muted small">${L("Copia del pak anterior en: ", "Previous pak backed up to: ")}<span class="path" style="display:inline-block;max-width:100%">${esc(res.backup)}</span></p>`:''}
+   ${issues.some(row=>row.status==='no-encontrado')?`<p><button data-disable-missing>${L('Desactivar ajustes no encontrados','Disable missing settings')}</button></p>`:''}
    ${issues.length?`<div class="issues">${issues.map(r=>`<div class="issue"><span class="tag no">${esc(tagName[r.status]||r.status)}</span><span><b>${esc(r.veh)}</b> · ${esc(r.label)}<br><span class="muted small">${esc(r.detail)}</span></span></div>`).join('')}</div>`:''}`;
 }
+$('#result').addEventListener('click', async event => {
+  if (!event.target.closest('[data-disable-missing]')) return;
+  if (!await ask(L('Desactivar ajustes no encontrados','Disable missing settings'),L('Se comprobará la receta y se guardará una copia antes de desactivar esos ajustes.','Roadforge will check and back up the recipe before disabling those settings.'))) return;
+  busy(true,L('Comprobando la receta…','Checking the recipe…'));
+  try {
+    const r=await rcss.disableMissing();
+    if (!r.ok) throw new Error(r.message);
+    const check=await rcss.check();
+    if (!check.ok) throw new Error(check.message);
+    showResult(check.data,L('Comprobación (archivos del juego intactos)','Check (game files unchanged)'),true);
+    $('#result').insertAdjacentHTML('afterbegin',`<p>${L('Ajustes desactivados: ','Settings disabled: ')}${r.data.count}</p>`);
+    await load();
+  } catch (error) { $('#result').textContent=error.message; }
+  finally { busy(false); }
+});
 $('#btnCheck').onclick=async()=>{busy(true,L("Comprobando el juego…", "Checking the game…"));const r=await rcss.check();busy(false);if(!r.ok){$('#result').innerHTML=`<div class="err-box">${esc(r.message)}</div>`;return;}showResult(r.data,L("Comprobación (no se ha cambiado nada)", "Check (nothing changed)"), true);await load();};
 $('#btnApply').onclick=async()=>{
   if(!await ask(L("Aplicar tus modificaciones", "Apply your modifications"),`<p>${L("Se hará una copia del pak actual en", "The current pak will be backed up to")} <b>${L("Documentos", "Documents")}\\RoadCraft_copias_pak</b>${L(", se aplicarán los cambios activos y se borrará la caché para que el juego la regenere.", ". Active changes will be applied and the cache will be cleared so the game can rebuild it.")}</p><p>${L("RoadCraft tiene que estar cerrado.", "RoadCraft must be closed.")}</p>`))return;
   busy(true,L("Aplicando… (puede tardar un minuto)", "Applying… (this may take a minute)"));const r=await rcss.apply();busy(false);
   if(!r.ok){$('#result').innerHTML=`<div class="err-box">${esc(r.message)}</div>`;return;}
   showResult(r.data,r.data.changed?L("Aplicado", "Applied"):r.data.summary.otros?L("Cambios sin aplicar", "Changes not applied"):L("Nada que cambiar: ya estaba todo", "Nothing to change: everything was already applied"));await load();};
+$('#btnKeep').onclick=async()=>{
+  const r=await rcss.keepGame();
+  if (!r.ok) $('#result').textContent=r.message;
+  await load();
+};
+$('#btnFactory').onclick=async()=>{
+  busy(true,L('Restaurando…','Restoring…'));
+  const r=await rcss.restoreFactory();
+  busy(false);
+  if (!r.ok) $('#result').textContent=r.message;
+  else if (r.data) $('#result').textContent=L('Original restaurado. Copia de seguridad en ','Factory PAK restored. Backup saved to ')+r.data.backup;
+  await load();
+};
 $('#btnRestore').onclick=async()=>{
   if(!await ask(L("Volver a la copia anterior", "Restore previous backup"),`<p>${L("Se repondrá el pak guardado en la última copia:", "The pak from the latest backup will be restored:")}</p><p class="path">${esc(ST.latestBackup||'')}</p>`))return;
   busy(true,L("Restaurando…", "Restoring…"));const r=await rcss.restore();busy(false);

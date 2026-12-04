@@ -284,6 +284,7 @@ function factoryViolation(file, before, after) {
   if (!reference) return 'No hay valor de fábrica verificado para este vehículo.';
   const old = leafMap(parse(splitLines(before)));
   const next = leafMap(parse(splitLines(after)));
+  const violations = new Map();
   for (const [field, [minimum, maximum, scale, original]] of Object.entries(reference.fields)) {
     const segments = field.split('/').flatMap(segment => {
       const match = /^(.+)(\[\d+\])$/.exec(segment);
@@ -295,9 +296,10 @@ function factoryViolation(file, before, after) {
     if (previous === updated) continue;
     const value = updated === undefined ? NaN : Number(bare(updated)) * scale;
     if (value !== original && !factory.within(value, minimum, maximum)) {
-      return 'El ajuste ' + segments.at(-1) + ' debe estar entre ' + minimum + ' y ' + maximum + ' según el PAK original. No se aplicaron los cambios de ese vehículo.';
+      violations.set(key, { minimum, maximum });
     }
   }
+  return violations.size ? violations : undefined;
 }
 
 function run(pakFile, recipe, opts) {
@@ -307,7 +309,9 @@ function run(pakFile, recipe, opts) {
   const original = new Map();
   const getText = (f) => { if (!names.has(f)) return null; if (!original.has(f)) original.set(f, readEntry(pak, f).toString('utf8')); return original.get(f); };
   const ops = recipe.ops.filter(o => !o.disabled);
-  const { files, report } = applyOps(getText, ops);
+  const blocked = opts.blockedFiles ?? new Set();
+  const { files, report } = applyOps(getText, ops.filter(op=>!blocked.has(op.file)));
+  for (const op of ops) if (blocked.has(op.file)) report.push({op,status:'mod-activo',detail:'Ajuste de la receta base conservado. Edita el vehículo desde su ficha para personalizar el mod activo.'});
   const repl = new Map(); const bad = new Map();
   for (const [f, t] of files) {
     if (t === original.get(f)) continue;
@@ -315,7 +319,15 @@ function run(pakFile, recipe, opts) {
     if (problem) { bad.set(f, problem); continue; }
     repl.set(f, Buffer.from(t, 'utf8'));
   }
-  if (bad.size) for (const r of report) if (bad.has(r.op.file) && r.status === 'aplicado') { r.status = 'error'; r.detail = bad.get(r.op.file); }
+  if (bad.size) for (const row of report) {
+    if (!bad.has(row.op.file) || row.status !== 'aplicado') continue;
+    row.status = 'error';
+    const problem = bad.get(row.op.file);
+    if (problem instanceof Map) {
+      row.range = problem.get(JSON.stringify(row.op.path));
+      row.detail = row.range ? '' : 'Otro ajuste de este vehículo está fuera de rango. No se aplicó ningún cambio de ese vehículo.';
+    } else row.detail = problem;
+  }
   const summary = { total: ops.length, aplicado: 0, 'ya-estaba': 0, otros: 0, archivos: repl.size };
   for (const r of report) { if (r.status === 'aplicado') summary.aplicado++; else if (r.status === 'ya-estaba') summary['ya-estaba']++; else summary.otros++; }
   if (opts.dryRun || !repl.size) return { summary, report, written: false };

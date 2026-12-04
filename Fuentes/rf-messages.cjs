@@ -1,6 +1,22 @@
 'use strict';
 
 const exact = {
+  'El mod cambió fuera de Roadforge. Se conserva el PAK actual.': 'The mod changed outside Roadforge. The current PAK was preserved.',
+  'El archivo del vehículo quedaría mal formado.': 'The vehicle file would be malformed.',
+  'La personalización guardada pertenece a otra versión del mod.': 'The saved customization belongs to a different mod version.',
+  'La copia de los ajustes del mod no coincide.': 'The saved mod customization could not be verified.',
+  "No se pudo verificar la copia del PAK.": "The PAK backup could not be verified.",
+  "No se pudo verificar el PAK con el mod.": "The PAK containing the mod could not be verified.",
+  "El PAK cambió durante la operación. Vuelve a intentarlo.": "The PAK changed during the operation. Try again.",
+  "El ZIP no contiene un mod completo de vehículo.": "The ZIP does not contain a complete vehicle mod.",
+  "Ya hay un mod instalado que modifica estos mismos archivos. Desactívalo primero.": "An installed mod modifies these files. Disable it first.",
+  "Falta una entrada del vehículo en el PAK de esta versión del juego.": "A required vehicle entry is missing from this game version.",
+  "El mod ya está incorporado en el PAK. Restaura primero una copia original para poder retirarlo.": "The mod is already present in the PAK. Restore a factory copy before enabling it here.",
+  "Elige la carpeta de RoadCraft donde se activó este mod.": "Choose the RoadCraft folder where this mod was enabled.",
+  "Los archivos del mod cambiaron desde su activación. Se conserva el PAK actual.": "The mod files changed since activation. The current PAK was preserved.",
+  "La copia original del vehículo no coincide. Se conserva el PAK actual.": "The vehicle backup could not be verified. The current PAK was preserved.",
+  "Desactiva el mod de vehículo para aplicar estos ajustes.": "Disable the vehicle mod before applying these settings.",
+  "Importa el mod y actívalo desde la lista de mods guardados.": "Import the mod and enable it from the saved mods list.",
   'Espera a que termine la operación en curso.': 'Wait for the current operation to finish.',
   'No encuentro la carpeta de RoadCraft.': 'The RoadCraft folder was not found.',
   'No encuentro ese archivo.': 'That file was not found.',

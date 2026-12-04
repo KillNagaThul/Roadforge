@@ -20,9 +20,11 @@ delete mainFiles['receta_inicial.json'];
 
 const extra = ['rf-messages.cjs', 'rf-original-values.cjs', 'rf-original-values.json'];
 const replacements = new Map([
-  ...['index.cjs', 'mods-ipc.cjs', 'mods-app.cjs', 'receta-ipc.cjs', 'receta-engine.cjs', 'receta-app.cjs', 'receta.html', ...extra]
+  ['package.json', 'package.json'],
+  ...['index.cjs', 'preload.cjs', 'receta-preload.cjs', 'mods-ipc.cjs', 'mods-app.cjs', 'receta-ipc.cjs', 'receta-engine.cjs', 'receta-app.cjs', 'receta.html', ...extra]
     .map(name => ['.vite/build/' + name, name]),
   ['.vite/renderer/main_window/assets/rf-app.js', 'rf-app.js'],
+  ['.vite/renderer/main_window/assets/index-xm3nOg0u.js', 'index-xm3nOg0u.js'],
 ]);
 
 const entries = [];

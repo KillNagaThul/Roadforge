@@ -13,10 +13,69 @@ function register(electron, ctx) {
   const recipe = () => A.loadOrInit(ctx.userData, ctx.bundled);
   const wrap = (fn) => async (ev, ...args) => { try { return { ok: true, data: await fn(ev, ...args) }; } catch (e) { return { ok: false, message: message(String(e && e.message || e), locale()) }; } };
   const game = () => { const g = A.findGame(ctx.getGameDir()); if (g && g !== ctx.getGameDir()) ctx.setGameDir(g); return g; };
-  ipcMain.handle('rcss:state', wrap(() => { const r = recipe(); const g = game(); return { who: ctx.who, status: A.status(g, r), groups: A.describe(r, locale()), recipeFile: A.recipePath(ctx.userData), backups: A.backupsRoot(), mirror: A.mirrorDir(), latestBackup: A.latestBackup() }; }));
+  ipcMain.handle('rcss:state', wrap(() => { const r = recipe(); const g = game(); return { who: ctx.who, status: A.status(g, r), vehicleMods: require('./mods-app.cjs').activeVehicleMods(g), groups: A.describe(r, locale()), recipeFile: A.recipePath(ctx.userData), backups: A.backupsRoot(), mirror: A.mirrorDir(), latestBackup: A.latestBackup() }; }));
   ipcMain.handle('rcss:check', wrap(() => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); return A.check(g, recipe(), locale()); }));
   ipcMain.handle('rcss:apply', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); const r = recipe(); const res = A.apply(g, r, ctx.userData, { locale: locale() }); if (ctx.onApplied) await ctx.onApplied(res, A.pakOf(g)); return res; }));
   ipcMain.handle('rcss:restore', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft.", "RoadCraft was not found.")); const res = A.restoreLast(g, recipe(), ctx.userData); if (ctx.onRestored) await ctx.onRestored(res, A.pakOf(g)); return res; }));
+  ipcMain.handle('rcss:disable-missing', wrap(() => {
+    const target = game();
+    if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
+    return A.disableMissingSettings(target, recipe(), ctx.userData);
+  }));
+  ipcMain.handle('rcss:keep-game', wrap(() => {
+    const target = game();
+    if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
+    const current = recipe();
+    current.acknowledgedSignature = A.sig(A.pakOf(target));
+    A.save(ctx.userData, current);
+    return true;
+  }));
+  ipcMain.handle('rcss:restore-factory', wrap(async (ev, scope) => {
+    const target = game();
+    if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
+    const signature = A.sig(A.pakOf(target));
+    const initial = recipe();
+    const win = BrowserWindow.fromWebContents(ev.sender);
+    const selection = await dialog.showOpenDialog(win, {
+      title: L('Selecciona el PAK de fábrica de la referencia 7.0.7-r1', 'Select the factory PAK for the 7.0.7-r1 reference'),
+      defaultPath: A.backupsRoot(), properties: ['openFile'],
+      filters: [{ name: 'PAK', extensions: ['pak'] }],
+    });
+    if (selection.canceled) return null;
+    const source = selection.filePaths[0];
+    const loose = A.looseVehicleFiles(target, scope);
+    const confirm = await dialog.showMessageBox(win, {
+      type: 'warning', title: L('Restaurar el original', 'Restore factory PAK'),
+      message: scope?.outOfRange ? L('¿Quitar solo los ajustes fuera de rango y restaurar los que estén aplicados?', 'Remove only out-of-range settings and restore any applied values?') : scope ? L('¿Restaurar la selección a su estado de fábrica?', 'Restore the selection to its factory state?') : L('¿Reemplazar el PAK activo por esta copia de fábrica?', 'Replace the active PAK with this factory copy?'),
+      detail: [A.pakOf(target), source, L('Elige una copia de la misma versión de RoadCraft. Se guardarán el PAK actual y la receta. Los ajustes quedarán desactivados hasta que los selecciones de nuevo.', 'Choose a backup for the same RoadCraft version. The current PAK and recipe will be backed up. Changes will stay disabled until you reselect them.'), ...(loose.length ? [L('Se guardará una copia y se retirarán estos archivos sueltos:', 'These loose files will be backed up and removed:'), loose.join('\n')] : [])].join('\n\n'),
+      buttons: scope?.outOfRange ? [L('Cancelar', 'Cancel'), L('Limpiar fuera de rango', 'Remove out-of-range settings')] : scope ? [L('Cancelar', 'Cancel'), L('Restaurar y conservar en la receta (desactivado)', 'Restore and keep disabled in recipe'), L('Restaurar y quitar de la receta', 'Restore and remove from recipe')] : [L('Cancelar', 'Cancel'), L('Restaurar', 'Restore')],
+      defaultId: 0, cancelId: 0,
+    });
+    if (confirm.response !== 1 && !(scope && confirm.response === 2)) return null;
+    if (game() !== target) throw new Error(L('Cambió la carpeta seleccionada. Vuelve a intentarlo.', 'The selected game folder changed. Try again.'));
+    try {
+      const latest = recipe();
+      if (JSON.stringify(initial.ops) !== JSON.stringify(latest.ops)) throw new Error(L('La receta cambió durante la confirmación. Vuelve a intentarlo.', 'The recipe changed during confirmation. Try again.'));
+      return A.restoreFactory(target, source, latest, ctx.userData, { expectedSignature: signature, scope, inspectorSelection: ctx.inspectorSelection, looseFiles: loose, removeRecipe: scope?.outOfRange === true || confirm.response === 2 });
+    } catch (error) {
+      const known = {
+        'Unable to verify that RoadCraft is closed. Check permissions and try again.': 'No se pudo comprobar si RoadCraft está cerrado. Revisa los permisos y vuelve a intentarlo.',
+        'The active PAK changed during confirmation. Review the game folder and retry.': 'El PAK activo cambió durante la confirmación. Revisa la carpeta del juego y vuelve a intentarlo.',
+        'This PAK does not match the verified factory reference. Select a verified factory backup or use Steam to verify the game.': 'El PAK no coincide con la referencia de fábrica. Selecciona una copia original verificada o usa Steam para verificar el juego.',
+        'The PAK has a different file index. Use Steam to verify the installed version.': 'El contenido del PAK pertenece a un índice distinto. Usa Steam para verificar la versión instalada.',
+        'The backup did not match the active PAK. Check available disk space and retry.': 'La copia de seguridad no coincide con el PAK activo. Revisa el espacio disponible y vuelve a intentarlo.',
+        'The selected change has no compatible factory entry. Restore the whole vehicle or check the game version.': 'Ese ajuste no tiene un valor compatible en la copia de fábrica. Restaura el vehículo completo o comprueba la versión del juego.',
+        'Loose vehicle files changed during confirmation. Review the files and retry.': 'Los archivos sueltos cambiaron durante la confirmación. Revisa los archivos y vuelve a intentarlo.',
+        'A loose vehicle file changed while being backed up.': 'Uno de los archivos sueltos cambió mientras se hacía la copia de seguridad.',
+        'No verified factory value for an active out-of-range setting.': 'Falta un valor de fábrica verificado para un ajuste aplicado fuera de rango.',
+        'A selected setting could not be restored safely.': 'No se pudo restaurar de forma segura uno de los ajustes seleccionados.',
+        'Disable the vehicle mod before restoring these settings.': 'Desactiva el mod de vehículo antes de restaurar estos ajustes.',
+        'The staged PAK failed verification.': 'La copia temporal del PAK no superó la verificación.',
+        'Close RoadCraft and retry. The active PAK may have changed.': 'Cierra RoadCraft y vuelve a intentarlo. El PAK activo puede haber cambiado.',
+      };
+      throw new Error(L(known[error.message] || error.message, error.message));
+    }
+  }));
   ipcMain.handle('rcss:toggle', wrap((ev, i, disabled) => { const r = recipe(); if (!r.ops[i]) throw new Error(L("Cambio no encontrado.", "Change not found.")); r.ops[i].disabled = !!disabled; A.save(ctx.userData, r); return true; }));
   ipcMain.handle('rcss:toggle-group', wrap((ev, idxs, disabled) => { const r = recipe(); for (const i of idxs) if (r.ops[i]) r.ops[i].disabled = !!disabled; A.save(ctx.userData, r); return true; }));
   ipcMain.handle('rcss:pick-game', wrap(async (ev) => {

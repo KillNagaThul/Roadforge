@@ -5,6 +5,9 @@ const path = require('path');
 const os = require('os');
 const { execSync } = require('child_process');
 const E = require('./receta-engine.cjs');
+const { createHash, randomUUID } = require('node:crypto');
+const { isVehicle, forEntry, within } = require('./rf-original-values.cjs');
+const { sha256: factoryHash, vehicleValues } = require('./rf-original-values.json');
 
 const PAK_REL = path.join('root', 'paks', 'client', 'default', 'default_other.pak');
 const STEAM_DEFAULT = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\RoadCraft';
@@ -151,18 +154,30 @@ function describe(recipe, locale) {
   recipe.ops.forEach((op, i) => {
     const key = op.group || vehName(op.veh || '');
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ i, label: opLabel(op, locale), disabled: !!op.disabled, source: op.source || '', kind: op.kind, veh: op.veh || '', group: !!op.group, base: op.base == null ? null : String(op.base), value: op.value == null ? null : String(op.value) });
+    groups.get(key).push({ i, key: E.opKey(op), label: opLabel(op, locale), disabled: !!op.disabled, source: op.source || '', kind: op.kind, veh: op.veh || '', group: !!op.group, base: op.base == null ? null : String(op.base), value: op.value == null ? null : String(op.value) });
   });
   return [...groups.entries()].map(([name, items]) => ({ name, displayName: displayName(name, locale), items }));
 }
 
 function status(gameDir, recipe) {
   const out = { gameDir, pak: null, pakExists: false, running: gameRunning(), signature: null, lastApplied: recipe.lastApplied || null, changedSinceApply: false, total: recipe.ops.length, active: recipe.ops.filter(o => !o.disabled).length };
-  if (gameDir && isGameDir(gameDir)) { out.pak = pakOf(gameDir); out.pakExists = true; out.signature = sig(out.pak); out.changedSinceApply = !!(recipe.lastApplied && recipe.lastApplied.signature !== out.signature); }
+  if (gameDir && isGameDir(gameDir)) {
+    const mods = require('./mods-app.cjs');
+    out.pak = pakOf(gameDir);
+    out.pakExists = true;
+    out.signature = sig(out.pak);
+    const previous = recipe.lastApplied?.signature;
+    out.managedModChange = mods.isManagedPakChange(gameDir, previous, out.signature) ||
+      mods.isManagedPakChange(gameDir, recipe.acknowledgedSignature, out.signature);
+    out.changedSinceApply = !!(previous && previous !== out.signature &&
+      recipe.acknowledgedSignature !== out.signature && !out.managedModChange);
+  }
   return out;
 }
 
 const ENGLISH_DETAILS = {
+  'Ajuste de la receta base conservado. Edita el vehículo desde su ficha para personalizar el mod activo.': 'The base recipe setting is kept. Edit the vehicle from its details to customize the active mod.',
+  'Otro ajuste de este vehículo está fuera de rango. No se aplicó ningún cambio de ese vehículo.': 'Another setting for this vehicle is out of range. No changes were applied to this vehicle.',
   'El juego actual no tiene este archivo.': 'The current version of the game does not contain this file.',
   'Ese ajuste ya no existe en esta versión del juego.': 'This setting no longer exists in this version of the game.',
   'No existe el bloque donde va este ajuste.': 'The block for this setting is missing.',
@@ -185,13 +200,41 @@ function reportDetail(detail, locale) {
 }
 
 function shortReport(report, locale) {
-  return report.map((r, idx) => ({ i: idx, status: r.status, label: opLabel(r.op, locale), veh: displayName(r.op.group || vehName(r.op.veh), locale), detail: reportDetail(r.detail, locale) }));
+  const formatRange = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-ES', { maximumSignificantDigits: 12 });
+  return report.map((row, i) => {
+    let detail = reportDetail(row.detail, locale);
+    if (row.range) {
+      const min = formatRange.format(row.range.minimum);
+      const max = formatRange.format(row.range.maximum);
+      detail = locale === 'en' ? `Allowed range: ${min}–${max}. No changes were applied to this vehicle.`
+        : `Rango permitido: ${min}–${max}. No se aplicó ningún cambio de ese vehículo.`;
+    }
+    return { i, status: row.status, label: opLabel(row.op, locale), veh: displayName(row.op.group || vehName(row.op.veh), locale), detail };
+  });
 }
 
 function check(gameDir, recipe, locale) {
   const pak = pakOf(gameDir);
-  const res = E.run(pak, recipe, { dryRun: true });
+  const res = E.run(pak, recipe, { dryRun: true, blockedFiles: require('./mods-app.cjs').activeVehicleFiles(gameDir) });
   return { summary: res.summary, report: shortReport(res.report, locale) };
+}
+
+function disableMissingSettings(gameDir, recipe, userData, { backupRoot = backupsRoot(), mirrorRecipe = true } = {}) {
+  const pak = pakOf(gameDir);
+  const signature = sig(pak);
+  const { report } = E.run(pak, recipe, { dryRun: true, blockedFiles: require('./mods-app.cjs').activeVehicleFiles(gameDir) });
+  const missing = new Set(report.filter(row => row.status === 'no-encontrado').map(row => row.op));
+  if (!missing.size) return { count: 0, backup: null };
+  if (sig(pak) !== signature) throw new Error('The active PAK changed during confirmation. Review the game folder and retry.');
+  const folder = path.join(backupRoot, 'Mis_modificaciones');
+  fs.mkdirSync(folder, { recursive: true });
+  const backup = path.join(folder, 'antes-de-desactivar-' + randomUUID() + '.json');
+  const recipeFile = recipePath(userData);
+  fs.copyFileSync(recipeFile, backup, fs.constants.COPYFILE_EXCL);
+  const next = { ...recipe, ops: recipe.ops.map(op => missing.has(op) ? { ...op, disabled: true } : op) };
+  E.saveRecipe(recipeFile, next);
+  if (mirrorRecipe) mirror(userData);
+  return { count: missing.size, backup };
 }
 
 function latestBackup() {
@@ -207,7 +250,7 @@ function apply(gameDir, recipe, userData, opts) {
   if (gameRunning()) throw new Error('RoadCraft está abierto. Ciérralo y vuelve a intentarlo.');
   const pak = pakOf(gameDir);
   const before = sig(pak);
-  const res = E.run(pak, recipe, { outFile: pak + '.rcss-nuevo' });
+  const res = E.run(pak, recipe, { outFile: pak + '.rcss-nuevo', blockedFiles: require('./mods-app.cjs').activeVehicleFiles(gameDir) });
   if (!res.written) {
     if (res.summary.otros) return { summary: res.summary, report: shortReport(res.report, locale), backup: null, changed: false };
     recipe.lastApplied = { when: new Date().toISOString(), signature: before, summary: res.summary, note: 'Nada que cambiar: tus modificaciones ya estaban.' };
@@ -246,6 +289,205 @@ function restoreLast(gameDir, recipe, userData) {
   if (fs.existsSync(path.join(dir, 'default_other.pak.cache'))) fs.copyFileSync(path.join(dir, 'default_other.pak.cache'), pak + '.cache');
   recipe.lastApplied = null; save(userData, recipe);
   return { restoredFrom: dir };
+}
+
+// El PAK de fábrica y su copia se verifican antes de sustituir el archivo activo.
+function factoryRestoreGameRunning() {
+  if (process.platform !== 'win32') return false;
+  try {
+    const tasks = execSync('tasklist /FO CSV /NH', { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    return /"roadcraft(?: - retail|-win64-shipping)?\.exe"/i.test(tasks);
+  } catch {
+    throw new Error('Unable to verify that RoadCraft is closed. Check permissions and try again.');
+  }
+}
+function looseVehicleFiles(gameDir, scope) {
+  if (scope && !Array.isArray(scope.vehicles)) return [];
+  const selected = scope?.vehicles || Object.keys(vehicleValues);
+  const folders = [...new Set(selected.filter(file => typeof file === 'string' && Object.hasOwn(vehicleValues, file))
+    .map(file => path.posix.dirname(file)))];
+  const result = [];
+  for (const prefix of ['', 'root/']) {
+    for (const folder of folders) {
+      const rel = prefix + folder;
+      let dir = gameDir;
+      const safe = rel.split('/').every(part => {
+        dir = path.join(dir, part);
+        return fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() === true;
+      });
+      if (!safe) continue;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isFile() && /^(?:auto_)[a-z0-9_]+\.(?:cls|sso)$/i.test(entry.name)) result.push(rel + '/' + entry.name);
+      }
+    }
+  }
+  return result.sort();
+}
+function outsideRange(op, raw) {
+  if (op.kind !== 'set' || !Array.isArray(op.path) || !isVehicle(op.file)) return false;
+  const field = op.path.join('/').replace(/\/(\[\d+\])/g,'$1');
+  const limits = forEntry(op.file)?.fields[field];
+  if (!limits || typeof raw !== 'string' || !raw.trim() || !Number.isFinite(Number(raw))) return false;
+  const [min,max,scale,original] = limits;
+  const value = Number(raw)*scale;
+  return value !== original && !within(value,min,max);
+}
+function rangeCleanup(factory,current,recipe) {
+  const active = new Map(), originals = new Map(), edits = [], keys = new Set();
+  const leaf = (pkg, file, cache, segments) => {
+    if (!cache.has(file)) {
+      const bytes = E.readEntry(pkg,file);
+      cache.set(file,bytes ? E.parse(E.splitLines(bytes.toString('utf8'))) : null);
+    }
+    const root = cache.get(file);
+    const node = root && E.findNode(root,segments);
+    return node?.kind === 'leaf' ? E.bare(node.value) : undefined;
+  };
+  for (const op of recipe.ops) {
+    if (op.kind !== 'set' || !Array.isArray(op.path) || !isVehicle(op.file)) continue;
+    const value = leaf(current,op.file,active,op.path);
+    const invalidRecipe = outsideRange(op,op.value);
+    if (!invalidRecipe && !outsideRange(op,value)) continue;
+    if (outsideRange(op,value)) {
+      const original = leaf(factory,op.file,originals,op.path);
+      if (original === undefined) throw new Error('No verified factory value for an active out-of-range setting.');
+      edits.push({...op,value:original});
+    }
+    if (invalidRecipe) keys.add(E.opKey(op));
+  }
+  const input = file => E.readEntry(current,file)?.toString('utf8') ?? null;
+  const result = E.applyOps(input,edits);
+  if (result.report.some(row => !['aplicado','ya-estaba'].includes(row.status))) throw new Error('A selected setting could not be restored safely.');
+  const replacements = new Map();
+  for (const [file, contents] of result.files) {
+    if (!E.validateText(contents)) throw new Error('A selected setting could not be restored safely.');
+    if (contents !== input(file)) replacements.set(file,Buffer.from(contents));
+  }
+  return { replacements, affected: op => keys.has(E.opKey(op)) };
+}
+function factorySelection(factory, current, recipe, scope, inspectorSelection) {
+  if (!scope) return { replacements: null, affected: () => true };
+  if (scope.outOfRange === true) return rangeCleanup(factory,current,recipe);
+  if (scope.inspector) return inspectorSelection(factory, current, scope.inspector);
+  const vehicles = Array.isArray(scope.vehicles) ? scope.vehicles : null;
+  if (vehicles?.length && vehicles.every(file => typeof file === 'string' && isVehicle(file) && !file.includes('..') && E.readEntry(factory, file))) {
+    const dirs = [...new Set(vehicles.map(file => file.slice(0, file.lastIndexOf('/') + 1)))];
+    const affected = op => typeof op.file === 'string' && dirs.some(dir => op.file.startsWith(dir));
+    const replacements = new Map(factory.entries.filter(affectedEntry => affected({ file: affectedEntry.name }) && !affectedEntry.name.endsWith('/'))
+      .map(entry => [entry.name, E.readEntry(factory, entry.name)]));
+    return { replacements, affected };
+  }
+  const op = Number.isSafeInteger(scope.index) ? recipe.ops[scope.index] : null;
+  if (op?.kind === 'set' && Array.isArray(op.path) && (!scope.key || scope.key === E.opKey(op))) {
+    const original = E.readEntry(factory, op.file)?.toString('utf8');
+    const active = E.readEntry(current, op.file)?.toString('utf8');
+    const leaf = original && E.findNode(E.parse(E.splitLines(original)), op.path);
+    if (leaf?.kind === 'leaf' && active !== undefined) {
+      const result = E.applyOps(() => active, [{ ...op, value: E.bare(leaf.value) }]);
+      const updated = result.files.get(op.file);
+      if (['aplicado', 'ya-estaba'].includes(result.report[0].status) && E.validateText(updated)) {
+        const key = E.opKey(op);
+        return { replacements: new Map([[op.file, Buffer.from(updated)]]), affected: candidate => E.opKey(candidate) === key };
+      }
+    }
+  }
+  throw new Error('The selected change has no compatible factory entry. Restore the whole vehicle or check the game version.');
+}
+function restoreFactory(gameDir, source, recipe, userData, {
+  backupRoot = backupsRoot(), expectedSignature, scope, inspectorSelection, looseFiles = [], removeRecipe = false, mirrorRecipe = true, isGameRunning = factoryRestoreGameRunning,
+} = {}) {
+  const pak = pakOf(gameDir);
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  if (isGameRunning()) throw new Error('RoadCraft está abierto. Ciérralo y vuelve a intentarlo.');
+  if (expectedSignature && sig(pak) !== expectedSignature) throw new Error('The active PAK changed during confirmation. Review the game folder and retry.');
+  const factory = E.readPak(source);
+  if (digest(factory.buf) !== factoryHash) throw new Error('This PAK does not match the verified factory reference. Select a verified factory backup or use Steam to verify the game.');
+  const current = E.readPak(pak);
+  const originalNames = new Set(factory.entries.map(entry => entry.name));
+  if (current.entries.length !== originalNames.size || current.entries.some(entry => !originalNames.delete(entry.name))) {
+    throw new Error('The PAK has a different file index. Use Steam to verify the installed version.');
+  }
+  const loose = looseVehicleFiles(gameDir, scope);
+  if (JSON.stringify(loose) !== JSON.stringify(looseFiles)) throw new Error('Loose vehicle files changed during confirmation. Review the files and retry.');
+  const { replacements, affected } = factorySelection(factory, current, recipe, scope, inspectorSelection);
+  if (replacements && [...require('./mods-app.cjs').activeVehicleFiles(gameDir)].some(file => replacements.has(file))) throw new Error('Disable the vehicle mod before restoring these settings.');
+  const signature = sig(pak);
+  const backup = path.join(backupRoot, stamp() + '_restauracion-original-' + randomUUID());
+  fs.mkdirSync(backup, { recursive: true });
+  const previous = path.join(backup, 'default_other.pak');
+  fs.copyFileSync(pak, previous, fs.constants.COPYFILE_EXCL);
+  if (digest(fs.readFileSync(previous)) !== digest(current.buf)) throw new Error('The backup did not match the active PAK. Check available disk space and retry.');
+  fs.copyFileSync(recipePath(userData), path.join(backup, 'receta.json'), fs.constants.COPYFILE_EXCL);
+
+  const cache = pak + '.cache';
+  const suffix = '.roadforge-' + randomUUID();
+  const staged = pak + suffix;
+  const oldCache = cache + suffix;
+  const rollback = pak + suffix + '.rollback';
+  const hadCache = fs.existsSync(cache);
+  const movedLoose = [];
+  const ops = removeRecipe ? recipe.ops.filter(op => !affected(op)) : recipe.ops.map(op => affected(op) ? { ...op, disabled: true } : op);
+  const next = { ...recipe, ops, lastApplied: null, acknowledgedSignature: null };
+  if (replacements && replacements.size === 0 && !loose.length) {
+    E.saveRecipe(recipePath(userData),next);
+    if (mirrorRecipe) mirror(userData);
+    return { restoredFrom: source, backup, looseRemoved: 0, paused: 0, removed: recipe.ops.length - ops.length, filesChanged: 0 };
+  }
+  let cacheMoved = false, replaced = false, keepRollback = false;
+  try {
+    if (replacements) {
+      E.writePak(current, replacements, staged);
+      const built = E.readPak(staged);
+      if (built.entries.length !== current.entries.length || [...replacements].some(([name, bytes]) => !E.readEntry(built, name)?.equals(bytes))) {
+        throw new Error('The staged PAK failed verification.');
+      }
+    } else {
+      fs.writeFileSync(staged, factory.buf, { flag: 'wx' });
+      if (digest(fs.readFileSync(staged)) !== factoryHash) throw new Error('The staged PAK failed verification.');
+    }
+    if (isGameRunning() || sig(pak) !== signature) throw new Error('Close RoadCraft and retry. The active PAK may have changed.');
+    if (hadCache) {
+      fs.copyFileSync(cache, path.join(backup, 'default_other.pak.cache'), fs.constants.COPYFILE_EXCL);
+      fs.renameSync(cache, oldCache);
+      cacheMoved = true;
+    }
+    fs.copyFileSync(previous, rollback, fs.constants.COPYFILE_EXCL);
+    for (const rel of loose) {
+      const from = path.join(gameDir, rel);
+      const saved = path.join(backup, 'archivos_sueltos', rel);
+      fs.mkdirSync(path.dirname(saved), { recursive: true });
+      fs.copyFileSync(from, saved, fs.constants.COPYFILE_EXCL);
+      if (!fs.readFileSync(from).equals(fs.readFileSync(saved))) throw new Error('A loose vehicle file changed while being backed up.');
+      const temporary = from + suffix;
+      fs.renameSync(from, temporary);
+      movedLoose.push({ from, temporary });
+    }
+    fs.renameSync(staged, pak);
+    replaced = true;
+    E.saveRecipe(recipePath(userData), next);
+    if (mirrorRecipe) mirror(userData);
+  } catch (error) {
+    try {
+      if (replaced) fs.renameSync(rollback, pak);
+      if (cacheMoved) fs.renameSync(oldCache, cache);
+      for (const { from, temporary } of movedLoose.reverse()) fs.renameSync(temporary, from);
+    } catch (rollbackError) {
+      keepRollback = true;
+      throw new Error('No se pudo completar la reversión. Copia de seguridad / Backup: ' + backup, { cause: rollbackError });
+    }
+    throw error;
+  } finally {
+    for (const temporary of keepRollback ? [staged] : [staged, rollback]) {
+      try { fs.rmSync(temporary, { force: true }); } catch (error) { console.warn(error); }
+    }
+  }
+  if (cacheMoved) {
+    try { fs.rmSync(oldCache, { force: true }); } catch (error) { console.warn(error); }
+  }
+  for (const { temporary } of movedLoose) {
+    try { fs.rmSync(temporary, { force: true }); } catch (error) { console.warn(error); }
+  }
+  return { restoredFrom: source, backup, looseRemoved: loose.length, removed: recipe.ops.length - ops.length, filesChanged: replacements?.size ?? 1, paused: recipe.ops.filter(op => affected(op) && !op.disabled).length };
 }
 
 // Piezas nuevas que el editor sabe añadir (centro de gravedad): se registran como pieza + ajustes
@@ -289,4 +531,4 @@ function recordWrite(userData, bundled, entryBefore, entryAfter, pakSigBefore, p
   return Object.assign(res, { skipped });
 }
 
-module.exports = { findGame, isGameDir, pakOf, gameRunning, loadOrInit, save, recipePath, describe, status, check, apply, restoreLast, latestBackup, backupsRoot, mirrorDir, mirrorFile, recordWrite, sig, E };
+module.exports = { factoryRestoreGameRunning, findGame, isGameDir, pakOf, gameRunning, loadOrInit, save, recipePath, describe, status, check, disableMissingSettings, apply, restoreLast, restoreFactory, looseVehicleFiles, latestBackup, backupsRoot, mirrorDir, mirrorFile, recordWrite, sig, E };

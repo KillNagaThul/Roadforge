@@ -6,10 +6,12 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { createHash, randomUUID } = require('node:crypto');
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { execSync } = require('child_process');
 const A = require('./receta-app.cjs');
+const { forEntry } = require('./rf-original-values.cjs');
 const { message } = require('./rf-messages.cjs');
 
 const OTHER_REL = 'root/paks/client/default/default_other.pak';
@@ -140,7 +142,7 @@ function crcUpd(c, buf) {
 }
 async function extractEntry(zipFile, en, outFile, onBytes) {
   let crc = 0, size = 0;
-  const check = new Transform({ transform(chunk, enc, cb) { crc = crcUpd(crc, chunk) >>> 0; size += chunk.length; if (onBytes) onBytes(chunk.length); cb(null, chunk); } });
+  const check = new Transform({ transform(chunk, enc, cb) { crc = crcUpd(crc, chunk) >>> 0; size += chunk.length; if (size > en.usize) return cb(new Error('El tamaño real del archivo no coincide con el ZIP.')); if (onBytes) onBytes(chunk.length); cb(null, chunk); } });
   const src = en.csize > 0 ? fs.createReadStream(zipFile, { start: en.dataStart, end: en.dataStart + en.csize - 1, highWaterMark: 4 << 20 }) : require('stream').Readable.from([]);
   const steps = [src];
   if (en.method === 8) steps.push(zlib.createInflateRaw());
@@ -157,10 +159,37 @@ function niceName(zipFile) {
   if (m) b = m[1];
   return b.replace(/_/g, ' ').trim();
 }
+function vehicleBundle(files) {
+  const pattern = /^ssl\/autogen_designer_wizard\/trucks\/(?:base\/)?([a-z0-9_]+)\/([a-z0-9_]+\.(?:cls|sso))$/;
+  if (!files.some(entry => entry.name.startsWith('ssl/'))) return null;
+  const items = files.map(entry => ({ entry, match: pattern.exec(entry.name) }));
+  const filesSeen = new Set(files.map(entry => entry.name));
+  const size = files.reduce((total, entry) => total + entry.usize, 0);
+  if (!files.length || filesSeen.size !== files.length || files.length > 200 || size > 32*1024*1024 ||
+    items.some(({entry, match}) => !match || entry.usize < 1 || entry.usize > 4*1024*1024 || ![0,8].includes(entry.method))) {
+    throw new Error('El ZIP no tiene una estructura válida de mod completo de vehículo.');
+  }
+  const vehicles = [...new Set(items.map(({entry, match}) => entry.name.slice(0,entry.name.lastIndexOf('/') + 1) + match[1] + '.cls'))];
+  if (vehicles.some(file => !filesSeen.has(file) || !forEntry(file))) throw new Error('Falta una definición completa para un vehículo conocido.');
+  return { vehicles, entries: files, size };
+}
+async function verifyVehicleBundle(zipFile, bundle, folder) {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  for (const [i, entry] of bundle.entries.entries()) {
+    const temporary = path.join(folder, String(i) + '.data');
+    try {
+      await extractEntry(zipFile, entry, temporary);
+      const text = decoder.decode(fs.readFileSync(temporary));
+      if (text.includes('\0') || !A.E.validateText(text)) throw new Error('El archivo del mod no es un CLS/SSO de texto válido: ' + entry.name);
+    } finally { fs.rmSync(temporary, { force: true }); }
+  }
+}
 function analyze(zipFile) {
   const all = readZipIndex(zipFile);
   if (all.some(e => e.encrypted)) throw new Error('El zip tiene contraseña; no se puede instalar desde aquí.');
   const files = all.filter(e => !e.name.endsWith('/'));
+  const bundle = vehicleBundle(files);
+  if (bundle) return { name: niceName(zipFile), bundle };
   const norm = (n) => n.replace(/\\/g, '/');
   // carpeta "root" del mod (puede venir dentro de otra carpeta)
   let prefix = null;
@@ -223,7 +252,7 @@ function overlapReport(modPakFile, prePakFile, recipe) {
 
 // ---------------------------------------------------------------- estado
 function modState(gameDir, mod) {
-  if (!gameDir || !A.isGameDir(gameDir)) return 'sin-juego';
+  if (!gameDir || !A.isGameDir(gameDir) || (mod.gameDir && path.resolve(gameDir).toLowerCase() !== mod.gameDir)) return 'sin-juego';
   for (const j of (mod.injects || [])) {
     const p = toAbs(gameDir, j.rel);
     if (!fs.existsSync(p)) return 'desaparecido';
@@ -239,12 +268,14 @@ function modState(gameDir, mod) {
 }
 function list(gameDir) {
   const r = loadRegistry();
-  return r.mods.map(m => ({ id: m.id, name: m.name, zipName: m.zipName, installed: m.installed, count: m.files.length + (m.injects || []).length, size: m.size, touchesOther: m.files.some(f => f.rel === OTHER_REL) || (m.injects || []).some(j => j.rel === OTHER_REL), injects: (m.injects || []).length, state: modState(gameDir, m), lastReport: m.lastReport || null }));
+  return r.mods.map(m => ({ id: m.id, name: m.name, zipName: m.zipName, installed: m.installed, count: m.files.length + (m.injects || []).length, size: m.size, vehicleBundle: m.vehicleBundle, editedFiles: m.editedFiles || 0, touchesOther: m.files.some(f => f.rel === OTHER_REL) || (m.injects || []).some(j => j.rel === OTHER_REL), injects: (m.injects || []).length, state: modState(gameDir, m), lastReport: m.lastReport || null }));
 }
 
 // ---------------------------------------------------------------- previsualizar
 function preview(gameDir, zipFile) {
-  const info = analyze(zipFile); const reg = loadRegistry();
+  const info = analyze(zipFile);
+  if (info.bundle) return { name: info.name, zip: zipFile, vehicleBundle: info.bundle.vehicles, files: info.bundle.entries.length, size: info.bundle.size, sizeText: fmtMB(info.bundle.size), replaced: [], newFiles: 0, clashes: [], ignored: [] };
+  const reg = loadRegistry();
   const owners = new Map(); for (const m of reg.mods) for (const f of m.files) owners.set(f.rel, m.name);
   const clashes = [...new Set(info.items.map(x => owners.get(x.rel)).filter(Boolean))];
   const replaced = info.items.filter(x => fs.existsSync(toAbs(gameDir, x.rel))).map(x => x.rel);
@@ -255,12 +286,265 @@ function preview(gameDir, zipFile) {
   return { injects, name: info.name, zip: zipFile, files: info.items.length, size: info.total, sizeText: fmtMB(info.total), replaced, newFiles: info.items.length - replaced.length, paks, touchesOther: info.items.some(x => x.rel === OTHER_REL) || info.adds.some(a => pakRelFor(gameDir, a.pak) === OTHER_REL), clashes: [...new Set(clashes)], ignored: info.ignored.slice(0, 20), sameName: reg.mods.some(m => m.name === info.name) };
 }
 
+function vehicleGameClosed(ctx) {
+  if ((ctx?.isGameRunning ?? A.factoryRestoreGameRunning)()) throw new Error('RoadCraft está abierto. Ciérralo y vuelve a intentarlo.');
+}
+function activeVehicleMods(gameDir) {
+  return gameDir ? list(gameDir).filter(mod => mod.vehicleBundle && mod.state === 'instalado') : [];
+}
+
+function recordVehicleTransition(registry, gameDir, before, after) {
+  registry.vehicleTransitions = [...(registry.vehicleTransitions || []), {
+    gameDir: path.resolve(gameDir).toLowerCase(), before, after,
+  }].slice(-30);
+}
+
+function legacyVehicleChange(mod, pakFile, previous) {
+  const snapshot = path.join(mod.backupDir,'default_other.pak');
+  try {
+    if (String(fs.statSync(snapshot).size) !== previous.split(':')[0]) return false;
+    const before = readZipIndex(snapshot);
+    const current = new Map(readZipIndex(pakFile).map(entry => [entry.name,entry]));
+    const owned = new Map(mod.injects.map(entry => [entry.inner,entry.crc]));
+    if (before.length !== current.size) return false;
+    return before.every(entry => {
+      const after = current.get(entry.name);
+      if (!after) return false;
+      if (owned.has(entry.name)) return after.crc === owned.get(entry.name);
+      return after.crc === entry.crc && after.usize === entry.usize;
+    });
+  } catch { return false; }
+}
+
+function isManagedPakChange(gameDir, previous, current) {
+  if (!previous || previous === current) return false;
+  const root = path.resolve(gameDir).toLowerCase();
+  const registry = loadRegistry();
+  for (const transition of [...(registry.vehicleTransitions || [])].reverse()) {
+    if (transition.gameDir !== root || transition.after !== current) continue;
+    current = transition.before;
+    if (current === previous) return true;
+  }
+  const pakFile = A.pakOf(gameDir);
+  if (current !== A.sig(pakFile)) return false;
+  const candidates = registry.mods.filter(mod => mod.vehicleBundle && !mod.recordedTransition &&
+    mod.gameDir === root && modState(gameDir,mod) === 'instalado');
+  return candidates.length === 1 && legacyVehicleChange(candidates[0],pakFile,previous);
+}
+
+function activeVehicleFiles(gameDir) {
+  const root = path.resolve(gameDir).toLowerCase();
+  return new Set(loadRegistry().mods.filter(mod => mod.vehicleBundle && mod.gameDir === root && modState(gameDir,mod) === 'instalado')
+    .flatMap(mod => mod.injects.map(entry => entry.inner)));
+}
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const gameKey = dir => path.resolve(dir).toLowerCase();
+const modZipHash = mod => mod.zipHash || sha256(fs.readFileSync(mod.zipPath));
+
+function vehicleWheelScope(pakFile, entryName) {
+  const gameDir = path.resolve(pakFile,'../../../../..');
+  if (gameKey(A.pakOf(gameDir)) !== gameKey(pakFile)) return '';
+  const owner = loadRegistry().mods.find(mod => mod.vehicleBundle && mod.gameDir === gameKey(gameDir) &&
+    mod.injects.some(entry => entry.inner === entryName) && modState(gameDir,mod) === 'instalado');
+  return owner ? modZipHash(owner) : '';
+}
+
+function saveVehicleEdits(gameDir, replacements, ctx, currentPak) {
+  const registry = loadRegistry();
+  const owners = registry.mods.filter(mod => mod.vehicleBundle && mod.gameDir === gameKey(gameDir) &&
+    mod.injects.some(entry => replacements.has(entry.inner)));
+  if (!owners.length) return null;
+  vehicleGameClosed(ctx);
+  const pakFile = A.pakOf(gameDir);
+  const pak = currentPak || A.E.readPak(pakFile);
+  let legacyBase;
+  if (owners.length === 1 && !owners[0].recordedTransition && ctx?.userData) {
+    try {
+      const currentRecipe = A.E.loadRecipe(A.recipePath(ctx.userData));
+      const previous = currentRecipe.lastApplied?.signature;
+      if (previous && legacyVehicleChange(owners[0],pakFile,previous)) legacyBase = previous;
+    } catch (error) { console.warn(error.message); }
+  }
+  const collections = registry.vehicleEdits ||= [];
+  const edits = new Set();
+  for (const owner of owners) {
+    owner.zipHash = modZipHash(owner);
+    let custom = collections.find(x => x.gameDir === owner.gameDir && x.zipHash === owner.zipHash);
+    if (!custom) {
+      custom = {gameDir:owner.gameDir,zipHash:owner.zipHash,files:[]};
+      collections.push(custom);
+    }
+    const editFolder = fs.mkdtempSync(path.join(owner.backupDir,'custom-'));
+    for (const entry of owner.injects) {
+      const current = A.E.readEntry(pak,entry.inner);
+      if (!current || sha256(current) !== entry.active) throw new Error('El mod cambió fuera de Roadforge. Se conserva el PAK actual.');
+      if (!replacements.has(entry.inner)) continue;
+      const bytes = replacements.get(entry.inner);
+      if (!A.E.validateText(bytes.toString('utf8'))) throw new Error('El archivo del vehículo quedaría mal formado.');
+      entry.baseMod ||= entry.active;
+      entry.active = sha256(bytes);
+      custom.files = custom.files.filter(file => file.entry !== entry.inner);
+      if (entry.active !== entry.baseMod) {
+        const file = path.join(editFolder,randomUUID() + '.txt');
+        fs.writeFileSync(file,bytes,{flag:'wx'});
+        custom.files.push({entry:entry.inner,file,base:entry.baseMod,sha256:entry.active});
+      }
+      edits.add(entry.inner);
+    }
+    owner.editedFiles = custom.files.length;
+  }
+  const backupDir = fs.mkdtempSync(path.join(owners[0].backupDir,'before-edit-'));
+  const backup = commitVehiclePak(pakFile,pak,replacements,backupDir,ctx,(built,before,after)=>{
+    const checksums = new Map(built.entries.map(entry=>[entry.name,entry.crc]));
+    for (const owner of owners) for (const entry of owner.injects) entry.crc = checksums.get(entry.inner);
+    if (legacyBase) recordVehicleTransition(registry,gameDir,legacyBase,before);
+    recordVehicleTransition(registry,gameDir,before,after);
+    saveRegistry(registry);
+  });
+  return {backup,entries:edits};
+}
+
+function commitVehiclePak(pakFile, pak, replacements, backupDir, ctx, save) {
+  const temp = pakFile + '.roadforge-' + randomUUID();
+  const rollback = temp + '.rollback';
+  const cache = pakFile + '.cache';
+  const cached = temp + '.cache';
+  const backup = path.join(backupDir,'default_other.pak');
+  const before = sha256(pak.buf);
+  const beforeSignature = A.sig(pakFile);
+  let replaced = false, movedCache = false;
+  try {
+    fs.copyFileSync(pakFile,backup,fs.constants.COPYFILE_EXCL);
+    if (sha256(fs.readFileSync(backup)) !== before) throw new Error('No se pudo verificar la copia del PAK.');
+    fs.copyFileSync(backup,rollback,fs.constants.COPYFILE_EXCL);
+    A.E.writePak(pak,replacements,temp);
+    const built = A.E.readPak(temp);
+    if (built.entries.length !== pak.entries.length ||
+      built.entries.some((entry,i) => entry.name !== pak.entries[i].name || (!replacements.has(entry.name) && entry.crc !== pak.entries[i].crc)) ||
+      [...replacements].some(([name,bytes]) => !A.E.readEntry(built,name)?.equals(bytes))) {
+      throw new Error('No se pudo verificar el PAK con el mod.');
+    }
+    vehicleGameClosed(ctx);
+    if (sha256(fs.readFileSync(pakFile)) !== before) throw new Error('El PAK cambió durante la operación. Vuelve a intentarlo.');
+    if (fs.existsSync(cache)) {
+      fs.copyFileSync(cache,path.join(backupDir,'default_other.pak.cache'),fs.constants.COPYFILE_EXCL);
+      fs.renameSync(cache,cached);
+      movedCache = true;
+    }
+    fs.renameSync(temp,pakFile);
+    replaced = true;
+    save(built, beforeSignature, A.sig(pakFile));
+  } catch (error) {
+    try {
+      if (replaced) fs.renameSync(rollback,pakFile);
+      if (movedCache) fs.renameSync(cached,cache);
+    } catch (rollbackError) {
+      throw new Error('No se pudo completar la reversión. Copia de seguridad / Backup: ' + backup, {cause:rollbackError});
+    }
+    throw error;
+  } finally {
+    try { fs.rmSync(temp,{force:true}); } catch (error) { console.warn(error); }
+  }
+  for(const file of [rollback,cached]) {
+    try { fs.rmSync(file,{force:true}); } catch(error) { console.warn(error); }
+  }
+  return backup;
+}
+
+async function activateVehicle(gameDir, zip, ctx, name = niceName(zip)) {
+  vehicleGameClosed(ctx);
+  if (!A.isGameDir(gameDir)) throw new Error('No encuentro la carpeta de RoadCraft.');
+  const pakFile = A.pakOf(gameDir);
+  const id = 'vehicle-' + randomUUID();
+  const backupDir = path.join(modsRoot(),id);
+  fs.mkdirSync(backupDir,{recursive:true});
+  const snapshot = path.join(backupDir,'mod.zip');
+  fs.copyFileSync(zip,snapshot,fs.constants.COPYFILE_EXCL);
+  const {bundle}=analyze(snapshot);
+  if (!bundle) throw new Error('El ZIP no contiene un mod completo de vehículo.');
+  await verifyVehicleBundle(snapshot,bundle,backupDir);
+  const replacements = new Map();
+  for (const [i,entry] of bundle.entries.entries()) {
+    const outfile = path.join(backupDir,'patch-'+i);
+    try {
+      await extractEntry(snapshot,entry,outfile);
+      replacements.set(entry.name,fs.readFileSync(outfile));
+    } finally { fs.rmSync(outfile,{force:true}); }
+  }
+  const registry = loadRegistry();
+  const zipHash = sha256(fs.readFileSync(snapshot));
+  const bases = new Map([...replacements].map(([file,bytes])=>[file,sha256(bytes)]));
+  const custom = (registry.vehicleEdits || []).find(item=>item.gameDir===gameKey(gameDir)&&item.zipHash===zipHash);
+  for (const edit of custom?.files || []) {
+    if (bases.get(edit.entry)!==edit.base) throw new Error('La personalización guardada pertenece a otra versión del mod.');
+    const bytes=fs.readFileSync(edit.file);
+    if (sha256(bytes)!==edit.sha256) throw new Error('La copia de los ajustes del mod no coincide.');
+    replacements.set(edit.entry,bytes);
+  }
+  for (const mod of registry.mods) {
+    if (mod.gameDir && mod.gameDir !== path.resolve(gameDir).toLowerCase()) continue;
+    if (mod.files.some(file => file.rel === OTHER_REL) || (mod.injects || []).some(entry => entry.rel === OTHER_REL && replacements.has(entry.inner))) {
+      throw new Error('Ya hay un mod instalado que modifica estos mismos archivos. Desactívalo primero.');
+    }
+  }
+  const pak=A.E.readPak(pakFile);
+  const originals=[];
+  for(const [i,[name,bytes]] of [...replacements].entries()) {
+    const original = A.E.readEntry(pak,name);
+    if (!original) throw new Error('Falta una entrada del vehículo en el PAK de esta versión del juego.');
+    const saved='entry-'+i;
+    fs.writeFileSync(path.join(backupDir,saved),original,{flag:'wx'});
+    originals.push({rel:OTHER_REL,pak:'default_other.pak',inner:name,saved,sha256:sha256(original),baseMod:bases.get(name),active:sha256(bytes)});
+  }
+  if (originals.every(entry=>entry.baseMod===entry.sha256)) throw new Error('El mod ya está incorporado en el PAK. Restaura primero una copia original para poder retirarlo.');
+  const backup=commitVehiclePak(pakFile,pak,replacements,backupDir,ctx,(built,before,after)=>{
+    const crc=new Map(built.entries.map(entry=>[entry.name,entry.crc]));
+    const injects=originals.map(entry=>({...entry,crc:crc.get(entry.inner)}));
+    registry.mods.push({id,name,gameDir:path.resolve(gameDir).toLowerCase(),zipName:path.basename(zip),zipPath:snapshot,installed:new Date().toISOString(),recordedTransition:true,zipHash,editedFiles:custom?.files.length || 0,size:bundle.size,vehicleBundle:bundle.vehicles,files:[],injects,backupDir});
+    recordVehicleTransition(registry,gameDir,before,after);
+    saveRegistry(registry);
+  });
+  return {name,files:replacements.size,replaced:replacements.size,backup,recipe:null,vehicleBundle:bundle.vehicles};
+}
+
+function deactivateVehicle(gameDir,mod,registry,ctx) {
+  vehicleGameClosed(ctx);
+  if (!A.isGameDir(gameDir) || path.resolve(gameDir).toLowerCase() !== mod.gameDir) throw new Error('Elige la carpeta de RoadCraft donde se activó este mod.');
+  const pakFile=A.pakOf(gameDir);
+  const pak=A.E.readPak(pakFile);
+  const replacements=new Map();
+  for(const entry of mod.injects) {
+    const active=A.E.readEntry(pak,entry.inner);
+    if (!active || sha256(active)!==entry.active) throw new Error('Los archivos del mod cambiaron desde su activación. Se conserva el PAK actual.');
+    const original=fs.readFileSync(path.join(mod.backupDir,entry.saved));
+    if (sha256(original)!==entry.sha256) throw new Error('La copia original del vehículo no coincide. Se conserva el PAK actual.');
+    replacements.set(entry.inner,original);
+  }
+  let legacyBase;
+  if (!mod.recordedTransition && ctx?.userData) {
+    try {
+      const recipe = A.E.loadRecipe(A.recipePath(ctx.userData));
+      const previous = recipe.lastApplied?.signature;
+      if (previous && legacyVehicleChange(mod,pakFile,previous)) legacyBase = previous;
+    } catch (error) { console.warn(error.message); }
+  }
+  const backupDir=fs.mkdtempSync(path.join(mod.backupDir,'before-disable-'));
+  const backup=commitVehiclePak(pakFile,pak,replacements,backupDir,ctx,(_built,before,after)=>{
+    registry.mods=registry.mods.filter(item=>item.id!==mod.id);
+    recordVehicleTransition(registry,gameDir,legacyBase ?? before,after);
+    saveRegistry(registry);
+  });
+  return {name:mod.name,backup,recipe:null,vehicleBundle:mod.vehicleBundle};
+}
+
 // ---------------------------------------------------------------- instalar
 async function install(gameDir, zipFile, ctx, progress) {
   progress = progress || (() => { });
   if (!gameDir || !A.isGameDir(gameDir)) throw new Error('No encuentro la carpeta de RoadCraft. Pulsa "Cambiar carpeta" en Mis modificaciones.');
   assertClosed();
-  const info = analyze(zipFile); const reg = loadRegistry();
+  const info = analyze(zipFile);
+  if (info.bundle) throw new Error('Importa el mod y actívalo desde la lista de mods guardados.');
+  const reg = loadRegistry();
   const owners = new Map(); for (const m of reg.mods) for (const f of m.files) owners.set(f.rel, m.name);
   const clash = info.items.find(x => owners.has(x.rel));
   if (clash) throw new Error(`Este mod cambia los mismos archivos que "${owners.get(clash.rel)}", que ya está instalado. Desinstala ese primero (si son versiones distintas del mismo mod, instala solo una).`);
@@ -377,6 +661,7 @@ async function uninstall(gameDir, id, ctx, progress) {
   assertClosed();
   const reg = loadRegistry(); const mod = reg.mods.find(m => m.id === id);
   if (!mod) throw new Error('Ese mod ya no está en la lista.');
+  if (mod.vehicleBundle) return deactivateVehicle(gameDir,mod,reg,ctx);
   const state = modState(gameDir, mod);
   if (state === 'sin-juego') throw new Error('No encuentro la carpeta de RoadCraft.');
   if (state === 'desaparecido') throw new Error('El juego se ha actualizado o se han verificado sus archivos, así que el mod ya no está instalado. Usa "Quitar de la lista".');
@@ -422,8 +707,8 @@ function forget(id) {
   const reg = loadRegistry(); const mod = reg.mods.find(m => m.id === id);
   if (!mod) return false;
   reg.mods = reg.mods.filter(m => m.id !== id); saveRegistry(reg);
-  try { fs.rmSync(mod.backupDir, { recursive: true, force: true }); } catch (e) { }
+  if (!mod.vehicleBundle) try { fs.rmSync(mod.backupDir, { recursive: true, force: true }); } catch (e) { }
   return true;
 }
 
-module.exports = { analyze, preview, install, uninstall, forget, list, modsRoot, registryFile, overlapReport, readZipIndex, extractEntry, OTHER_REL };
+module.exports = { analyze, preview, install, uninstall, forget, list, modsRoot, registryFile, overlapReport, readZipIndex, extractEntry, verifyVehicleBundle, activateVehicle, saveVehicleEdits, vehicleWheelScope, activeVehicleMods, activeVehicleFiles, isManagedPakChange, OTHER_REL };

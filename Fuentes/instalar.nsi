@@ -1,4 +1,4 @@
-﻿; Roadforge 7.0.7 · instalador NSIS con estilo Forge
+; Roadforge 7.0.8 - NSIS installer
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
@@ -7,8 +7,8 @@ SetCompressor /SOLID lzma
 
 !define NAME "Roadforge"
 !define OLDNAME "RoadCraft Suite Studio"
-!define VER "7.0.7"
-!define VERC "7.0.7"
+!define VER "7.0.8"
+!define VERC "7.0.8"
 !define EXE "RoadCraft Suite Studio.exe"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoadCraft Suite Studio"
 
@@ -16,17 +16,17 @@ Name "${NAME} ${VERC}"
 OutFile "Instalar_Roadforge_${VERC}.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\RoadCraft Suite Studio"
-BrandingText "${NAME} ${VERC} · TCN Design Studio"
+BrandingText "${NAME} ${VERC} - TCN Design Studio"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-VIProductVersion "7.0.7.0"
-VIAddVersionKey /LANG=1034 "ProductName" "Roadforge"
-VIAddVersionKey /LANG=1034 "FileDescription" "Instalador de Roadforge 7.0.7"
-VIAddVersionKey /LANG=1034 "CompanyName" "TCN Design Studio (uso personal)"
-VIAddVersionKey /LANG=1034 "ProductVersion" "7.0.7"
-VIAddVersionKey /LANG=1034 "FileVersion" "7.0.7"
-VIAddVersionKey /LANG=1034 "LegalCopyright" "Uso personal · basado en Auralis RoadCraft Studio (MIT)"
+VIProductVersion "7.0.8.0"
+VIAddVersionKey /LANG=1033 "ProductName" "Roadforge"
+VIAddVersionKey /LANG=1033 "FileDescription" "Roadforge installer 7.0.8"
+VIAddVersionKey /LANG=1033 "CompanyName" "TCN Design Studio (personal use)"
+VIAddVersionKey /LANG=1033 "ProductVersion" "7.0.8"
+VIAddVersionKey /LANG=1033 "FileVersion" "7.0.8"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Personal use - based on Auralis RoadCraft Studio (MIT)"
 
 ; ---- Estilo Forge ----
 !define MUI_ICON "rf.ico"
@@ -43,38 +43,55 @@ VIAddVersionKey /LANG=1034 "LegalCopyright" "Uso personal · basado en Auralis R
 !define MUI_INSTFILESPAGE_COLORS "F3F4F5 17191B"
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
 !define MUI_ABORTWARNING
-!define MUI_ABORTWARNING_TEXT "¿Cancelar la instalación de Roadforge? Tus datos no se han tocado."
+!define MUI_ABORTWARNING_TEXT "Cancel Roadforge setup? Your data is unchanged."
 
 !define MUI_WELCOMEPAGE_TITLE "Roadforge ${VERC}"
 !define MUI_WELCOMEPAGE_TEXT "$(TXT_BIENVENIDA)"
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_COMPONENTSPAGE_NODESC
-!define MUI_PAGE_HEADER_TEXT "Accesos directos"
-!define MUI_PAGE_HEADER_SUBTEXT "Elige dónde quieres tener Roadforge."
-!define MUI_COMPONENTSPAGE_TEXT_TOP "Marca los accesos que quieres crear. El programa se instala siempre."
+!define MUI_PAGE_HEADER_TEXT "Shortcuts"
+!define MUI_PAGE_HEADER_SUBTEXT "Choose where to create shortcuts."
+!define MUI_COMPONENTSPAGE_TEXT_TOP "Select the shortcuts you want to create."
 !insertmacro MUI_PAGE_COMPONENTS
-!define MUI_PAGE_HEADER_TEXT "Instalando Roadforge ${VERC}"
-!define MUI_PAGE_HEADER_SUBTEXT "Copiando archivos del programa. Tus datos no se tocan."
+!define MUI_PAGE_HEADER_TEXT "Installing Roadforge ${VERC}"
+!define MUI_PAGE_HEADER_SUBTEXT "Copying program files. Your data is preserved."
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_TITLE "Roadforge ${VERC} instalado"
+!define MUI_FINISHPAGE_TITLE "Roadforge ${VERC} installed"
 !define MUI_FINISHPAGE_TEXT "$(TXT_FINAL)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Abrir Roadforge ahora"
+!define MUI_FINISHPAGE_RUN_TEXT "Launch Roadforge now"
+!define MUI_FINISHPAGE_RUN_NOTCHECKED
 !define MUI_FINISHPAGE_NOREBOOTSUPPORT
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ShowLaunchOption
+!define MUI_PAGE_CUSTOMFUNCTION_DESTROYED DestroyLaunchOption
 !insertmacro MUI_PAGE_FINISH
 
-!define MUI_PAGE_HEADER_TEXT "Desinstalar Roadforge"
-!define MUI_PAGE_HEADER_SUBTEXT "Se quitará el programa. Tus datos se conservan."
+!define MUI_PAGE_HEADER_TEXT "Uninstall Roadforge"
+!define MUI_PAGE_HEADER_SUBTEXT "Choose whether to keep your user data after uninstalling."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
-!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "English"
+
+Var LaunchOptionFont
+
+Function ShowLaunchOption
+  ; The themed checkbox does not honor SetCtlColors on a dark page.
+  System::Call 'UXTHEME::SetWindowTheme(p$mui.FinishPage.Run,w" ",w" ")'
+  SetCtlColors $mui.FinishPage.Run "FFD478" "111315"
+  CreateFont $LaunchOptionFont "$(^Font)" "9" "700"
+  SendMessage $mui.FinishPage.Run ${WM_SETFONT} $LaunchOptionFont 1
+FunctionEnd
+
+Function DestroyLaunchOption
+  System::Call 'GDI32::DeleteObject(p $LaunchOptionFont)'
+FunctionEnd
 
 Var Actualiza
 Var DatosAntes
 Var DatosDespues
-LangString TXT_BIENVENIDA 1034 "$\r$\nEditor personal de vehículos de ROADCRAFT.$\r$\n$\r$\nSi ya tienes Roadforge, esta versión se instala encima, en la misma carpeta.$\r$\n$\r$\nTus ajustes, borradores, recetas de «Mis modificaciones», arena infinita y copias de seguridad se conservan: están en otra carpeta y el instalador no la toca.$\r$\n$\r$\nCierra Roadforge antes de continuar."
-LangString TXT_FINAL 1034 "$\r$\nTodo listo.$\r$\n$\r$\n$DatosDespues$\r$\n$\r$\nSi el icono antiguo sigue en el escritorio, Windows lo cambiará tras reiniciar."
+LangString TXT_BIENVENIDA 1033 "$\r$\nPersonal vehicle editor for ROADCRAFT.$\r$\n$\r$\nSetup updates Roadforge in its existing folder.$\r$\n$\r$\nYour settings, drafts, recipes, infinite sand settings and backups are kept in a separate folder.$\r$\n$\r$\nClose Roadforge before continuing."
+LangString TXT_FINAL 1033 "$\r$\nSetup is complete.$\r$\n$\r$\n$DatosDespues$\r$\n$\r$\nWindows may refresh the desktop icon after a restart."
 
 Function CerrarEditor
   retry:
@@ -82,7 +99,7 @@ Function CerrarEditor
   IfFileExists "$INSTDIR\${EXE}" 0 helper
   FileOpen $0 "$INSTDIR\${EXE}" a
   ${If} ${Errors}
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Roadforge está abierto. Ciérralo y pulsa Reintentar." IDRETRY retry
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Roadforge and click Retry." IDRETRY retry
     Abort
   ${EndIf}
   FileClose $0
@@ -91,7 +108,7 @@ Function CerrarEditor
   IfFileExists "$INSTDIR\resources\arena\sand-helper.exe" 0 fin
   FileOpen $0 "$INSTDIR\resources\arena\sand-helper.exe" a
   ${If} ${Errors}
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "El ayudante de arena infinita sigue abierto. Cierra el editor y pulsa Reintentar." IDRETRY retry
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Roadforge and its infinite sand helper, then click Retry." IDRETRY retry
     Abort
   ${EndIf}
   FileClose $0
@@ -162,7 +179,7 @@ Section "-Programa" SecProg
   RMDir /r "$SMPROGRAMS\${OLDNAME}"
   WriteRegStr HKCU "${UKEY}" "DisplayName" "${NAME}"
   WriteRegStr HKCU "${UKEY}" "DisplayVersion" "${VER}"
-  WriteRegStr HKCU "${UKEY}" "Publisher" "TCN Design Studio (uso personal)"
+  WriteRegStr HKCU "${UKEY}" "Publisher" "TCN Design Studio (personal use)"
   WriteRegStr HKCU "${UKEY}" "DisplayIcon" "$INSTDIR\resources\roadforge.ico"
   WriteRegStr HKCU "${UKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegStr HKCU "${UKEY}" "InstallLocation" "$INSTDIR"
@@ -173,23 +190,23 @@ Section "-Programa" SecProg
   ; comprobación de datos
   Call Foto
   ${If} $R9 == $DatosAntes
-    StrCpy $DatosDespues "✔ Tus datos están intactos (se han comprobado antes y después de instalar)."
+    StrCpy $DatosDespues "Your user data was preserved."
   ${Else}
-    StrCpy $DatosDespues "⚠ Tus datos han cambiado durante la instalación. Revisa %APPDATA%\RoadCraft Studio."
+    StrCpy $DatosDespues "User data changed during setup. Check %APPDATA%\RoadCraft Studio."
   ${EndIf}
   FileOpen $0 "$INSTDIR\instalacion-${VER}.log" w
-  FileWrite $0 "Roadforge ${VER}$\r$\nDatos antes: $DatosAntes$\r$\nDatos despues: $R9$\r$\n"
+  FileWrite $0 "Roadforge ${VER}$\r$\nData before: $DatosAntes$\r$\nData after: $R9$\r$\n"
   FileClose $0
 SectionEnd
 
-Section "Acceso directo en el escritorio" SecEsc
+Section "Desktop shortcut" SecEsc
   CreateShortCut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\resources\roadforge.ico" 0
 SectionEnd
 
-Section "Acceso en el menú Inicio" SecMenu
+Section "Start menu shortcut" SecMenu
   CreateDirectory "$SMPROGRAMS\${NAME}"
   CreateShortCut "$SMPROGRAMS\${NAME}\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\resources\roadforge.ico" 0
-  CreateShortCut "$SMPROGRAMS\${NAME}\Desinstalar ${NAME}.lnk" "$INSTDIR\Desinstalar.exe" "" "$INSTDIR\resources\roadforge.ico" 0
+  CreateShortCut "$SMPROGRAMS\${NAME}\Uninstall ${NAME}.lnk" "$INSTDIR\Desinstalar.exe" "" "$INSTDIR\resources\roadforge.ico" 0
 SectionEnd
 
 Section "Uninstall"
@@ -199,7 +216,7 @@ Section "Uninstall"
   IfFileExists "$INSTDIR\${EXE}" 0 +2
     RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UKEY}"
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "¿Borrar también tus datos de Roadforge (ajustes, borradores, recetas y copias)?$\r$\n$\r$\nSi eliges No, se conservan por si vuelves a instalarlo." IDNO fin
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also delete your Roadforge settings, drafts, recipes and backups?$\r$\n$\r$\nChoose No to keep your data for a future installation." IDNO fin
     RMDir /r "$APPDATA\RoadCraft Studio"
   fin:
 SectionEnd

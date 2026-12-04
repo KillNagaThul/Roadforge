@@ -39,8 +39,32 @@ function register(electron, ctx) {
   const path = require('path');
   const disFile = () => path.join(M.modsRoot(), 'mods_desactivados.json');
   const disLoad = () => { try { return JSON.parse(fs.readFileSync(disFile(), 'utf8')); } catch (e) { return []; } };
-  const disSave = (l) => { fs.mkdirSync(M.modsRoot(), { recursive: true }); fs.writeFileSync(disFile(), JSON.stringify(l, null, 2), 'utf8'); };
+  const disSave = (l) => { fs.mkdirSync(M.modsRoot(), { recursive: true }); const temp=disFile()+'.tmp'; fs.writeFileSync(temp, JSON.stringify(l, null, 2), 'utf8'); fs.renameSync(temp,disFile()); };
   const regMods = () => { try { return JSON.parse(fs.readFileSync(M.registryFile(), 'utf8')).mods || []; } catch (e) { return []; } };
+  ipcMain.handle('mods:import-vehicle', wrap(exclusive(async (ev, source) => {
+    const initial = M.analyze(source);
+    if (!initial.bundle) throw new Error(L('El ZIP no contiene un mod completo de vehículo.', 'The ZIP does not contain a complete vehicle mod.'));
+    const dir = path.join(M.modsRoot(), 'Desactivados');
+    fs.mkdirSync(dir, { recursive: true });
+    const key = require('node:crypto').randomUUID();
+    const stage = fs.mkdtempSync(path.join(dir, 'import-'));
+    const zip = path.join(dir,key + '.zip');
+    try {
+      const copy = path.join(stage,'mod.zip');
+      fs.copyFileSync(source,copy,fs.constants.COPYFILE_EXCL);
+      const info = M.analyze(copy);
+      if (!info.bundle) throw new Error(L('El ZIP cambió durante la importación.', 'The ZIP changed during import.'));
+      await M.verifyVehicleBundle(copy,info.bundle,stage);
+      fs.renameSync(copy,zip);
+      const mods = disLoad();
+      mods.push({ key, zip, name: initial.name, size: info.bundle.size, count: info.bundle.entries.length, vehicleBundle: info.bundle.vehicles, disabledAt: new Date().toISOString() });
+      disSave(mods);
+      return { name: initial.name, vehicles: info.bundle.vehicles };
+    } catch (error) {
+      fs.rmSync(zip,{force:true});
+      throw error;
+    } finally { fs.rmSync(stage,{recursive:true,force:true}); }
+  })));
   ipcMain.handle('mods:disabled', wrap(() => disLoad()));
   ipcMain.handle('mods:disable', wrap(exclusive(async (ev, id) => {
     const g = game(); if (!g) throw new Error('No encuentro la carpeta de RoadCraft.');
@@ -58,14 +82,25 @@ function register(electron, ctx) {
     let r;
     try { r = await M.uninstall(g, id, ctx, sender(ev)); } catch (e) { try { fs.rmSync(copy, { force: true }); } catch (x) { } throw e; }
     const l = disLoad().filter(x => x.key !== key);
-    l.push({ key, name: mod.name, zip: copy, size: mod.size, count: info.count, touchesOther: info.touchesOther, injects: info.injects, installed: mod.installed, disabledAt: new Date().toISOString() });
+    l.push({ key, name: mod.name, zip: copy, size: mod.size, count: info.count, touchesOther: info.touchesOther, injects: info.injects, vehicleBundle: mod.vehicleBundle, installed: mod.installed, disabledAt: new Date().toISOString() });
     disSave(l); return r;
   })));
   ipcMain.handle('mods:enable', wrap(exclusive(async (ev, key) => {
     const g = game(); if (!g) throw new Error('No encuentro la carpeta de RoadCraft.');
     const l = disLoad(); const d = l.find(x => x.key === key); if (!d) throw new Error('Ese mod ya no está en la lista.');
     if (!fs.existsSync(d.zip)) throw new Error('Falta la copia del .zip (' + d.zip + '). Instálalo de nuevo desde su .zip.');
-    const r = await M.install(g, d.zip, ctx, sender(ev));
+    let r;
+    if (d.vehicleBundle) {
+      const confirmed = await dialog.showMessageBox(BrowserWindow.fromWebContents(ev.sender),{
+        type:'warning', title:L('Activar mod de vehículo','Enable vehicle mod'),
+        message:L('Este mod sustituye archivos del vehículo dentro de default_other.pak.','This mod replaces vehicle files inside default_other.pak.'),
+        detail:L('Roadforge guardará una copia verificada del PAK y de los archivos afectados. Cierra RoadCraft antes de continuar.','Roadforge will verify a backup of the PAK and affected files. Close RoadCraft before continuing.'),
+        buttons:[L('Cancelar','Cancel'),L('Activar con copia','Enable with backup')],defaultId:0,cancelId:0,
+      });
+      if (confirmed.response!==1) return null;
+      if (game()!==g) throw new Error(L('Cambió la carpeta del juego.','The game folder changed.'));
+      r = await M.activateVehicle(g,d.zip,ctx,d.name);
+    } else r = await M.install(g, d.zip, ctx, sender(ev));
     disSave(disLoad().filter(x => x.key !== key)); try { fs.rmSync(d.zip, { force: true }); } catch (e) { }
     return r;
   })));
