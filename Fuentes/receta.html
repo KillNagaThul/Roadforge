@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Mis modificaciones</title>
+<style>
+:root{--bg:#0f1012;--panel:#17181b;--panel2:#1d1e22;--line:#2b2c31;--text:#ebe8e1;--muted:#9b978d;--acc:#f0a901;--acc2:#ffcb4a;--ok:#5fc27e;--warn:#f0a901;--err:#ff6b5e;--r:10px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:#121315}
+header .logo{width:32px;height:32px;border-radius:8px}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header .who{color:var(--muted);font-size:12px}
+.pill{margin-left:auto;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.pill.ok{color:var(--ok);border-color:#2f5a3c;background:#16241b}.pill.warn{color:var(--acc);border-color:#5a4612;background:#241d0b}.pill.err{color:var(--err);border-color:#5a2a26;background:#2a1513}
+main{flex:1;overflow:auto;padding:18px 20px 30px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)}.small{font-size:12px}
+.path{font-family:Consolas,monospace;font-size:12.5px;color:var(--text);background:#111214;border:1px solid var(--line);padding:6px 9px;border-radius:7px;flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px 14px}
+button:hover{border-color:#44454c}button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--acc);color:#17140a;border-color:var(--acc);font-weight:650}button.primary:hover{background:var(--acc2)}
+button.ghost{background:transparent}button.link{background:none;border:none;color:var(--acc);padding:4px 6px}
+.hero h2{margin:0 0 4px;font-size:18px}.hero p{margin:0;color:var(--muted)}
+.hero.warn{border-color:#5a4612;background:linear-gradient(180deg,#221c0d,#17181b)}
+.hero.ok{border-color:#2f5a3c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.stat{background:#111214;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:120px}
+.stat b{display:block;font-size:20px}.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--acc)}.stat.err b{color:var(--err)}
+.issues{max-height:260px;overflow:auto;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.issue{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:5px 0;border-bottom:1px dashed #26272b;font-size:13px}
+.tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;justify-self:start}
+.tag.no{background:#2a1513;color:var(--err)}.tag.si{background:#16241b;color:var(--ok)}.tag.ya{background:#202126;color:var(--muted)}
+.list h3{margin:0 0 10px;font-size:15px}
+.search{background:#111214;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:7px 10px;font:inherit;width:260px}
+details{border:1px solid var(--line);border-radius:8px;margin:7px 0;background:#141518}
+summary{list-style:none;cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary .n{margin-left:auto;color:var(--muted);font-size:12px}
+.items{padding:2px 12px 10px 38px}
+.item{display:flex;gap:9px;align-items:flex-start;padding:3px 0;font-size:13px}
+.item.off{opacity:.45;text-decoration:line-through}
+input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;margin-top:2px}
+.src{color:var(--muted);font-size:11px;margin-left:auto;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:520px;width:100%;padding:20px}
+.box h3{margin:0 0 8px}.box p{color:var(--muted);margin:0 0 6px}
+.busy{display:none;align-items:center;gap:10px;color:var(--acc);font-weight:600}.busy.on{display:flex}
+.spin{width:16px;height:16px;border:2px solid #5a4612;border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.err-box{color:var(--err);margin-top:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="receta-logo.png" alt="">
+  <div><h1 data-en="My modifications">Mis modificaciones</h1><div class="who" id="who"></div></div>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <section class="card">
+    <div class="row"><span class="muted small" data-en="Game folder">Carpeta del juego</span></div>
+    <div class="row" style="margin-top:6px"><div class="path" id="gamePath" data-en="Looking for RoadCraft…">Buscando RoadCraft…</div><button class="ghost" id="btnPick" data-en="Change folder">Cambiar carpeta</button></div>
+  </section>
+
+  <section class="card hero" id="hero">
+    <h2 id="heroTitle">…</h2>
+    <p id="heroText"></p>
+    <div class="actions">
+      <button id="btnCheck" data-en="Check">Comprobar</button>
+      <button class="primary" id="btnApply" data-en="Apply to game">Aplicar al juego</button>
+      <button id="btnRestore" data-en="Restore previous backup">Volver a la copia anterior</button>
+      <div class="busy" id="busy"><div class="spin"></div><span id="busyText" data-en="Working…">Trabajando…</span></div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <section class="card list">
+    <div class="row" style="margin-bottom:8px">
+      <h3 style="margin:0"><span data-en="Saved changes">Cambios guardados</span> <span class="muted small" id="count"></span></h3>
+      <input class="search" id="search" placeholder="Buscar vehículo o ajuste…" data-en-placeholder="Search for a vehicle or setting…" style="margin-left:auto">
+    </div>
+    <p class="muted small" style="margin:0 0 6px"><span data-en="Clear the checkbox for any change you want to skip. Changes saved in the editor appear here automatically. A backup is saved in">Desmarca lo que no quieras aplicar. Lo que guardes con el editor se añade aquí solo, y se guarda una copia automática en</span> <b><span data-en="Documents">Documentos</span>\RoadCraft_copias_pak\Mis_modificaciones</b> <span data-en="(with the last 30 versions). If you reinstall Windows or the editor, your changes are restored from there.">(con historial de las 30 últimas versiones). Si reinstalas Windows o el editor, se recupera sola desde ahí.</span></p>
+    <div id="groups"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="link" id="btnBackups" data-en="Open backups folder">Abrir carpeta de copias</button>
+      <button class="link" id="btnExport" data-en="Save a copy of the recipe">Guardar copia de la receta</button>
+      <button class="link" id="btnImport" data-en="Load a recipe">Cargar una receta</button>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="box"><h3 id="mTitle"></h3><div id="mBody"></div>
+  <div class="actions" style="justify-content:flex-end"><button id="mNo" data-en="Cancel">Cancelar</button><button class="primary" id="mYes" data-en="Continue">Continuar</button></div></div></div>
+
+<script>
+const $=s=>document.querySelector(s);let ST=null;
+let locale = 'es';
+const L = (es, en) => locale === 'en' ? en : es;
+const captions = Array.from(document.body.querySelectorAll('[data-en]'), element => [element, element.textContent]);
+const search = $('#search');
+const spanishPlaceholder = search.placeholder;
+function setLocale(value) {
+  locale = value === 'en' ? 'en' : 'es';
+  document.documentElement.lang = locale;
+  document.title = L('Mis modificaciones', 'My modifications · Roadforge');
+  for (const [element, spanish] of captions) element.textContent = L(spanish, element.dataset.en);
+  search.placeholder = L(spanishPlaceholder, search.dataset.enPlaceholder);
+}
+setLocale(new URLSearchParams(location.search).get('locale'));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function busy(on,t){$('#busy').classList.toggle('on',on);$('#busyText').textContent=t||L("Trabajando…", "Working…");for(const b of document.querySelectorAll('button'))b.disabled=on;}
+function ask(title,html){return new Promise(r=>{$('#mTitle').textContent=title;$('#mBody').innerHTML=html;$('#modal').classList.add('on');$('#mYes').onclick=()=>{$('#modal').classList.remove('on');r(true)};$('#mNo').onclick=()=>{$('#modal').classList.remove('on');r(false)};});}
+function fmtDate(s){try{return new Date(s).toLocaleString(L('es-ES', 'en-GB'))}catch(e){return s}}
+async function load(){
+  const r=await rcss.state(); if(!r.ok){$('#heroTitle').textContent='Error';$('#heroText').textContent=r.message;return;}
+  ST=r.data; const s=ST.status;
+  $('#who').textContent=ST.who==='editor'?'Roadforge':L("Herramienta independiente", "Standalone tool");
+  $('#gamePath').textContent=s.gameDir||L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".");
+  $('#count').textContent=`· ${s.active} ${L("de", "of")} ${s.total} ${L("activos", "active")}`;
+  const hero=$('#hero');hero.className='card hero';const pill=$('#pill');
+  if(!s.pakExists){pill.className='pill err';pill.textContent=L("Juego no encontrado", "Game not found");$('#heroTitle').textContent=L("No encuentro el juego", "Game not found");$('#heroText').textContent=L("Elige la carpeta donde está instalado RoadCraft.", "Choose the folder where RoadCraft is installed.");}
+  else if(s.running){pill.className='pill err';pill.textContent=L("RoadCraft abierto", "RoadCraft is running");$('#heroTitle').textContent=L("Cierra RoadCraft", "Close RoadCraft");$('#heroText').textContent=L("Para comprobar o aplicar tus modificaciones el juego tiene que estar cerrado.", "Close the game before checking or applying your changes.");}
+  else if(!s.lastApplied){pill.className='pill warn';pill.textContent=L("Sin aplicar", "Not applied");hero.classList.add('warn');$('#heroTitle').textContent=L("Tus modificaciones no constan como aplicadas", "Your modifications are not marked as applied");$('#heroText').textContent=L("Pulsa \"Comprobar\" para ver cómo está el juego, o \"Aplicar al juego\" para ponerlas.", "Click \"Check\" to see the game status, or \"Apply to game\" to apply your changes.");}
+  else if(s.changedSinceApply){pill.className='pill warn';pill.textContent=L("El juego ha cambiado", "Game changed");hero.classList.add('warn');$('#heroTitle').textContent=L("El juego ha cambiado desde la última vez", "The game has changed since your last apply");$('#heroText').textContent=L("Puede ser una actualización, una verificación de Steam o una reinstalación. Pulsa \"Comprobar\" y luego \"Aplicar al juego\" para recuperar tus modificaciones.", "An update, Steam verification or reinstall may have changed the game. Click \"Check\" and then \"Apply to game\" to restore your changes.");}
+  else{pill.className='pill ok';pill.textContent=L("Al día", "Up to date");hero.classList.add('ok');$('#heroTitle').textContent=L("Tus modificaciones están aplicadas", "Your modifications are applied");$('#heroText').textContent=L("Última vez: ", "Last applied: ")+fmtDate(s.lastApplied.when)+'.';}
+  $('#btnRestore').disabled=!ST.latestBackup; renderGroups();
+}
+function renderGroups(){
+  const q=$('#search').value.trim().toLowerCase(); const box=$('#groups'); box.innerHTML='';
+  for(const g of ST.groups){
+    const items=g.items.filter(it=>!q||(g.name+' '+(g.displayName || '')+' '+it.label).toLowerCase().includes(q)); if(!items.length)continue;
+    const on=items.filter(i=>!i.disabled).length;
+    const d=document.createElement('details'); if(q)d.open=true;
+    d.innerHTML=`<summary><input type="checkbox" ${on?'checked':''}><b>${esc(g.displayName || g.name)}</b><span class="n">${on}/${items.length}</span></summary><div class="items">${items.map(it=>`<label class="item ${it.disabled?'off':''}"><input type="checkbox" data-i="${it.i}" ${it.disabled?'':'checked'}><span>${esc(it.label)}</span><span class="src">${esc(it.source)}</span></label>`).join('')}</div>`;
+    const gcb=d.querySelector('summary input'); gcb.indeterminate=on>0&&on<items.length;
+    gcb.addEventListener('click',async e=>{e.stopPropagation();await rcss.toggleGroup(items.map(i=>i.i),!gcb.checked);await load();});
+    d.querySelectorAll('.items input').forEach(cb=>cb.addEventListener('change',async()=>{await rcss.toggle(Number(cb.dataset.i),!cb.checked);const it=ST.groups.flatMap(x=>x.items).find(x=>x.i==cb.dataset.i);it.disabled=!cb.checked;cb.closest('.item').classList.toggle('off',!cb.checked);}));
+    box.appendChild(d);
+  }
+}
+function showResult(res,title,checking = false){
+  const s=res.summary;const issues=res.report.filter(r=>!['aplicado','ya-estaba'].includes(r.status));
+  const tagName={'falta-archivo':L("Vehículo no está", "Vehicle missing"),'no-encontrado':L("Ajuste no existe", "Setting missing"),'tipo-distinto':L("Tipo distinto", "Type mismatch"),'error':'Error','desconocido':L("Desconocido", "Unknown")};
+  $('#result').innerHTML=`<h3 style="margin:16px 0 6px;font-size:15px">${esc(title)}</h3><div class="stats">
+   <div class="stat ok"><b>${s.aplicado}</b>${checking?L("por aplicar", "to apply"):L("aplicados", "applied")}</div><div class="stat"><b>${s['ya-estaba']}</b>${L("ya estaban", "already applied")}</div><div class="stat ${s.otros?'err':''}"><b>${s.otros}</b>${L("no se pueden aplicar", "cannot be applied")}</div><div class="stat"><b>${s.archivos}</b>${L("archivos del juego", "game files")}</div></div>
+   ${res.backup?`<p class="muted small">${L("Copia del pak anterior en: ", "Previous pak backed up to: ")}<span class="path" style="display:inline-block;max-width:100%">${esc(res.backup)}</span></p>`:''}
+   ${issues.length?`<div class="issues">${issues.map(r=>`<div class="issue"><span class="tag no">${esc(tagName[r.status]||r.status)}</span><span><b>${esc(r.veh)}</b> · ${esc(r.label)}<br><span class="muted small">${esc(r.detail)}</span></span></div>`).join('')}</div>`:''}`;
+}
+$('#btnCheck').onclick=async()=>{busy(true,L("Comprobando el juego…", "Checking the game…"));const r=await rcss.check();busy(false);if(!r.ok){$('#result').innerHTML=`<div class="err-box">${esc(r.message)}</div>`;return;}showResult(r.data,L("Comprobación (no se ha cambiado nada)", "Check (nothing changed)"), true);await load();};
+$('#btnApply').onclick=async()=>{
+  if(!await ask(L("Aplicar tus modificaciones", "Apply your modifications"),`<p>${L("Se hará una copia del pak actual en", "The current pak will be backed up to")} <b>${L("Documentos", "Documents")}\\RoadCraft_copias_pak</b>${L(", se aplicarán los cambios activos y se borrará la caché para que el juego la regenere.", ". Active changes will be applied and the cache will be cleared so the game can rebuild it.")}</p><p>${L("RoadCraft tiene que estar cerrado.", "RoadCraft must be closed.")}</p>`))return;
+  busy(true,L("Aplicando… (puede tardar un minuto)", "Applying… (this may take a minute)"));const r=await rcss.apply();busy(false);
+  if(!r.ok){$('#result').innerHTML=`<div class="err-box">${esc(r.message)}</div>`;return;}
+  showResult(r.data,r.data.changed?L("Aplicado", "Applied"):r.data.summary.otros?L("Cambios sin aplicar", "Changes not applied"):L("Nada que cambiar: ya estaba todo", "Nothing to change: everything was already applied"));await load();};
+$('#btnRestore').onclick=async()=>{
+  if(!await ask(L("Volver a la copia anterior", "Restore previous backup"),`<p>${L("Se repondrá el pak guardado en la última copia:", "The pak from the latest backup will be restored:")}</p><p class="path">${esc(ST.latestBackup||'')}</p>`))return;
+  busy(true,L("Restaurando…", "Restoring…"));const r=await rcss.restore();busy(false);
+  $('#result').innerHTML=r.ok?`<p style="color:var(--ok)">${L("Restaurado desde ", "Restored from ")}${esc(r.data.restoredFrom)}</p>`:`<div class="err-box">${esc(r.message)}</div>`;await load();};
+$('#btnPick').onclick=async()=>{const r=await rcss.pickGame();if(!r.ok)$('#result').innerHTML=`<div class="err-box">${esc(r.message)}</div>`;await load();};
+$('#btnBackups').onclick=()=>rcss.openBackups();
+$('#btnExport').onclick=async()=>{const r=await rcss.exportRecipe();if(r.ok&&r.data)$('#result').innerHTML=`<p class="muted">${L("Receta guardada en ", "Recipe saved to ")}${esc(r.data)}</p>`;};
+$('#btnImport').onclick=async()=>{const r=await rcss.importRecipe();if(r.ok&&r.data)$('#result').innerHTML=`<p class="muted">${L("Receta cargada: ", "Recipe loaded: ")}${r.data.added} ${L("cambios nuevos, ", "new changes, ")}${r.data.updated} ${L("actualizados.", "updated.")}</p>`;else if(!r.ok)$('#result').innerHTML=`<div class="err-box">${esc(r.message)}</div>`;await load();};
+$('#search').addEventListener('input',renderGroups);
+rcss.onLocale?.(value => { setLocale(value); load(); });
+load();
+</script>
+</body>
+</html>
