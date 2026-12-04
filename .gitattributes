@@ -1,0 +1,13 @@
+# These files are inserted byte-for-byte into app.asar.
+Fuentes/index.cjs -text
+Fuentes/rf-app.js -text
+Fuentes/mods-app.cjs -text
+Fuentes/mods-ipc.cjs -text
+Fuentes/receta-app.cjs -text
+Fuentes/receta-engine.cjs -text
+Fuentes/receta-ipc.cjs -text
+Fuentes/receta.html -text
+Fuentes/rf-messages.cjs -text
+Fuentes/rf-original-values.cjs -text
+Fuentes/rf-original-values.json -text
+Fuentes/index-xm3nOg0u.js text eol=lf

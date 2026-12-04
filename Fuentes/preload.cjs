@@ -1,0 +1,20 @@
+let e=require("electron");e.contextBridge.exposeInMainWorld(`roadcraft`,{openRecipe:()=>e.ipcRenderer.invoke(`roadcraft:open-recipe`),openMods:()=>e.ipcRenderer.invoke(`roadcraft:open-mods`),checkUpdates:()=>e.ipcRenderer.invoke(`roadcraft:check-updates`),openUpdateDownload:()=>e.ipcRenderer.invoke(`roadcraft:open-update-download`),openUpdateRelease:()=>e.ipcRenderer.invoke(`roadcraft:open-update-release`),getRoadZoneStatus:()=>e.ipcRenderer.invoke(`roadcraft:road-zone-status`),setFreeRoads:t=>e.ipcRenderer.invoke(`roadcraft:free-roads`,t),getInfiniteSandStatus:()=>e.ipcRenderer.invoke(`roadcraft:infinite-sand-status`),setInfiniteSandForAll:t=>e.ipcRenderer.invoke(`roadcraft:infinite-sand-all`,t),getWheels:t=>e.ipcRenderer.invoke(`roadcraft:wheels-get`,t),getTireCatalog:t=>e.ipcRenderer.invoke(`roadcraft:wheels-catalog`,t),applyWheels:t=>e.ipcRenderer.invoke(`roadcraft:wheels-apply`,t),restoreWheels:t=>e.ipcRenderer.invoke(`roadcraft:wheels-restore`,t),openProjectLink:t=>e.ipcRenderer.invoke(`roadcraft:open-project-link`,t),getVehicleRepairs:t=>e.ipcRenderer.invoke(`roadcraft:repairs-get`,t),applyVehicleRepairs:t=>e.ipcRenderer.invoke(`roadcraft:repairs-apply`,t),restoreVehicleRepairs:()=>e.ipcRenderer.invoke(`roadcraft:repairs-restore`),getWheelPreview:t=>e.ipcRenderer.invoke(`roadcraft:wheel-preview`,t),getPreview:(t,n)=>e.ipcRenderer.invoke(`roadcraft:get-preview`,t,n),getCompanyPaint:t=>e.ipcRenderer.invoke(`roadcraft:get-company-paint`,t),getSettings:()=>e.ipcRenderer.invoke(`roadcraft:get-settings`),scan:()=>e.ipcRenderer.invoke(`roadcraft:scan`),chooseInstall:()=>e.ipcRenderer.invoke(`roadcraft:choose-install`),save:t=>e.ipcRenderer.invoke(`roadcraft:save`,t),restore:(t,n)=>e.ipcRenderer.invoke(`roadcraft:restore`,t,n),chooseImage:t=>e.ipcRenderer.invoke(`roadcraft:choose-image`,t),openFile:t=>e.ipcRenderer.invoke(`roadcraft:open-file`,t),openSourceFolder:()=>e.ipcRenderer.invoke(`roadcraft:open-source-folder`),launchModEditor:()=>e.ipcRenderer.invoke(`roadcraft:launch-mod-editor`),setLocale:t=>e.ipcRenderer.invoke(`roadcraft:set-locale`,t),findSaveGames:()=>e.ipcRenderer.invoke(`roadcraft:find-save-games`),chooseSaveGame:()=>e.ipcRenderer.invoke(`roadcraft:choose-save-game`),readSaveGame:t=>e.ipcRenderer.invoke(`roadcraft:read-save-game`,t),writeSaveGame:t=>e.ipcRenderer.invoke(`roadcraft:write-save-game`,t)});
+;(()=>{const { contextBridge, ipcRenderer, webUtils } = require('electron');
+contextBridge.exposeInMainWorld('rcmods', {
+  state: () => ipcRenderer.invoke('mods:state'), pick: () => ipcRenderer.invoke('mods:pick'),
+  preview: (zip) => ipcRenderer.invoke('mods:preview', zip), install: (zip) => ipcRenderer.invoke('mods:install', zip),
+  uninstall: (id) => ipcRenderer.invoke('mods:uninstall', id), forget: (id) => ipcRenderer.invoke('mods:forget', id),
+  openFolder: () => ipcRenderer.invoke('mods:open-folder'), openGame: () => ipcRenderer.invoke('mods:open-game'),
+  disabled: () => ipcRenderer.invoke('mods:disabled'), disable: (id) => ipcRenderer.invoke('mods:disable', id),
+  enable: (key) => ipcRenderer.invoke('mods:enable', key), dropDisabled: (key) => ipcRenderer.invoke('mods:drop-disabled', key),
+  openUrl: (u) => ipcRenderer.invoke('mods:open-url', u),
+  pathOf: (file) => { try { return webUtils.getPathForFile(file); } catch (e) { return ''; } },
+  onProgress: (cb) => ipcRenderer.on('mods:progress', (ev, p) => cb(p)),
+});
+contextBridge.exposeInMainWorld('rcss', {
+  state: () => ipcRenderer.invoke('rcss:state'), check: () => ipcRenderer.invoke('rcss:check'),
+  apply: () => ipcRenderer.invoke('rcss:apply'), restore: () => ipcRenderer.invoke('rcss:restore'),
+  toggle: (i, d) => ipcRenderer.invoke('rcss:toggle', i, d), toggleGroup: (idxs, d) => ipcRenderer.invoke('rcss:toggle-group', idxs, d),
+  pickGame: () => ipcRenderer.invoke('rcss:pick-game'), openBackups: () => ipcRenderer.invoke('rcss:open-backups'),
+  exportRecipe: () => ipcRenderer.invoke('rcss:export'), importRecipe: () => ipcRenderer.invoke('rcss:import'),
+});})();

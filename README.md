@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇ Download / Descargar</b></a> ·
+  <a href="https://github.com/KillNagaThul/Roadforge/releases/latest"><b>⬇ Download / Descargar</b></a> ·
   <a href="#english">English</a> ·
   <a href="#español">Español</a> ·
   <a href="NOTICE.md">Credits / Créditos</a>
@@ -51,8 +51,10 @@ Dark grey and amber interface, with adjustable text size (Small → Extra large)
 
 ### Install
 
-1. Download **Roadforge_7.0.6.zip** from [Releases](../../releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.0.6.exe`.
+If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
+
+1. Download **Roadforge_7.0.7_valores_originales.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.0.7.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -100,8 +102,10 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 
 ### Instalación
 
-1. Descarga **Roadforge_7.0.6.zip** desde [Releases](../../releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.0.6.exe`.
+Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
+
+1. Descarga **Roadforge_7.0.7_valores_originales.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.0.7.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.
