@@ -47,6 +47,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
   <img src="docs/img/en/06_my_modifications.jpg" width="49%" alt="My modifications">
   <img src="docs/img/en/07_mods.jpg" width="49%" alt="Mods">
   <img src="docs/img/en/08_save_games.jpg" width="49%" alt="Save games">
+  <img src="docs/img/en/10_save_game_map.jpg" width="49%" alt="Save game map with fog">
+  <img src="docs/img/en/09_settings.jpg" width="49%" alt="Settings">
 </p>
 
 ### Install
@@ -98,6 +100,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
   <img src="docs/img/01_ficha_visor3d.jpg" width="49%" alt="Ficha y visor 3D">
   <img src="docs/img/03_ruedas.jpg" width="49%" alt="Ruedas y neumáticos">
   <img src="docs/img/07_mods.jpg" width="49%" alt="Mods">
+  <img src="docs/img/08_partidas.jpg" width="49%" alt="Partidas">
+  <img src="docs/img/10_mapa_partida.jpg" width="49%" alt="Mapa de la partida con niebla">
 </p>
 
 ### Instalación
