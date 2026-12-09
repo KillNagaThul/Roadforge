@@ -24,6 +24,7 @@ const replacements = new Map([
   ...['index.cjs', 'preload.cjs', 'receta-preload.cjs', 'mods-ipc.cjs', 'mods-app.cjs', 'receta-ipc.cjs', 'receta-engine.cjs', 'receta-app.cjs', 'receta.html', ...extra]
     .map(name => ['.vite/build/' + name, name]),
   ['.vite/renderer/main_window/assets/rf-app.js', 'rf-app.js'],
+  ['.vite/renderer/main_window/assets/rf-themes.css', 'rf-themes.css'],
   ['.vite/renderer/main_window/assets/index-xm3nOg0u.js', 'index-xm3nOg0u.js'],
 ]);
 
@@ -40,6 +41,9 @@ function visit(files, prefix = '') {
   }
 }
 visit(header.files);
+const assets = header.files['.vite'].files.renderer.files.main_window.files.assets.files;
+const NEW_ASSETS = ['hangar-steel.jpg', 'fonts/oswald-500.woff2', 'fonts/oswald-600.woff2', 'fonts/oswald-700.woff2', 'fonts/barlow-400.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/OFL-Oswald.txt', 'fonts/OFL-Barlow.txt'];
+for (const name of NEW_ASSETS) { const parts = name.split('/'); let dir = assets; for (const d of parts.slice(0, -1)) { dir[d] ??= { files: {} }; dir = dir[d].files; } const leaf = parts.at(-1); if (dir[leaf]) continue; const entry = {}; dir[leaf] = entry; entries.push({ relative: '.vite/renderer/main_window/assets/' + name, entry }); replacements.set('.vite/renderer/main_window/assets/' + name, name); }
 for (const name of extra) {
   const entry = {};
   mainFiles[name] = entry;

@@ -19,7 +19,7 @@
 
 **Roadforge** is a Windows editor for **ROADCRAFT**. Browse every vehicle in the game, see it in a 3D viewer with real measurements, and tune engine, suspension, transmission, wheels, tires and work equipment — then apply everything to the game in one click. It also installs Nexus mods without losing your changes, and edits your save games safely.
 
-Dark grey and amber interface, with adjustable text size (Small → Extra large) and English / Spanish language.
+High-contrast steel interface with three themes (Forge Industrial, Forge Engineering and Hangar steel), adjustable text size (Small → Extra large) and English / Spanish language.
 
 > Based on [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) by **@OscarD0823** (MIT license). Roadforge has its own interface and many new features, but keeps the original 3D viewer and some windows. See [NOTICE.md](NOTICE.md).
 
@@ -33,7 +33,7 @@ Dark grey and amber interface, with adjustable text size (Small → Extra large)
 | **Wheels & tires** | Use any tire from any vehicle. Shows visible width, diameter and grip width, “widest first” sorting, and how much the vehicle rises with bigger wheels. |
 | **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. |
 | **Mods** | Drop the Nexus `.zip` as downloaded. Backup before install, on/off switch, clash check, and your own changes are re-applied on top. |
-| **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`, with automatic verified backup. |
+| **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`. Truck cards, map view with the game minimap and real fog, objectives and buildings, backups you can compare and restore, and clear fog (experimental). |
 | **Extras** | Infinite sand (F9) and free roads. |
 
 ### Screenshots
@@ -53,8 +53,8 @@ Dark grey and amber interface, with adjustable text size (Small → Extra large)
 
 If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
 
-1. Download **Roadforge_7.0.8.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.0.8.exe`.
+1. Download **Roadforge_7.2.0.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.2.0.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -88,7 +88,7 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 | **Ruedas y neumáticos** | Usa el neumático de cualquier vehículo. Muestra ancho visible, diámetro y ancho de agarre, orden «Más anchos primero» y cuánto sube el vehículo con ruedas mayores. |
 | **Mis modificaciones** | Todo lo que guardas queda como receta: vuelve a aplicarlo tras una actualización del juego, compruébalo, vuelve a la copia anterior, impórtalo o expórtalo. |
 | **Mods** | Suelta el `.zip` de Nexus tal cual. Copia de seguridad antes de instalar, interruptor para activar o desactivar, aviso de choques y tus cambios se vuelven a aplicar encima. |
-| **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`, con copia automática verificada. |
+| **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`. Tarjetas de camiones, mapas con el minimapa del juego y la niebla real, objetivos y edificios, copias que se pueden comparar y restaurar, y quitar niebla (experimental). |
 | **Extras** | Arena infinita (F9) y carreteras libres. |
 
 ### Capturas
@@ -104,8 +104,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 
 Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
 
-1. Descarga **Roadforge_7.0.8.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.0.8.exe`.
+1. Descarga **Roadforge_7.2.0.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.2.0.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.

@@ -1,0 +1,125 @@
+
+/* ===== Partidas 7.1 · tarjetas, resumen de empresa y copias (todos los temas) ===== */
+.rf-saves{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start}
+.rf-slots{position:sticky;top:0}
+#rf .rf-slot{background:var(--panel-shine);border:1px solid var(--line);border-radius:0;gap:4px;padding:11px 13px}
+#rf .rf-slot .r1{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.rf-scol{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}
+.rf-scol i{display:block;width:14px;height:14px;border-radius:3px;border:1px solid #0009}
+.rf-sbar{display:block;height:9px;background:var(--edge);border:1px solid var(--fieldline);border-radius:5px;overflow:hidden;box-sizing:border-box}
+.rf-sbar i{display:block;height:100%;background:var(--focus-fill);transition:width .25s}
+.rf-sbar i.ok{background:linear-gradient(90deg,#2f8a55,#5fd38a)}
+.rf-sed{background:var(--panel-shine);border:1px solid var(--line);border-radius:0;clip-path:var(--chamfer);overflow:visible}
+.rf-shead{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(4,minmax(150px,1fr));gap:10px;padding:12px 16px;background:var(--metal-shine);border-bottom:1px solid var(--steel)}
+.rf-shead .co{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rf-shead .co label{display:flex;flex-direction:column;gap:3px}
+#rf .rf-shead .co input{height:38px;padding:0 10px;font-size:19px;font-weight:700;background:var(--edge);border:1px solid var(--fieldline);border-radius:5px;color:var(--txt)}
+.rf-shead .cl{display:flex;align-items:center;flex-wrap:wrap}
+.rf-sbox2{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:9px 12px;background:var(--edge);border:1px solid var(--line);border-radius:5px;min-width:0}
+#rf .rf-sbox2 input.big{all:unset;width:100%;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--txt)}
+#rf .rf-sbox2 input.big.y{color:var(--y2)}
+#rf .rf-sbox2 input.big:focus-visible{outline:2px solid var(--y2);outline-offset:2px}
+.rf-sbox2 small{font-size:11px;color:var(--mut2)}
+.rf-sbox2 .mt{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.rf-sbox2 .mt b{font-size:21px;font-variant-numeric:tabular-nums}
+.rf-sbox2 .mt b small{font-size:13px;color:var(--mut)}
+.rf-sbox2 .mt b.g{color:#5fd38a}.rf-sbox2 .mt b.y{color:var(--y2)}
+.rf-stabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px 0}
+.rf-stabs .sp{flex:1}
+#rf .rf-stabs .rf-tab{background:var(--button-shine);border:1px solid var(--line);border-left:3px solid var(--steel);border-radius:4px;min-height:34px;padding:6px 12px;display:flex;align-items:center;gap:7px;color:var(--soft)}
+#rf .rf-stabs .rf-tab.on{background:var(--focus-fill);border-color:var(--y);color:#181200;font-weight:700}
+#rf .rf-stabs .rf-tab b{margin:0;background:var(--y);color:#181200;border-radius:9px;padding:0 6px;font-size:11px;line-height:17px}
+#rf .rf-stabs .rf-tab.on b{background:#181200;color:var(--y2)}
+#rf .rf-stabs .rf-chip,#rf .rf-stabs .rf-ghost,#rf .rf-stabs .rf-prim{height:32px;padding:0 11px}
+.rf-sed .bd{padding:12px 16px 14px}
+.rf-scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px}
+.rf-scard{display:flex;flex-direction:column;background:var(--panel-shine);border:1px solid var(--line);clip-path:var(--chamfer);min-width:0}
+.rf-scard.on{border-color:#2f6a45}
+.rf-scard[hidden]{display:none}
+.rf-scard .ph{position:relative;height:94px;background:var(--stage);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rf-scard .ph .rf-stage{position:absolute;left:12%;right:12%;bottom:9%;height:15%;border-radius:50%;border:2px solid var(--ring);opacity:.55;box-shadow:0 0 18px color-mix(in srgb,var(--ring) 25%,transparent);pointer-events:none}
+.rf-scard .ph img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 5px #0009)}
+.rf-scard:not(.on) .ph img{filter:grayscale(1) brightness(.42) drop-shadow(0 6px 5px #0009)}
+.rf-scard .ph>svg{position:relative;z-index:1;opacity:.5}
+.rf-sst{position:absolute;z-index:2;top:6px;left:6px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:#000a;color:var(--soft);border:1px solid var(--line)}
+.rf-scard.on .rf-sst{background:#14301f;color:#8fe3ad;border-color:#2f6a45}
+.rf-scard.miss .rf-sst{color:var(--mut2)}
+.rf-slock{position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;color:#d7dadd;pointer-events:none}
+.rf-scard .tx{padding:8px 9px 9px;display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.rf-scard .tx>b{font-size:13px;line-height:1.25;height:32px;overflow:hidden}
+.rf-scard .tx>small{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-sstats{display:flex;flex-direction:column;gap:0;margin-top:auto;padding:3px 7px;background:var(--edge);border:1px solid var(--line);border-radius:4px}
+.rf-sstats div{display:flex;justify-content:space-between;gap:6px;min-width:0;line-height:1.55}
+.rf-sstats span{font-size:11px;color:var(--mut2);white-space:nowrap}
+.rf-sstats b{font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rf .rf-scard .tx button{height:30px;font-size:12px;font-weight:700;width:100%}
+.rf-smaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.rf-smap{display:flex;flex-direction:column;gap:9px;padding:12px 14px;background:var(--panel-shine);border:1px solid var(--line);clip-path:var(--chamfer)}
+.rf-smap .mh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rf-smap .mh b{display:block;font-size:16px}
+.rf-smap .mh small{display:block;font-size:11px;color:var(--mut2);margin-top:2px;overflow-wrap:anywhere}
+.rf-smap .tg{display:flex;gap:5px;flex-shrink:0}
+.rf-sstate{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--mut);background:#0006;white-space:nowrap}
+.rf-sstate.ok{background:#14301f;color:#8fe3ad;border-color:#2f6a45}
+.rf-sstate.y{background:var(--ybg);color:var(--y2);border-color:var(--ybd)}
+.rf-smap .pg{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
+.rf-spct{display:flex;align-items:center;gap:4px;color:var(--txt);font-weight:700}
+#rf .rf-spct input{width:56px;height:26px;padding:0 6px;background:var(--edge);border:1px solid var(--fieldline);border-radius:4px;color:var(--txt);font-weight:700;text-align:right}
+.rf-smap .ck{display:flex;gap:14px;font-size:12.5px}
+.rf-smap .ck label{display:flex;align-items:center;gap:6px}
+.rf-smap .ck input{width:15px;height:15px;accent-color:var(--y)}
+.rf-smap .rs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.rf-sres{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--edge);border:1px solid var(--line);border-radius:4px;min-width:0}
+.rf-sres>span{display:flex;flex-direction:column;min-width:0;flex:1}
+.rf-sres small{font-size:9.5px;color:var(--mut2)}
+#rf .rf-sres input{all:unset;width:100%;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
+#rf .rf-sres input:focus-visible{outline:1px solid var(--y2)}
+.rf-smap.off .mh b{color:var(--mut)}
+.rf-callout.ok{border-color:#2f6a45;background:#14301f}
+.rf-sbks{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-width:1000px}
+.rf-sbk{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--panel-shine);border:1px solid var(--line);clip-path:var(--chamfer)}
+.rf-sbk .d{width:140px;color:var(--y2);font-variant-numeric:tabular-nums;flex-shrink:0}
+.rf-sbk .w{flex:1;display:flex;flex-direction:column;min-width:0}
+.rf-sbk .w small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-scmp td,.rf-scmp th{padding:6px 10px;text-align:left}
+.rf-scmp tr.df td{color:var(--y2);font-weight:700}
+.rf-sed .rf-bar-sticky{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--metal-shine);border-top:1px solid var(--steel)}
+.rf-sed .rf-bar-sticky .s{flex:0 0 auto;font-weight:700}
+.rf-sed .rf-bar-sticky .rf-small{flex:1}
+@container (max-width:1050px){.rf-saves{grid-template-columns:minmax(0,1fr)}.rf-slots{position:static}.rf-shead{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-shead .co{grid-column:1/-1}}
+
+/* ===== Tema Hangar · desgaste alto en acero (7.1) ===== */
+@font-face{font-family:'RF Saira';src:url(./SairaCondensed-ExtraBold.ttf) format('truetype');font-weight:800}
+[data-rf-theme="hangar"] #rf{
+  --bg:#141516;--bar:#1b1c1d;--line:#585c60;--card:#202224;
+  --field:#26282a;--fieldline:#6a6e72;--txt:#e9eaea;--mut:#b7bbbe;--mut2:#a8acaf;
+  --soft:#d6d8d8;--y:#f0a23a;--y2:#f6c062;--ybg:#3a2a12;--ybd:#a2701f;
+  --panel:#1c1e20;--edge:#0b0c0d;--rail:#2a2c2e;--mark:#f0a23a;--steel:#5c6064;
+  --plate:url(./hangar-steel.jpg) 0 0/300px;
+  --header:linear-gradient(180deg,rgba(225,230,235,.08),rgba(0,0,0,.35)),url(./hangar-steel.jpg) 0 0/340px;
+  --metal-shine:linear-gradient(180deg,rgba(225,230,235,.07),rgba(0,0,0,.32)),url(./hangar-steel.jpg) 0 0/300px;
+  --button-shine:linear-gradient(180deg,#484b4e,#26282a);
+  --focus-fill:linear-gradient(180deg,#f8cc6c 0,#e3922a 50%,#8f500f 100%);
+  --panel-shine:linear-gradient(180deg,rgba(225,230,235,.06),rgba(0,0,0,.3)),url(./hangar-steel.jpg) 0 0/300px;
+  --stage:radial-gradient(ellipse at 50% 88%,#3d4043 0%,#1c1e20 60%,#111214 100%);--ring:#c9cdd0;
+}
+html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
+[data-rf-theme="hangar"] #rf{background:radial-gradient(120% 90% at 60% 30%,transparent 0,rgba(0,0,0,.55) 100%),linear-gradient(rgba(10,11,12,.55),rgba(10,11,12,.75)),url(./hangar-steel.jpg) 0 0/380px}
+[data-rf-theme="hangar"] .rf-head::before{background:none}
+[data-rf-theme="hangar"] .rf-head{border-bottom:1px solid #585c60;box-shadow:inset 0 1px 0 rgba(225,230,235,.18),0 4px 10px rgba(0,0,0,.7)}
+[data-rf-theme="hangar"] #rf :is(.rf-title,.rf-sed,.rf-setrow,.rf-card,.rf-scard,.rf-smap,.rf-sbk,.rf-mod,.rf-hero,.rf-slot,.rf-right,.rf-view,#rf-components){box-shadow:inset 0 1px 0 rgba(225,230,235,.16),inset 0 -2px 0 rgba(0,0,0,.55)}
+[data-rf-theme="hangar"] #rf :is(.rf-main:not(.rf-v-library):not(.rf-v-ficha)>.rf-title,.rf-setrow,.rf-sed,.rf-mod){background-image:radial-gradient(circle,#d4d7d9 0 1.6px,#55595c 2.2px,#16181a 3px,transparent 3.6px),radial-gradient(circle,#d4d7d9 0 1.6px,#55595c 2.2px,#16181a 3px,transparent 3.6px),radial-gradient(circle,#d4d7d9 0 1.6px,#55595c 2.2px,#16181a 3px,transparent 3.6px),radial-gradient(circle,#d4d7d9 0 1.6px,#55595c 2.2px,#16181a 3px,transparent 3.6px),linear-gradient(180deg,rgba(225,230,235,.06),rgba(0,0,0,.3)),url(./hangar-steel.jpg);background-size:9px 9px,9px 9px,9px 9px,9px 9px,auto,300px;background-position:14px 6px,calc(100% - 6px) 6px,6px calc(100% - 6px),calc(100% - 14px) calc(100% - 6px),0 0,0 0;background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,repeat}
+[data-rf-theme="hangar"] #rf .rf-prim{background:var(--focus-fill);border:1px solid #5a3108;color:#1c1105;box-shadow:inset 0 1px 0 #fff0c8,inset 0 -2px 0 rgba(70,30,0,.5),0 0 12px rgba(240,150,40,.3)}
+[data-rf-theme="hangar"] #rf .rf-ghost,[data-rf-theme="hangar"] #rf .rf-chip{background:var(--button-shine);border:1px solid #5c6064;box-shadow:inset 0 1px 0 rgba(230,235,240,.16),0 2px 4px rgba(0,0,0,.6)}
+[data-rf-theme="hangar"] #rf .rf-chip.on{background:var(--focus-fill);color:#1c1105;border-color:#5a3108}
+[data-rf-theme="hangar"] #rf :is(h1,.rf-inspector-title,.rf-navhead,.rf-word){font-family:'RF Saira','Inter',sans-serif;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+[data-rf-theme="hangar"] #rf .rf-eyebrow{color:#d6a650}
+[data-rf-theme="hangar"] #rf .rf-tabnav.on{border-bottom-color:#e3922a;background:linear-gradient(0deg,rgba(240,150,40,.18),transparent 72%)}
+[data-rf-theme="hangar"] #rf .rf-sbox2,[data-rf-theme="hangar"] #rf .rf-sstats,[data-rf-theme="hangar"] #rf .rf-sres{box-shadow:inset 0 2px 6px rgba(0,0,0,.85)}
+[data-rf-theme="hangar"] #rf .rf-sbar i:not(.ok){background:linear-gradient(90deg,#8a4710,#e0862a 60%,#f6b84a)}
+[data-rf-theme="hangar"] #rf .rf-scard .ph img{filter:grayscale(.2) contrast(1.06) drop-shadow(0 6px 5px #0009)}
+[data-rf-theme="hangar"] #rf .rf-scard:not(.on) .ph img{filter:grayscale(1) brightness(.42) drop-shadow(0 6px 5px #0009)}
+.rf-themecard.t-hangar .pv{background:linear-gradient(180deg,rgba(225,230,235,.08),rgba(0,0,0,.35)),url(./hangar-steel.jpg) 0 0/160px}
+.rf-themecard.t-hangar .pv i{border-color:#6a6e72;background:#ffffff10}
+.rf-themecard.t-hangar .pv i:nth-child(1){box-shadow:inset 0 10px 0 -2px #e3922a}
+.rf-themecard.t-hangar .nm{background:#1c1e20}

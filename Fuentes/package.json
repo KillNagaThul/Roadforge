@@ -1,7 +1,7 @@
 {
   "name": "roadcraft-studio",
   "productName": "RoadCraft Suite Studio",
-  "version": "7.0.8",
+  "version": "7.2.0",
   "description": "Roadforge — editor personal de vehículos, mapas y partidas de ROADCRAFT. Basado en Auralis RoadCraft Studio de OscarD0823 (licencia MIT).",
   "main": ".vite/build/index.cjs",
   "author": {
