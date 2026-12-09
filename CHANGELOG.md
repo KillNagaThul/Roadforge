@@ -1,5 +1,37 @@
 # Cambios / Changelog
 
+## 7.2.0
+
+### Español
+
+- Diseño nuevo de acero de alto contraste en los tres temas (Forge Industrial, Forge Engineering y Hangar acero): letras Oswald y Barlow, placas con remaches y botones metálicos y de latón.
+- Biblioteca «El taller» con cifras grandes (vehículos, mods activos, partidas y modificados) y tarjetas más grandes.
+- Partidas «La oficina»: cifras de la empresa con anillos de camiones y mapas, y tarjetas grandes de camiones.
+- Mapas con el minimapa del juego y la niebla real de la partida, lista con miniaturas, objetivos, peticiones y edificios (solo lectura), recursos y fichas de servicio.
+- Quitar niebla de un mapa (experimental). Antes se guarda copia del archivo de niebla y de la partida.
+
+### English
+
+- New high-contrast steel design in all three themes (Forge Industrial, Forge Engineering and Hangar steel): Oswald and Barlow fonts, riveted plates, metal and brass buttons.
+- Library “The workshop” with big figures (vehicles, active mods, save games and modified) and larger cards.
+- Save games “The office”: company figures with truck and map rings, and large truck cards.
+- Maps show the game minimap with the save's real fog, a thumbnail list, objectives, requests and buildings (read only), base resources and service tokens.
+- Clear the fog of a map (experimental). The fog file and the save are backed up first.
+
+## 7.1.0
+
+### Español
+
+- Partidas en tarjetas: camiones con imagen y datos de la Biblioteca, mapas con progreso y recursos, resumen de la empresa y barra de cambios sin guardar.
+- Pestaña de copias de seguridad: hacer copia, comparar con la partida y restaurar (con copia previa).
+- Tema gráfico opcional Hangar acero.
+
+### English
+
+- Save games as cards: trucks with Library image and data, maps with progress and resources, company summary and unsaved-changes bar.
+- Backups tab: back up now, compare with the save and restore (with a prior backup).
+- Optional Hangar steel graphic theme.
+
 ## 7.0.8
 
 ### Español

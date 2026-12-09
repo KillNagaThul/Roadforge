@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.0.7
+# Fuentes y reconstrucción de Roadforge 7.2.0
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -10,3 +10,12 @@ Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquet
 `rf-original-values.json` contiene valores de los ajustes del inspector extraídos de la referencia original. Abarca 207 configuraciones de vehículos, incluidas variantes. El PAK y las recetas privadas se quedan fuera del repositorio. La referencia tiene SHA-256 `492989dbf654698b13a42afe3be15b6ffbbcbf7bd9eb95305f05d77e47d72b90`; si se cambia la versión de ROADCRAFT, revisa la compatibilidad y actualiza la referencia con el PAK de fábrica correspondiente.
 
 Consulta [la guía de restauración](../docs/RESTAURACION.md) si ya se habían aplicado ajustes con una versión anterior.
+
+## 7.1.0 y 7.2.0
+
+Las Fuentes de esta carpeta ya están parcheadas a la 7.2.0. Los parches se pueden volver a aplicar sobre las Fuentes de V7.0.8:
+
+1. `python3 patch_partidas_710.py <Fuentes 7.0.8> parches` (usa `parches/partidas.js`, `parches/partidas.css` y `parches/backups.cjs`).
+2. `python3 patch_720.py <Fuentes 7.1.0> parches` (usa `parches/partidas72.js`, `parches/design72.css`, `parches/hangar_vars.css`, `parches/maps72.cjs` y `parches/rf-themes-708.css`).
+
+`reconstruir-asar.cjs` sigue partiendo del `app.asar` de la primera publicación V7.0.7 y ahora también sustituye `rf-themes.css` y añade `hangar-steel.jpg` y las fuentes de `fonts/` (Oswald y Barlow, SIL Open Font License 1.1).

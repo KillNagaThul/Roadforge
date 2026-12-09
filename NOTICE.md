@@ -20,6 +20,8 @@ instalador, etc.) son Copyright (c) 2026 TCN Design Studio, también bajo licenc
 | yazl | MIT | `licenses/yazl-LICENSE.txt` |
 | tex-decoder | MIT | `licenses/tex-decoder-LICENSE.txt` |
 | electron-squirrel-startup | Apache-2.0 | `licenses/electron-squirrel-startup-Apache-2.0.txt` |
+| Fuente Oswald | SIL OFL 1.1 | `licenses/Oswald-OFL-1.1.txt` |
+| Fuentes Barlow y Barlow Condensed | SIL OFL 1.1 | `licenses/Barlow-OFL-1.1.txt` |
 | Electron / Chromium (entorno de ejecución del instalador) | MIT y otras | Se incluyen en la carpeta instalada (`LICENSE` y `LICENSES.chromium.html`) |
 
 ## Material del juego / Game content

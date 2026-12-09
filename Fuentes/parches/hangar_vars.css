@@ -1,0 +1,19 @@
+/* ===== Tema Hangar · desgaste alto en acero (7.1) ===== */
+[data-rf-theme="hangar"] #rf{
+  --bg:#141516;--bar:#1b1c1d;--line:#585c60;--card:#202224;
+  --field:#26282a;--fieldline:#6a6e72;--txt:#e9eaea;--mut:#b7bbbe;--mut2:#a8acaf;
+  --soft:#d6d8d8;--y:#f0a23a;--y2:#f6c062;--ybg:#3a2a12;--ybd:#a2701f;
+  --panel:#1c1e20;--edge:#0b0c0d;--rail:#2a2c2e;--mark:#f0a23a;--steel:#5c6064;
+  --plate:url(./hangar-steel.jpg) 0 0/300px;
+  --header:linear-gradient(180deg,rgba(225,230,235,.08),rgba(0,0,0,.35)),url(./hangar-steel.jpg) 0 0/340px;
+  --metal-shine:linear-gradient(180deg,rgba(225,230,235,.07),rgba(0,0,0,.32)),url(./hangar-steel.jpg) 0 0/300px;
+  --button-shine:linear-gradient(180deg,#484b4e,#26282a);
+  --focus-fill:linear-gradient(180deg,#f8cc6c 0,#e3922a 50%,#8f500f 100%);
+  --panel-shine:linear-gradient(180deg,rgba(225,230,235,.06),rgba(0,0,0,.3)),url(./hangar-steel.jpg) 0 0/300px;
+  --stage:radial-gradient(ellipse at 50% 88%,#3d4043 0%,#1c1e20 60%,#111214 100%);--ring:#c9cdd0;
+}
+html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
+.rf-themecard.t-hangar .pv{background:linear-gradient(180deg,rgba(225,230,235,.08),rgba(0,0,0,.35)),url(./hangar-steel.jpg) 0 0/160px}
+.rf-themecard.t-hangar .pv i{border-color:#6a6e72;background:#ffffff10}
+.rf-themecard.t-hangar .pv i:nth-child(1){box-shadow:inset 0 10px 0 -2px #e3922a}
+.rf-themecard.t-hangar .nm{background:#1c1e20}
