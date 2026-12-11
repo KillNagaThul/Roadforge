@@ -13,7 +13,7 @@ function register(electron, ctx) {
   const recipe = () => A.loadOrInit(ctx.userData, ctx.bundled);
   const wrap = (fn) => async (ev, ...args) => { try { return { ok: true, data: await fn(ev, ...args) }; } catch (e) { return { ok: false, message: message(String(e && e.message || e), locale()) }; } };
   const game = () => { const g = A.findGame(ctx.getGameDir()); if (g && g !== ctx.getGameDir()) ctx.setGameDir(g); return g; };
-  ipcMain.handle('rcss:state', wrap(() => { const r = recipe(); const g = game(); return { who: ctx.who, status: A.status(g, r), vehicleMods: require('./mods-app.cjs').activeVehicleMods(g), groups: A.describe(r, locale()), recipeFile: A.recipePath(ctx.userData), backups: A.backupsRoot(), mirror: A.mirrorDir(), latestBackup: A.latestBackup() }; }));
+  ipcMain.handle('rcss:state', wrap(() => { const r = recipe(); const g = game(); return { who: ctx.who, status: A.status(g, r), vehicleMods: require('./mods-app.cjs').activeVehicleMods(g), groups: A.describe(r, locale()), unlimitedMode: r.unlimitedMode === true, recipeFile: A.recipePath(ctx.userData), backups: A.backupsRoot(), mirror: A.mirrorDir(), latestBackup: A.latestBackup() }; }));
   ipcMain.handle('rcss:check', wrap(() => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); return A.check(g, recipe(), locale()); }));
   ipcMain.handle('rcss:apply', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); const r = recipe(); const res = A.apply(g, r, ctx.userData, { locale: locale() }); if (ctx.onApplied) await ctx.onApplied(res, A.pakOf(g)); return res; }));
   ipcMain.handle('rcss:restore', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft.", "RoadCraft was not found.")); const res = A.restoreLast(g, recipe(), ctx.userData); if (ctx.onRestored) await ctx.onRestored(res, A.pakOf(g)); return res; }));
@@ -98,7 +98,7 @@ function register(electron, ctx) {
     if (res.canceled || !res.filePaths[0]) return null;
     const incoming = A.E.loadRecipe(res.filePaths[0]); const r = recipe();
     fs.copyFileSync(A.recipePath(ctx.userData), A.recipePath(ctx.userData) + '.antes-de-importar');
-    const m = A.E.mergeOps(r, incoming.ops.map(o => Object.assign({}, o)), 'importada'); A.save(ctx.userData, r); return m;
+    if (incoming.unlimitedMode === true) r.unlimitedMode = true; const m = A.E.mergeOps(r, incoming.ops.map(o => Object.assign({}, o)), 'importada'); A.save(ctx.userData, r); return m;
   }));
 }
 module.exports = { register };

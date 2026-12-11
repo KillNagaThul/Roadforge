@@ -55,8 +55,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 
 If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
 
-1. Download **Roadforge_7.2.0.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.2.0.exe`.
+1. Download **Roadforge_7.3.3.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.3.3.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -108,8 +108,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 
 Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
 
-1. Descarga **Roadforge_7.2.0.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.2.0.exe`.
+1. Descarga **Roadforge_7.3.3.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.3.3.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.

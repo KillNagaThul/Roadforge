@@ -10,7 +10,7 @@ let V = null; // Vue y componentes antiguos
 
 // ------------------------------------------------------------------ estado
 const S = {
-  locale: 'es', version: '—', scan: null, scanning: false, scanError: '',
+  locale: 'en', unlimited: false, version: '—', scan: null, scanning: false, scanError: '',
   view: 'library', cat: 'all', chip: 'all', sort: 'az', sortOpen: false, q: '',
   sel: null, tab: null,
   sand: null, road: null, mods: null, modsDisabled: [], recipe: null, recipeChip: 'all', recipeQ: '', recipeOpen: {},
@@ -19,7 +19,7 @@ const S = {
 };
 const SCALES = [['Pequeño', 'Small', 0.92], ['Normal', 'Normal', 1.0], ['Grande', 'Large', 1.12], ['Muy grande', 'Extra large', 1.25]];
 let scaleIdx = 1; try { const v = parseInt(localStorage.getItem('rf.textScale2'), 10); if (v >= 0 && v < SCALES.length) scaleIdx = v; } catch {}
-const THEMES = { industrial: 'Forge Industrial', engineering: 'Forge Engineering', hangar: 'Hangar acero' };
+const THEMES = { industrial: ['Forge Industrial', 'Forge Industrial'], engineering: ['Forge Engineering', 'Forge Engineering'], hangar: ['Hangar acero', 'Steel Hangar'] };
 const THEME_KEY = 'rf.graphicTheme';
 function applyTheme(value) {
   document.documentElement.dataset.rfTheme = Object.hasOwn(THEMES, value) ? value : 'industrial';
@@ -56,7 +56,29 @@ const HEIGHT_LABELS = {
   middleSuspensionHeight: ['Altura de suspensión central', 'Middle suspension height'],
   middleRearSuspensionHeight: ['Altura de suspensión central trasera', 'Middle-rear suspension height']
 };
-const t = k => Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
+HEIGHT_LABELS.rfWheelLive = ['Vista previa en directo en el vehículo', 'Live preview in the vehicle viewer'];
+Object.assign(HEIGHT_LABELS, {
+  rfReserveCap: ['Depósito de reserva', 'Reserve tank'],
+  rfReserveCapHelp: ['Capacidad del depósito de reserva. El combustible inicial de la reserva cambia en la misma proporción.', 'Reserve tank capacity. The reserve starting fuel changes in the same proportion.'],
+  rfReserveInf: ['Reserva infinita', 'Infinite reserve'],
+  rfReserveInfHelp: ['El depósito de reserva no se gasta nunca.', 'The reserve tank never runs out.'],
+  rfWater: ['Agua', 'Water'],
+  rfWaterHeight: ['Altura del punto de inundación', 'Flood check height'],
+  rfWaterHeightHelp: ['Altura del punto que comprueba si el camión está bajo el agua. Más alto = puede meterse en agua más profunda antes de inundarse. Experimental: pruébalo en una copia.', 'Height of the point that checks whether the truck is underwater. Higher = deeper water before it floods. Experimental: test it on a copy.'],
+  rfWaterWarn: ['Nivel del aviso de agua', 'Water warning level'],
+  rfWaterWarnHelp: ['Parte de la altura del punto de inundación a la que salta el aviso (0,75 = al 75 %).', 'Share of the flood check height at which the warning appears (0.75 = at 75%).'],
+  rfFloodTime: ['Tiempo hasta inundarse', 'Time to flood'],
+  rfFloodTimeHelp: ['Segundos bajo el agua antes de que el camión se inunde.', 'Seconds underwater before the truck floods.'],
+  rfCockpitWater: ['Altura del aviso de agua en cabina', 'Cockpit water warning height'],
+  rfCockpitWaterHelp: ['Sube o baja a la vez los 4 puntos que comprueban si entra agua en la cabina. Más alto = el aviso salta más tarde. Experimental.', 'Raises or lowers the 4 points that check for water in the cockpit. Higher = the warning appears later. Experimental.'],
+  rfSandWeightless: ['Arena sin peso', 'Weightless sand'],
+  rfSandWeightlessHelp: ['La caja llena pesa casi nada (5 % de su peso normal) en todos los volquetes, para que los de orugas puedan girar sobre sí mismos. Cierra RoadCraft antes de cambiarlo. Al desmarcarlo vuelve el peso original.', 'A full bed weighs almost nothing (5% of its normal weight) on every dump truck, so tracked ones can turn on the spot. Close RoadCraft before changing it. Unticking it restores the original weight.'],
+  rfSandWeightlessOn: ['Quitar el peso de la arena en todos los volquetes', 'Remove sand weight on all dump trucks'],
+  rfSandMass: ['Masa de la carga de arena', 'Sand load mass'],
+  rfSteerHelp: ['Ángulo de giro de las ruedas de este eje. Negativo = giran al contrario (por ejemplo, ejes traseros). En los ejes que no giraban se añade el ajuste al guardar. Experimental: pruébalo en una copia.', 'Steering angle of this axle\'s wheels. Negative = they turn the opposite way (for example rear axles). Axles that did not steer get the setting added when you save. Experimental: test it on a copy.'],
+});
+function rfSteerLabel(k) { const [, n, key] = k.split(':'); const nm = String(key || '').replace(/^(bone)?wheel_?/, '').replace(/([a-z])(\d)/g, '$1 $2').replace(/_/g, ' ').replace(/\b0+(\d)/g, '$1').trim(); const tr = { front: L('delantero', 'front'), rear: L('trasero', 'rear'), middle: L('central', 'middle'), truck: L('camión', 'truck'), trailer: L('remolque', 'trailer'), semitrailer: L('semirremolque', 'semitrailer') }; return `${L('Ángulo de giro · eje', 'Steering angle · axle')} ${n}${nm ? ' (' + nm.split(' ').map(w => tr[w] ?? w).join(' ') + ')' : ''}`; }
+const t = k => typeof k === 'string' && k.startsWith('rfSteerAxle:') ? rfSteerLabel(k) : Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
 
 // ------------------------------------------------------------------ borradores (mismo formato que antes)
 const DKEY = 'roadcraft-studio-recovery-v1';
@@ -136,7 +158,9 @@ function controlNum(value) {
   const normalized = grouped.test(text) ? text.replaceAll(S.locale === "en" ? "," : ".", "").replace(",", ".") : text.replace(",", ".");
   return /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(normalized) ? Number(normalized) : NaN;
 }
-function outside(value, p) { return !Number.isFinite(value) || value < (p.minimum ?? -Infinity) || value > (p.maximum ?? Infinity); }
+function outsideRange(value, p) { return !Number.isFinite(value) || value < (p.minimum ?? -Infinity) || value > (p.maximum ?? Infinity); }
+function outside(value, p) { return S.unlimited ? !Number.isFinite(value) : outsideRange(value, p); }
+const overLimit = (value, p) => S.unlimited && Number.isFinite(value) && outsideRange(value, p);
 function sliderValue(p, position) {
   const [lo, hi] = rangeOf(p);
   if (position === 0) return lo;
@@ -646,6 +670,8 @@ function paintHead() {
     `</nav><div class="rf-spacer"></div>` +
     `<div class="rf-acts"><span class="rf-pill ${g ? 'warn' : 'ok'}" title="${esc(g ? L('Ciérralo para guardar', 'Close it to save') : L('Puedes guardar', 'You can save'))}"><i></i>${esc(gameTxt)}</span>` +
     `<button class="rf-pill ${sa?.active ? 'on' : ''}" data-act="sand"><i></i>${esc(sandTxt)}</button>` +
+    (S.unlimited ? `<button class="rf-pill rf-unl" data-act="settings" title="${esc(L('Modo sin límites activo · se cambia en Ajustes', 'No-limits mode on · change it in Settings'))}"><i></i>${L('Sin límites', 'No limits')}</button>` : '') +
+    `<div class="rf-langsw" role="group" aria-label="${L('Idioma', 'Language')}">${[['en', 'EN', 'English'], ['es', 'ES', 'Español']].map(([v, ab, nm]) => `<button type="button" class="${S.locale === v ? 'on' : ''}" data-act="lang" data-v="${v}" aria-pressed="${S.locale === v}" title="${nm}" lang="${v}">${ab}</button>`).join('')}</div>` +
     `<button class="rf-ghost rf-aa" data-act="aa" aria-label="${L('Tamaño del texto', 'Text size')}: ${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}" title="${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}">Aa</button>` +
     `<button class="rf-ghost${S.view === 'settings' ? ' on' : ''}" data-act="settings" aria-label="${L('Ajustes', 'Settings')}">${ICON.gear}${L('Ajustes', 'Settings')}</button></div>`;
   const full = back + html;
@@ -733,7 +759,7 @@ function card(e) {
 
 // ------------------------------------------------------------------ FICHA
 function groupsOf(e) {
-  const g = new Map(); for (const p of e.parameters) { if (p.id === 'infiniteSand') continue; if (!g.has(p.groupKey)) g.set(p.groupKey, []); g.get(p.groupKey).push(p); }
+  const g = new Map(); for (const p of e.parameters) { if (p.id === 'infiniteSand' || p.id === 'rfSandMass') continue; if (!g.has(p.groupKey)) g.set(p.groupKey, []); g.get(p.groupKey).push(p); }
   return [...g.entries()].map(([key, params]) => ({ key, params }));
 }
 const curVal = (e, p) => { const d = D.entries[e.id]; return d && p.id in d.values ? d.values[p.id] : p.value; };
@@ -818,11 +844,11 @@ function paramRow(e, p) {
   if (kind === 'number') {
     const [lo, hi] = rangeOf(p); const n = controlNum(v); const o = p.original;
     const shown = typeof v === 'number' ? controlFmt(v) : String(v ?? '');
-    body = `<div class="v"><input class="rf-num${outside(n, p) ? ' bad' : ''}" id="rf-p-${esc(p.id)}" data-p="${esc(p.id)}" value="${esc(shown)}" inputmode="decimal" autocomplete="off" aria-invalid="${outside(n, p)}" aria-label="${label}"><span class="rf-unit">${esc(p.unit || '')}</span>` +
+    body = `<div class="v"><input class="rf-num${outside(n, p) ? ' bad' : overLimit(n, p) ? ' warn' : ''}" id="rf-p-${esc(p.id)}" data-p="${esc(p.id)}" value="${esc(shown)}" inputmode="decimal" autocomplete="off" aria-invalid="${outside(n, p)}" aria-label="${label}"><span class="rf-unit">${esc(p.unit || '')}</span>` +
       `<div class="rf-sl"><div class="tr"></div><div class="fi" style="width:${pctLeft(n, lo, hi)}%"></div>${isFinite(o) ? `<div class="og" title="${L('Original', 'Original')}" style="left:${pctLeft(o, lo, hi)}%"></div>` : ''}<input type="range" data-r="${esc(p.id)}" min="0" max="1000" step="1" value="${Math.round(pctLeft(n, lo, hi) * 10)}" ${lo === hi ? "disabled" : ""} aria-label="${label}"></div>` +
       (p.recommended ? `<div class="rf-pre">${[['low', 'Poco', 'Low'], ['medium', 'Medio', 'Medium'], ['high', 'Alto', 'High']].map(([k, es, en]) => `<button class="${same(num(v), numJS(p.recommended[k])) ? 'on' : ''}" data-act="preset" data-v="${esc(p.id)}" data-x="${esc(p.recommended[k])}" title="${controlFmt(p.recommended[k])}">${L(es, en)}</button>`).join('')}</div>` : '') + `</div>` +
       (p.id === 'sandOperatingDistance' ? `<div><button class="rf-ghost" data-act="preset" data-v="${esc(p.id)}" data-x="10000">${esc(t('wholeMapSand'))}</button></div>` : '') +
-      `<div class="rf-rng">${p.minimum !== undefined && p.maximum !== undefined ? `${L('Permitido', 'Allowed')}: ${controlFmt(p.minimum)} – ${controlFmt(p.maximum)}${p.unit ? ' ' + esc(p.unit) : ''}` : ''}${p.recommended ? `${p.minimum !== undefined ? ' · ' : ''}${L('Poco', 'Low')} ${controlFmt(p.recommended.low)} · ${L('Medio', 'Medium')} ${controlFmt(p.recommended.medium)} · ${L('Alto', 'High')} ${controlFmt(p.recommended.high)}` : ''}</div>`;
+      `<div class="rf-rng">${p.minimum !== undefined && p.maximum !== undefined ? `${L(S.unlimited ? 'Recomendado' : 'Permitido', S.unlimited ? 'Recommended' : 'Allowed')}: ${controlFmt(p.minimum)} – ${controlFmt(p.maximum)}${p.unit ? ' ' + esc(p.unit) : ''}${S.unlimited ? ` · <span class="unl">${L('Sin límites: escribe cualquier valor en el campo', 'No limits: type any value in the field')}</span>` : ''}` : ''}${p.recommended ? `${p.minimum !== undefined ? ' · ' : ''}${L('Poco', 'Low')} ${controlFmt(p.recommended.low)} · ${L('Medio', 'Medium')} ${controlFmt(p.recommended.medium)} · ${L('Alto', 'High')} ${controlFmt(p.recommended.high)}` : ''}</div>`;
   } else if (kind === 'select') {
     body = `<div class="v"><select class="rf-sel" data-p="${esc(p.id)}" aria-label="${label}">${(p.options || []).map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(t(o.labelKey))}</option>`).join('')}</select></div>`;
   } else {
@@ -841,7 +867,7 @@ function setParam(id, value, { full = false } = {}) {
   const [lo, hi] = rangeOf(p); const n = num(value);
   const fi = row.querySelector('.fi'); if (fi && isFinite(n)) fi.style.width = pctLeft(n, lo, hi) + '%';
   const r = row.querySelector('input[type=range]'); if (r && isFinite(n) && document.activeElement !== r) r.value = Math.round(pctLeft(n, lo, hi) * 10);
-  const inp = row.querySelector('.rf-num'); if (inp) { const invalid = outside(controlNum(value), p); inp.classList.toggle('bad', invalid); inp.setAttribute('aria-invalid', String(invalid)); }
+  const inp = row.querySelector('.rf-num'); if (inp) { const cn = controlNum(value), invalid = outside(cn, p); inp.classList.toggle('bad', invalid); inp.classList.toggle('warn', !invalid && overLimit(cn, p)); inp.setAttribute('aria-invalid', String(invalid)); }
   row.querySelectorAll('.rf-pre button').forEach(b => b.classList.toggle('on', same(n, numJS(b.dataset.x))));
   const g = groupsOf(e).find(g => g.key === S.tab); const tab = document.querySelector('.rf-tab.on');
   if (g && tab) { const c = g.params.filter(x => changed(e, x)).length; tab.innerHTML = `${esc(t(g.key))}${c ? `<b>${c}</b>` : ''}`; }
@@ -858,7 +884,7 @@ async function saveEntry() {
       const p = e.parameters.find(x => x.id === k); if (!p || p.referenceMissing) throw new Error(L('No hay valor de fábrica verificado para este ajuste.', 'No verified factory value for this setting.'));
       if ((p.kind ?? 'number') !== 'number') continue;
       const n = controlNum(v); if (!isFinite(n)) throw new Error(L(`Escribe un número válido en «${t(p.labelKey)}». Puedes usar coma o punto (por ejemplo 6,5).`, `Enter a valid number in “${t(p.labelKey)}”.`));
-      if (n < (p.minimum ?? -Infinity) || n > (p.maximum ?? Infinity)) throw new Error(L(`«${t(p.labelKey)}» debe estar entre ${controlFmt(p.minimum)} y ${controlFmt(p.maximum)}. Has puesto ${controlFmt(n)}.`, `“${t(p.labelKey)}” must be between ${controlFmt(p.minimum)} and ${controlFmt(p.maximum)}.`));
+      if (!S.unlimited && (n < (p.minimum ?? -Infinity) || n > (p.maximum ?? Infinity))) throw new Error(L(`«${t(p.labelKey)}» debe estar entre ${controlFmt(p.minimum)} y ${controlFmt(p.maximum)}. Has puesto ${controlFmt(n)}.`, `“${t(p.labelKey)}” must be between ${controlFmt(p.minimum)} and ${controlFmt(p.maximum)}.`));
       vals[k] = n; d.values[k] = n;
     }
     busy(L('Guardando…', 'Saving…'));
@@ -953,6 +979,7 @@ const fmtRaw = s => { const n = numJS(String(s ?? '').replace(/^"|"$/g, '')); re
 function renderRecipe(m) {
   const R = S.recipe; const s = R?.status;
   let hero = '';
+  const unlNote = R?.unlimitedMode ? `<div class="rf-box unl">${S.unlimited ? L('Esta receta se guardó con el modo sin límites. Los valores fuera de rango se aplican y se marcan como aviso.', 'This recipe was saved with no-limits mode. Out-of-range values are applied and flagged as warnings.') : L('Esta receta se guardó con el modo sin límites. Con el modo desactivado, los valores fuera de rango se rechazan: actívalo en Ajustes si quieres aplicarlos.', 'This recipe was saved with no-limits mode. With the mode off, out-of-range values are rejected: turn it on in Settings to apply them.')}</div>` : '';
   if (!R) hero = `<div class="rf-hero warn"><div class="tx"><b>${L('Cargando…', 'Loading…')}</b></div></div>`;
   else {
     let cls = '', ttl = '', txt = '', icon = ICON.ok;
@@ -979,7 +1006,7 @@ function renderRecipe(m) {
     return `<div class="rf-grp"><div class="h"><input type="checkbox" data-grp="${esc(g.name)}" ${on ? 'checked' : ''} ${on && on < g.shown.length ? 'data-ind' : ''} aria-label="${L('Activar', 'Enable')} ${esc(g.displayName || g.name)}"><button data-act="grp" data-v="${esc(g.name)}" aria-expanded="${!!open}"><span class="ar">${open ? '▾' : '▸'}</span><span class="n">${esc(g.displayName || g.name)}</span><span class="rf-tag ${KIND[g.kind][0]}" style="font-size:11px">${esc(KIND[g.kind][1])}</span></button><span class="c">${on === g.shown.length ? '' : on + '/'}${g.shown.length} ${L(g.shown.length === 1 ? 'cambio' : 'cambios', g.shown.length === 1 ? 'change' : 'changes')}</span></div>` +
       (open ? `<div class="it">${g.shown.map(i => { const [nm, val] = splitLabel(i); return `<label class="rf-op${i.disabled ? ' off' : ''}"><input type="checkbox" data-op="${i.i}" ${i.disabled ? '' : 'checked'}><span class="l">${esc(nm)}</span>${i.base != null && val ? `<span class="a">${esc(fmtRaw(i.base))}</span><span class="a">→</span>` : ''}<span class="b">${esc(val ? fmtRaw(i.value ?? val) : '')}</span>${i.kind === 'set' ? `<button type="button" class="rf-ghost" data-act="rc-factory-op" data-v="${i.i}" data-key="${esc(i.key)}">${L('Restaurar', 'Restore')}</button>` : ''}</label>`; }).join('')}${ent ? `<a data-act="open" data-v="${esc(ent.id)}" style="font-size:13px">${L('Ver en la ficha →', 'Open vehicle →')}</a> <button class="rf-ghost" data-act="rc-factory-vehicle" data-v="${esc(ent.id)}">${L('Restaurar vehículo', 'Restore vehicle')}</button>` : ''}</div>` : '') + `</div>`;
   }).join('');
-  m.innerHTML = `<div class="rf-stack" style="gap:16px"><div class="rf-title" style="margin:0"><div><h1>${L('Mis modificaciones', 'My modifications')}</h1><div class="rf-sub">${L('Todo lo que guardas en el editor queda aquí y se puede volver a aplicar si el juego se actualiza.', 'Everything you save is kept here and can be re-applied after a game update.')}</div></div><div class="rf-row"><button class="rf-ghost" data-act="rc-import">${L('Importar receta', 'Import recipe')}</button><button class="rf-ghost" data-act="rc-export">${L('Exportar', 'Export')}</button></div></div>` +
+  m.innerHTML = unlNote + `<div class="rf-stack" style="gap:16px"><div class="rf-title" style="margin:0"><div><h1>${L('Mis modificaciones', 'My modifications')}</h1><div class="rf-sub">${L('Todo lo que guardas en el editor queda aquí y se puede volver a aplicar si el juego se actualiza.', 'Everything you save is kept here and can be re-applied after a game update.')}</div></div><div class="rf-row"><button class="rf-ghost" data-act="rc-import">${L('Importar receta', 'Import recipe')}</button><button class="rf-ghost" data-act="rc-export">${L('Exportar', 'Export')}</button></div></div>` +
     hero + modList + (S.recipeResult || '') +
     `<div class="rf-row">${chips.map(c => `<button class="rf-chip${S.recipeChip === c[0] ? ' on' : ''}" data-act="rchip" data-v="${c[0]}">${L(c[1], c[2])}</button>`).join('')}<label class="rf-sbox">${ICON.search}<input id="rf-rq" value="${esc(S.recipeQ)}" placeholder="${L('Buscar vehículo o ajuste…', 'Search vehicle or setting…')}" aria-label="${L('Buscar', 'Search')}"></label></div>` +
     `<div style="display:flex;flex-direction:column;gap:6px">${groups || `<p class="rf-sub">${R ? L('No hay cambios con ese filtro.', 'No changes match.') : ''}</p>`}</div>` +
@@ -1026,6 +1053,7 @@ function svPending() {
   for (const x of sv.trucks) if (bt.get(x.id) !== x.unlocked) n++;
   const bm = new Map(b.maps.map(x => [x.id, x]));
   for (const x of sv.maps) { const o = bm.get(x.id); if (!o || JSON.stringify(o) !== JSON.stringify(x)) n++; }
+  for (const ed of Object.values(sv.bEdits || {})) n += Object.keys(ed).length;
   return n;
 }
 const SV_C = 2 * Math.PI * 38;
@@ -1104,11 +1132,15 @@ function svMapDetail(sv) {
   const ob = inf?.objectives;
   const objs = !inf ? '' : !inf.visited ? `<p class="rf-sub">${esc(L('Todavía no has entrado en este mapa: no hay objetivos guardados.', 'You have not played this map yet: no objectives are saved.'))}</p>` :
     `<div class="rf-objs">${svObjCard(SV_ICO.star, '#f0b030', L('Principales', 'Main'), ob?.main)}${svObjCard(SV_ICO.check, '#f0b030', L('Completados', 'Completed'), ob?.done)}${svObjCard(SV_ICO.list, '#5fd38a', L('Secundarios', 'Side'), ob?.side)}${svObjCard(SV_ICO.house, '#6aa2ff', L('Peticiones', 'Requests'), inf.requests)}${svObjCard(SV_ICO.steps, '#b9bec2', L('Pasos', 'Sub-steps'), ob?.substeps)}</div>`;
-  const blds = inf?.buildings || [];
-  const bdone = blds.filter(b => b.done).length;
-  const grp = new Map(); for (const b of blds) { const k = b.lib || b.name; const g = grp.get(k) || { name: b.name, lib: b.lib, n: 0, done: 0, disc: 0, base: false }; g.n++; if (b.done) g.done++; if (b.discovered) g.disc++; if (b.base) g.base = true; grp.set(k, g); }
-  const gl = [...grp.values()].sort((a, b) => (b.base - a.base) || (a.done === a.n) - (b.done === b.n) || a.name.localeCompare(b.name));
-  const bl = !inf ? '' : gl.length ? `<div class="rf-blds">${gl.map(g => { const ok = g.done === g.n; return `<div class="rf-bld rf-plate${ok ? ' ok' : g.disc ? '' : ' unk'}"><span class="ic">${g.base ? SV_ICO.base : SV_ICO.bld}</span><b title="${esc(g.lib)}">${esc(g.name)}${g.n > 1 ? ` <em>×${g.n}</em>` : ''}</b><small>${g.n > 1 ? `${g.done}/${g.n} ` : ''}${esc(ok ? L('Terminado', 'Done') : g.disc ? L('Pendiente', 'Pending') : L('Sin descubrir', 'Undiscovered'))}${g.base ? ' · ' + esc(L('Base', 'Base')) : ''}</small></div>`; }).join('')}</div>` : `<p class="rf-sub">${esc(L('No hay edificios guardados en este mapa.', 'No buildings saved on this map.'))}</p>`;
+  const bed = S.save?.bEdits?.[x.id] || {};
+  const blds = (inf?.buildings || []).map((b, i) => { const ix = b.i ?? i, ed = bed[ix]; return { ...b, i: ix, discovered: ed?.discovered ?? b.discovered }; });
+  const bdone = blds.filter(b => b.discovered).length;
+  const OBJ = { done: 3, active: 2, pending: 1 };
+  const grp = new Map(); for (const b of blds) { const k = b.lib || b.name; const g = grp.get(k) || { name: b.name, lib: b.lib, n: 0, disc: 0, base: false, objs: [] }; g.n++; if (b.discovered) g.disc++; if (b.base) g.base = true; if (b.obj) g.objs.push(b.obj); grp.set(k, g); }
+  for (const g of grp.values()) g.st = !g.objs.length ? null : g.objs.every(o => o.state === 'done') ? 'done' : g.objs.some(o => o.state !== 'pending') ? 'active' : 'pending';
+  const gl = [...grp.values()].sort((a, b) => (b.base - a.base) || ((OBJ[b.st] ?? 0) - (OBJ[a.st] ?? 0)) || (a.disc === a.n) - (b.disc === b.n) || a.name.localeCompare(b.name));
+  const stTxt = g => g.st === 'done' ? L('Objetivo terminado', 'Objective done') : g.st === 'active' ? L('Objetivo en curso', 'Objective in progress') : g.st === 'pending' ? L('Objetivo pendiente', 'Objective pending') : g.disc ? L('Descubierto', 'Discovered') : L('Sin descubrir', 'Undiscovered');
+  const bl = !inf ? '' : gl.length ? `<div class="rf-blds">${gl.map(g => { const ok = g.st === 'done'; return `<div class="rf-bld rf-plate${ok ? ' ok' : g.disc ? '' : ' unk'}"><span class="ic">${g.base ? SV_ICO.base : SV_ICO.bld}</span><b title="${esc(g.lib)}">${esc(g.name)}${g.n > 1 ? ` <em>×${g.n}</em>` : ''}</b><small>${esc(stTxt(g))}${g.base ? ' · ' + esc(L('Base', 'Base')) : ''}</small><span class="rf-bldtg"><button type="button" class="${g.disc === g.n ? 'on' : ''}" data-act="bld" data-v="${esc(x.id)}" data-x="${esc(g.lib || g.name)}" data-k="discovered" aria-pressed="${g.disc === g.n}">${esc(L('Descubierto', 'Discovered'))}${g.n > 1 && g.disc && g.disc < g.n ? ` ${g.disc}/${g.n}` : ''}</button></span></div>`; }).join('')}</div>` : `<p class="rf-sub">${esc(L('No hay edificios guardados en este mapa.', 'No buildings saved on this map.'))}</p>`;
   return `<div class="rf-mapd"><div class="rf-maph"><div><span class="rf-eyebrow">${esc(L('MAPA', 'MAP'))} ${esc(svMapNum(x.id))}${x.dlc ? ' · DLC' : ''}</span><h2>${esc(svMapName(x.id))}</h2><small>${esc(x.id)}${x.missing ? ' · ' + esc(t(x.unlocked ? 'willAddToSave' : 'mapNotInSave')) : ''}</small></div><span class="rf-sstate ${svMapState(x)[0]}">${esc(svMapState(x)[1])}</span></div>` +
     `<div class="rf-maprow">${mapBox}<div class="rf-mapside">` +
       `<div class="rf-plate rf-pad"><div class="rf-sec">${esc(L('ESTADO DEL MAPA', 'MAP STATUS'))}</div>${tog('unlocked', t('unlocked'), x.unlocked)}${tog('completed', t('completed'), x.completed)}` +
@@ -1117,7 +1149,21 @@ function svMapDetail(sv) {
       `<div class="rf-plate rf-pad"><div class="rf-sec">${esc(L('OBJETIVOS', 'OBJECTIVES'))}<span class="rf-small">${esc(L('solo lectura', 'read only'))}</span></div>${objs || '<div class="rf-loader"></div>'}</div>` +
     `</div></div>` +
     `<div class="rf-plate rf-pad"><div class="rf-sec">${esc(L('RECURSOS DE LA BASE Y FICHAS DE SERVICIO', 'BASE RESOURCES AND SERVICE TOKENS'))}</div><div class="rf-ress">${SV_RES.map(r => res(r, x.resources?.[r[0]], 'r.' + r[0])).join('')}${res(SV_COIN, x.recoveryCoins, 'recoveryCoins')}</div></div>` +
-    `<div class="rf-plate rf-pad"><div class="rf-sec">${esc(L('EDIFICIOS', 'BUILDINGS'))}${inf ? `<span class="rf-small">${bdone}/${blds.length} ${esc(L('terminados · solo lectura', 'done · read only'))}</span>` : ''}</div>${bl || '<div class="rf-loader"></div>'}</div></div>`;
+    `<div class="rf-plate rf-pad"><div class="rf-sec">${esc(L('EDIFICIOS', 'BUILDINGS'))}${inf ? `<span class="rf-small">${bdone}/${blds.length} ${esc(L('descubiertos · «Descubierto» editable (experimental)', 'discovered · “Discovered” editable (experimental)'))}</span>` : ''}</div>${inf && blds.length ? `<p class="rf-sub rf-bldnote">${esc(L('El estado de cada edificio sale de su objetivo en el mapa, igual que en el juego, y no se cambia aquí. Solo «Descubierto» es editable (experimental): al guardar se hace copia de la partida.', 'Each building\'s status comes from its map objective, as in the game, and is not changed here. Only “Discovered” is editable (experimental): saving backs up the save first.'))}</p>` : ''}${bl || '<div class="rf-loader"></div>'}</div></div>`;
+}
+function svBuildingToggle(mapId, lib, key) {
+  const sv = S.save, inf = S.mapInfo?.[mapId]; if (!sv || !inf) return;
+  const eds = (sv.bEdits ??= {}); const ed = (eds[mapId] ??= {});
+  const list = (inf.buildings || []).map((b, i) => ({ b, ix: b.i ?? i })).filter(({ b }) => (b.lib || b.name) === lib);
+  const cur = ({ b, ix }) => ({ done: b.done, discovered: ed[ix]?.discovered ?? b.discovered });
+  const next = !list.every(o => cur(o)[key]);
+  for (const o of list) {
+    const c = cur(o); c[key] = next;
+    const e = {}; if (c.done !== o.b.done) e.done = c.done; if (c.discovered !== o.b.discovered) e.discovered = c.discovered;
+    if (Object.keys(e).length) ed[o.ix] = e; else delete ed[o.ix];
+  }
+  if (!Object.keys(ed).length) delete eds[mapId];
+  render();
 }
 async function svLoadMap(id) {
   const fp = S.save?.filePath; if (!fp || !id) return;
@@ -1231,7 +1277,7 @@ async function svRestore(name, confirmed = false) {
 async function writeSave() {
   const sv = S.save; if (!sv || S.busy) return; busy(t('savingSaveGame'));
   try {
-    const r = await RC().writeSaveGame(JSON.parse(JSON.stringify({ filePath: sv.filePath, money: sv.money, xp: sv.xp, companyName: sv.companyName, trucks: sv.trucks, maps: sv.maps })));
+    const r = await RC().writeSaveGame(JSON.parse(JSON.stringify({ filePath: sv.filePath, money: sv.money, xp: sv.xp, companyName: sv.companyName, trucks: sv.trucks, maps: sv.maps, buildingEdits: sv.bEdits || {} })));
     if (!r.ok) throw new Error(r.message); await openSave(sv.filePath, false); toast('success', t('saveGameSaved'));
   } catch (e) { fail(e); } finally { busy(null); render(); }
 }
@@ -1242,9 +1288,10 @@ function renderSettings(m) {
   m.innerHTML = `<div class="rf-title"><div><h1>${L('Ajustes', 'Settings')}</h1><div class="rf-sub">Roadforge v${esc(S.version)} · ${L('Editor para ROADCRAFT', 'Editor for ROADCRAFT')}</div></div></div><div class="rf-set">` +
     row(L('Carpeta del juego', 'Game folder'), esc(S.scan?.installPath || L('No encontrada', 'Not found')), `<button class="rf-ghost" data-act="open-game">${L('Abrir', 'Open')}</button><button class="rf-prim" data-act="choose-install">${L('Cambiar carpeta…', 'Change folder…')}</button>`) +
     row(L('Analizar el juego', 'Scan the game'), `${L('Vuelve a leer los vehículos (por ejemplo, después de una actualización de RoadCraft).', 'Read vehicles again (for example after a RoadCraft update).')}${S.scan ? ' ' + L('Último análisis', 'Last scan') + ': ' + fmtTime(S.scan.scannedAt) : ''}`, `<button class="rf-prim" data-act="rescan" ${S.scanning ? 'disabled' : ''}>${S.scanning ? L('Analizando…', 'Scanning…') : L('Volver a analizar', 'Scan again')}</button>`) +
-    `<div class="rf-setrow rf-setwide"><div class="tx"><b>${L('Tema gráfico', 'Graphic theme')}</b><div>${L('Se aplica al instante y se recuerda.', 'Applies instantly and is remembered.')}</div></div><div class="rf-themes" role="radiogroup" aria-label="${L('Tema gráfico', 'Graphic theme')}">${Object.entries(THEMES).map(([value, label]) => { const on = value === document.documentElement.dataset.rfTheme; return `<button class="rf-themecard t-${value}${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="theme" data-v="${value}"><span class="pv"><i></i><i></i><i></i></span><span class="nm"><b>${label}</b>${on ? `<em>● ${L('En uso', 'In use')}</em>` : ''}</span></button>`; }).join('')}</div></div>` +
+    `<div class="rf-setrow rf-setwide"><div class="tx"><b>${L('Tema gráfico', 'Graphic theme')}</b><div>${L('Se aplica al instante y se recuerda.', 'Applies instantly and is remembered.')}</div></div><div class="rf-themes" role="radiogroup" aria-label="${L('Tema gráfico', 'Graphic theme')}">${Object.entries(THEMES).map(([value, [labelEs, labelEn]]) => { const label = esc(L(labelEs, labelEn)); const on = value === document.documentElement.dataset.rfTheme; return `<button class="rf-themecard t-${value}${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="theme" data-v="${value}"><span class="pv"><i></i><i></i><i></i></span><span class="nm"><b>${label}</b>${on ? `<em>● ${L('En uso', 'In use')}</em>` : ''}</span></button>`; }).join('')}</div></div>` +
     `<div class="rf-setrow"><div class="tx"><b>${L('Color del contorno 3D', '3D outline colour')}</b><div>${esc(L(...REFERENCE_COLORS[referenceColor].slice(0, 2)))}</div></div><div class="rf-swatches" role="radiogroup" aria-label="${L('Color del contorno 3D', '3D outline colour')}">${Object.entries(REFERENCE_COLORS).map(([key, [es, en, hex]]) => `<button class="rf-swatch${key === referenceColor ? ' on' : ''}" role="radio" aria-checked="${key === referenceColor}" aria-label="${esc(L(es, en))}" title="${esc(L(es, en))}" data-act="refcolor" data-v="${key}" style="--c:#${hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div></div>` +
     row(L('Idioma', 'Language'), L('Idioma de Roadforge y del aviso de voz de F9.', 'Language of Roadforge and the F9 voice notice.'), (V?.Ko ?? []).map(o => `<button class="rf-chip${o.value === S.locale ? ' on' : ''}" data-act="lang" data-v="${o.value}">${esc(o.label)}</button>`).join('')) +
+    `<div class="rf-setrow rf-unlrow"><div class="tx"><b>${L('Modo sin límites', 'No-limits mode')}</b><div>${L('Permite escribir valores fuera de los límites del editor y aplicar recetas con valores extremos (se marcan en naranja). Viene desactivado: sin él, todo funciona con los límites de siempre.', 'Lets you type values outside the editor limits and apply recipes with extreme values (shown in orange). Off by default: without it, everything keeps the usual limits.')}</div><div class="rf-warnline">⚠ ${L('Los valores extremos pueden romper el juego o la partida. Haz copia antes y úsalo bajo tu responsabilidad.', 'Extreme values can break the game or your save. Back up first and use it at your own risk.')}</div></div><div class="rf-row"><button class="rf-sw" role="switch" aria-checked="${S.unlimited}" data-act="unlimited" aria-label="${L('Modo sin límites', 'No-limits mode')}"><span></span></button><span>${S.unlimited ? L('Activado', 'On') : L('Desactivado', 'Off')}</span></div></div>` +
     row(L('Tamaño del texto', 'Text size'), L('También con el botón Aa de arriba.', 'Also with the Aa button above.'), `<div class="rf-seg">${SCALES.map((s, i) => `<button class="rf-chip${i === scaleIdx ? ' on' : ''}" data-act="scale" data-v="${i}">${L(s[0], s[1])}</button>`).join('')}</div>`) +
     row(L('Copias de seguridad', 'Backups'), esc(S.recipe?.backups || 'Documentos\\RoadCraft_copias_pak'), `<button class="rf-ghost" data-act="rc-backups">${L('Abrir carpeta', 'Open folder')}</button>`) +
     row(L('Editor de mods oficial', 'Official mod editor'), L('Abre la herramienta de mods de RoadCraft, si la tienes instalada.', 'Opens the RoadCraft mod tool, if installed.'), `<button class="rf-ghost" data-act="mod-editor">${L('Abrir', 'Open')}</button>`) +
@@ -1276,6 +1323,7 @@ async function act(a, v, el) {
     case 'refcolor': if (Object.hasOwn(REFERENCE_COLORS, v)) { referenceColor = v; try { localStorage.setItem(REFERENCE_COLOR_KEY, referenceColor); } catch {} syncViewer(); } return render();
     case 'scale': scaleIdx = +v; return applyScale();
     case 'lang': return setLocale(v);
+    case 'unlimited': return setUnlimited(!S.unlimited);
     case 'drop-missing': for (const id of Object.keys(D.entries)) if (!entryById(id)) delete D.entries[id]; saveDrafts(); return render();
     // ficha
     case 'frame': return globalThis.__rfViewer?.rfFrameVehicle();
@@ -1445,14 +1493,20 @@ async function act(a, v, el) {
     case 'map-sel': S.mapSel = v; render(); return svLoadMap(v);
     case 'map-fogview': S.mapFog = S.mapFog === false; return render();
     case 'map-fog': return svClearFog();
+    case 'bld': return el.dataset.k === 'discovered' ? svBuildingToggle(v, el.dataset.x, 'discovered') : undefined;
     case 'sbk-restore': return svRestore(v);
   }
 }
 function fitRoot() { document.documentElement.dataset.rfScale = String(scaleIdx); const r = $('#rf'); if (!r) return; const z = SCALES[scaleIdx][2]; document.documentElement.style.zoom = ''; r.style.zoom = String(z); r.style.height = (window.innerHeight / z) + 'px'; const m = document.querySelector('.rf-vue-modals'); if (m) { m.style.zoom = ''; m.style.setProperty('--rfvh', window.innerHeight + 'px'); m.style.setProperty('--rfvw', window.innerWidth + 'px'); } }
 function applyScale() {
   document.documentElement.dataset.rfScale = String(scaleIdx); try { localStorage.setItem('rf.textScale2', String(scaleIdx)); } catch {} fitRoot(); render(); }
+async function setUnlimited(on) {
+  try { const r = await RC().setUnlimited(!!on); S.unlimited = r === true; } catch (err) { return fail(err); }
+  toast(S.unlimited ? 'warning' : 'success', S.unlimited ? L('Modo sin límites activado. Los valores fuera de rango se marcan en naranja.', 'No-limits mode on. Out-of-range values are shown in orange.') : L('Modo sin límites desactivado. Vuelven los límites de siempre.', 'No-limits mode off. The usual limits are back.'));
+  await loadRecipe(); render();
+}
 async function setLocale(v) {
-  S.locale = ['es', 'en'].includes(v) ? v : 'es'; document.documentElement.lang = S.locale;
+  S.locale = ['es', 'en'].includes(v) ? v : 'en'; document.documentElement.lang = S.locale; if (M) M.lang = S.locale;
   try { await RC().setLocale(S.locale); } catch {}
   await loadRecipe();
   render();
@@ -1540,7 +1594,7 @@ async function start() {
   const root = document.createElement('div'); root.id = 'rf'; document.body.appendChild(root);
   fitRoot(); window.addEventListener('resize', fitRoot);
   wire(root);
-  try { const s = await RC().getSettings(); S.locale = ['es', 'en'].includes(s.locale) ? s.locale : 'es'; S.version = s.version || '—'; document.documentElement.lang = S.locale; } catch {}
+  try { const s = await RC().getSettings(); S.locale = ['es', 'en'].includes(s.locale) ? s.locale : 'en'; S.unlimited = s.unlimited === true; S.version = s.version || '—'; document.documentElement.lang = S.locale; } catch {}
   if (D.selected) { /* se abre en la biblioteca; el borrador sigue guardado */ }
   mountVueModals(); fitRoot();
   render();

@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.2.0
+# Fuentes y reconstrucción de Roadforge 7.3.1
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -19,3 +19,20 @@ Las Fuentes de esta carpeta ya están parcheadas a la 7.2.0. Los parches se pued
 2. `python3 patch_720.py <Fuentes 7.1.0> parches` (usa `parches/partidas72.js`, `parches/design72.css`, `parches/hangar_vars.css`, `parches/maps72.cjs` y `parches/rf-themes-708.css`).
 
 `reconstruir-asar.cjs` sigue partiendo del `app.asar` de la primera publicación V7.0.7 y ahora también sustituye `rf-themes.css` y añade `hangar-steel.jpg` y las fuentes de `fonts/` (Oswald y Barlow, SIL Open Font License 1.1).
+
+## 7.3.0
+
+Las Fuentes ya están parcheadas a la 7.3.0. Se puede repetir sobre las Fuentes 7.2.0:
+
+`python3 patch_730.py <Fuentes 7.2.0> parches` (usa `parches/rf-mode.cjs` y `parches/design73.css`).
+
+Cambios: inglés por defecto, selector EN/ES en la cabecera, tema «Steel Hangar» traducido, combustible inicial proporcional al depósito, modo sin límites (desactivado de fábrica) y edificios editables en Partidas (experimental). `reconstruir-asar.cjs` añade `rf-mode.cjs`.
+
+## 7.3.1
+
+Sobre las Fuentes 7.3.0:
+
+1. `python3 patch_731.py <Fuentes 7.3.0> parches` (usa `parches/rf-731.cjs` y `parches/design731.css`).
+2. `npm i acorn` y `node gen_ref_731.cjs <default_other.pak de fábrica> <Fuentes>`: añade a `rf-original-values.json` los valores de fábrica de los ajustes nuevos. El PAK debe ser la referencia (SHA-256 `492989db…`). `harness.cjs` carga la clase del editor sin Electron para leer los valores igual que el programa.
+
+Ajustes nuevos (issue #7): depósito de reserva y reserva infinita, altura del punto de inundación, nivel del aviso, tiempo hasta inundarse, aviso de agua en cabina (mueve los 4 puntos a la vez) y ángulo de giro por eje (se añade `steeringAngle` en los ejes que no lo tienen). `reconstruir-asar.cjs` añade `rf-731.cjs`.

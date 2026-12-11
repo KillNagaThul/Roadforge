@@ -689,3 +689,27 @@ html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
 #rf .rf-v-saves .rf-sed .rf-kpi input.big{font-family:var(--f-head)!important;font-weight:700!important;font-size:34px!important;line-height:1.1!important}
 #rf .rf-v-saves .rf-sed .rf-kpi.co input.big{font-size:28px!important}
 #rf .rf-v-saves .rf-sed .rf-kpi input.big.y{color:var(--glow)!important;text-shadow:0 0 18px color-mix(in srgb,var(--glow) 50%,transparent)}
+
+/* ---- Roadforge 7.3: selector de idioma en la cabecera y modo sin límites ---- */
+#rf .rf-langsw{display:inline-flex;align-items:stretch;height:34px;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+#rf .rf-langsw button{appearance:none;border:0;background:transparent;color:#aeb3b7;font-family:var(--f-head,'Barlow Condensed',sans-serif);font-weight:600;font-size:13px;letter-spacing:.08em;padding:0 10px;min-width:38px;cursor:pointer}
+#rf .rf-langsw button+button{border-left:1px solid rgba(255,255,255,.12)}
+#rf .rf-langsw button:hover:not(.on){color:#eef0f1;background:rgba(255,255,255,.06)}
+#rf .rf-langsw button.on{color:#1b1d1f;background:linear-gradient(#f3d27a,#c99a2e);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+#rf .rf-langsw button:focus-visible{outline:2px solid #f3d27a;outline-offset:-2px}
+#rf .rf-pill.rf-unl{color:#ffcf9a;border-color:rgba(255,140,40,.55);background:rgba(120,50,0,.35)}
+#rf .rf-pill.rf-unl i{background:#ff8a1f;box-shadow:0 0 6px #ff8a1f}
+#rf .rf-num.warn{border-color:#ff8a1f!important;box-shadow:0 0 0 1px rgba(255,138,31,.45) inset}
+#rf .rf-rng .unl{color:#ffb26b;font-weight:600}
+#rf .rf-setrow.rf-unlrow .tx div{max-width:640px;word-break:normal;overflow-wrap:normal;hyphens:none}
+#rf .rf-setrow.rf-unlrow .rf-warnline{color:#ffb26b;margin-top:4px}
+#rf .rf-box.unl{border-color:rgba(255,140,40,.55);color:#ffd0a6}
+#rf .rf-bldtg{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;justify-content:center}
+#rf .rf-bldtg button{appearance:none;cursor:pointer;font-family:var(--f-cond,'Barlow Condensed',sans-serif);font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:3px 8px;border-radius:4px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);color:#aeb3b7}
+#rf .rf-bldtg button:hover:not(.on){color:#eef0f1;border-color:#8a8e92}
+#rf .rf-bldtg button.on{color:#1b1d1f;background:linear-gradient(#bfe08a,#8fbf5a);border-color:#8fbf5a}
+#rf .rf-bldnote{margin:0 0 10px}
+
+/* ---- Roadforge 7.3.1: pestaña Agua ---- */
+#rf #rf-components .rf-tab[data-v="rfWater"] {--p1-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203c-3%204.2-6%207.6-6%2011a6%206%200%200%200%2012%200c0-3.4-3-6.8-6-11z%22%2F%3E%3Cpath%20d%3D%22M9%2015a3%203%200%200%200%203%203%22%2F%3E%3C%2Fsvg%3E");display:flex;align-items:center;gap:6px;}
+#rf #rf-components .rf-tab[data-v="rfWater"]::before {display:block;}
