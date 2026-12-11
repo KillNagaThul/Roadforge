@@ -1,5 +1,65 @@
 # Cambios / Changelog
 
+## 7.3.3
+
+### Español
+
+- Partidas: los objetivos se cuentan como en el juego (completados, secundarios y peticiones de infraestructura).
+- Partidas: cada edificio muestra el estado de su objetivo (terminado, en curso o pendiente); solo «Descubierto» es editable.
+- Arena infinita: opción «Arena sin peso» (la caja llena pesa un 5 %), para que los volquetes de orugas giren sin problemas.
+- El ángulo de giro por eje nunca se ofrece en vehículos de orugas.
+
+### English
+
+- Save games: objectives are counted as in the game (completed, side objectives and infrastructure requests).
+- Save games: each building shows its objective status (done, in progress or pending); only “Discovered” is editable.
+- Infinite sand: “Weightless sand” option (a full bed weighs 5%), so tracked dump trucks can turn freely.
+- Steering angle per axle is never offered on tracked vehicles.
+
+## 7.3.2
+
+### Español
+
+- Ángulo de giro por eje: los ejes se numeran de delante hacia atrás (delantero, centrales, trasero y después remolque), con su nombre en el idioma del programa.
+
+### English
+
+- Steering angle per axle: axles are numbered from front to back (front, middle, rear, then trailer), named in the program language.
+
+## 7.3.1
+
+### Español
+
+- Depósito de reserva editable (capacidad y reserva infinita) en los vehículos que lo tienen, como el Tuz Scout y el Wayfarer (issue #7).
+- Pestaña «Agua» nueva: altura del punto de inundación, nivel del aviso, tiempo hasta inundarse y altura del aviso en cabina (experimental).
+- Ángulo de giro por eje, también en ejes que no giraban; los valores negativos giran al contrario (experimental, issue #7).
+
+### English
+
+- Editable reserve tank (capacity and infinite reserve) on vehicles that have one, such as the Tuz Scout and the Wayfarer (issue #7).
+- New “Water” tab: flood check height, warning level, time to flood and cockpit warning height (experimental).
+- Steering angle per axle, including axles that did not steer; negative values turn the opposite way (experimental, issue #7).
+
+## 7.3.0
+
+### Español
+
+- Roadforge arranca en inglés por defecto. Si ya tenías un idioma elegido, se conserva.
+- Selector de idioma EN / ES en la barra superior.
+- El tema «Hangar acero» se llama «Steel Hangar» en inglés.
+- Al cambiar el depósito de combustible, el combustible inicial cambia en la misma proporción y nunca supera el máximo (issue #7).
+- Modo sin límites (Ajustes, desactivado de fábrica): permite valores fuera de los límites del editor, que se marcan en naranja. Las recetas guardadas con él lo indican al importarlas.
+- Partidas: los edificios de cada mapa se pueden marcar como descubiertos o terminados (experimental, con copia de la partida al guardar).
+
+### English
+
+- Roadforge now starts in English by default. A language you already chose is kept.
+- EN / ES language switch in the top bar.
+- The “Hangar acero” theme is called “Steel Hangar” in English.
+- Changing the fuel tank capacity now scales the starting fuel in the same proportion, never above the maximum (issue #7).
+- No-limits mode (Settings, off by default): allows values outside the editor limits, shown in orange. Recipes saved with it say so when imported.
+- Save games: map buildings can be marked as discovered or done (experimental, the save is backed up first).
+
 ## 7.2.0
 
 ### Español

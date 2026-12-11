@@ -85,13 +85,13 @@ function loadOrInit(userData, bundled) {
   E.saveRecipe(p, r); mirror(userData);
   return r;
 }
-function save(userData, r) { E.saveRecipe(recipePath(userData), r); mirror(userData); }
+function save(userData, r) { if (require('./rf-mode.cjs').get()) r.unlimitedMode = true; E.saveRecipe(recipePath(userData), r); mirror(userData); }
 
 // ---- textos para la ventana
 const NOMBRES = {
   terrainDeformationFactor: 'Factor de deformación del terreno',
   torque: 'Fuerza del motor', angularVelocity: 'Velocidad de la marcha', gearRatio: 'Relación de la marcha', responsiveness: 'Respuesta del motor',
-  brakesDelay: 'Retardo de frenos', maxDeltaAngVel: 'Aceleración del motor', maxFuelTankVolume: 'Capacidad del depósito', startFuelTankVolume: 'Combustible inicial',
+  brakesDelay: 'Retardo de frenos', maxDeltaAngVel: 'Aceleración del motor', maxFuelTankVolume: 'Capacidad del depósito', startFuelTankVolume: 'Combustible inicial', steeringAngle: 'Ángulo de giro', infinityFuel: 'Combustible infinito', warningLevel: 'Nivel del aviso de agua', floodTime: 'Tiempo hasta inundarse',
   fuelConsumption: 'Consumo', strength: 'Dureza', damping: 'Amortiguación', height: 'Altura', min: 'Recorrido mínimo', max: 'Recorrido máximo',
   width: 'Ancho', radius: 'Radio', mass: 'Peso', substanceFriction: 'Agarre en barro/arena', frictionValue: 'Agarre', nameTpl: 'Modelo de rueda',
   steeringAngle: 'Ángulo de giro', maxSteerSpeed: 'Velocidad de giro', backSteerSpeed: 'Retorno del volante', pedalsResponsiveness: 'Respuesta de pedales',
@@ -103,7 +103,7 @@ const NOMBRES = {
 const ENGLISH_NAMES = {
   terrainDeformationFactor: 'Terrain deformation factor',
   torque: "Engine torque", angularVelocity: "Gear speed", gearRatio: "Gear ratio", responsiveness: "Engine responsiveness",
-  brakesDelay: "Brake delay", maxDeltaAngVel: "Engine acceleration", maxFuelTankVolume: "Fuel tank capacity", startFuelTankVolume: "Starting fuel",
+  brakesDelay: "Brake delay", maxDeltaAngVel: "Engine acceleration", maxFuelTankVolume: "Fuel tank capacity", startFuelTankVolume: "Starting fuel", steeringAngle: "Steering angle", infinityFuel: "Infinite fuel", warningLevel: "Water warning level", floodTime: "Time to flood",
   fuelConsumption: "Fuel consumption", strength: "Stiffness", damping: "Damping", height: "Height",
   min: "Minimum travel", max: "Maximum travel", width: "Width", radius: "Radius",
   mass: "Weight", substanceFriction: "Mud/sand grip", frictionValue: "Grip", nameTpl: "Wheel model",
@@ -199,7 +199,7 @@ function reportDetail(detail, locale) {
     .replace(/^añadido (.+)$/, 'Added $1');
 }
 
-function shortReport(report, locale) {
+function shortReport(report, locale, recipe) {
   const formatRange = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-ES', { maximumSignificantDigits: 12 });
   return report.map((row, i) => {
     let detail = reportDetail(row.detail, locale);
@@ -208,6 +208,11 @@ function shortReport(report, locale) {
       const max = formatRange.format(row.range.maximum);
       detail = locale === 'en' ? `Allowed range: ${min}–${max}. No changes were applied to this vehicle.`
         : `Rango permitido: ${min}–${max}. No se aplicó ningún cambio de ese vehículo.`;
+      if (recipe?.unlimitedMode) detail += locale === 'en' ? ' This recipe was saved with no-limits mode: turn it on in Settings to apply it.' : ' Esta receta se guardó con el modo sin límites: actívalo en Ajustes para aplicarla.';
+    }
+    if (row.overRange) {
+      const min = formatRange.format(row.overRange.minimum), max = formatRange.format(row.overRange.maximum);
+      detail = locale === 'en' ? `Outside the usual range (${min}–${max}). Applied because no-limits mode is on.` : `Fuera del rango habitual (${min}–${max}). Aplicado porque el modo sin límites está activo.`;
     }
     return { i, status: row.status, label: opLabel(row.op, locale), veh: displayName(row.op.group || vehName(row.op.veh), locale), detail };
   });
@@ -216,7 +221,7 @@ function shortReport(report, locale) {
 function check(gameDir, recipe, locale) {
   const pak = pakOf(gameDir);
   const res = E.run(pak, recipe, { dryRun: true, blockedFiles: require('./mods-app.cjs').activeVehicleFiles(gameDir) });
-  return { summary: res.summary, report: shortReport(res.report, locale) };
+  return { summary: res.summary, report: shortReport(res.report, locale, recipe) };
 }
 
 function disableMissingSettings(gameDir, recipe, userData, { backupRoot = backupsRoot(), mirrorRecipe = true } = {}) {
@@ -252,10 +257,10 @@ function apply(gameDir, recipe, userData, opts) {
   const before = sig(pak);
   const res = E.run(pak, recipe, { outFile: pak + '.rcss-nuevo', blockedFiles: require('./mods-app.cjs').activeVehicleFiles(gameDir) });
   if (!res.written) {
-    if (res.summary.otros) return { summary: res.summary, report: shortReport(res.report, locale), backup: null, changed: false };
+    if (res.summary.otros) return { summary: res.summary, report: shortReport(res.report, locale, recipe), backup: null, changed: false };
     recipe.lastApplied = { when: new Date().toISOString(), signature: before, summary: res.summary, note: 'Nada que cambiar: tus modificaciones ya estaban.' };
     save(userData, recipe);
-    return { summary: res.summary, report: shortReport(res.report, locale), backup: null, changed: false };
+    return { summary: res.summary, report: shortReport(res.report, locale, recipe), backup: null, changed: false };
   }
   const dir = path.join(backupsRoot(), stamp()); fs.mkdirSync(dir, { recursive: true });
   try {
@@ -275,7 +280,7 @@ function apply(gameDir, recipe, userData, opts) {
   fs.writeFileSync(path.join(dir, 'INFORME.txt'), lines.join('\r\n'), 'utf8');
   recipe.lastApplied = { when: new Date().toISOString(), signature: after, previousSignature: before, backup: dir, summary: res.summary };
   save(userData, recipe);
-  return { summary: res.summary, report: shortReport(res.report, locale), backup: dir, changed: true, before, after };
+  return { summary: res.summary, report: shortReport(res.report, locale, recipe), backup: dir, changed: true, before, after };
 }
 
 function restoreLast(gameDir, recipe, userData) {
@@ -491,7 +496,7 @@ function restoreFactory(gameDir, source, recipe, userData, {
 }
 
 // Piezas nuevas que el editor sabe añadir (centro de gravedad): se registran como pieza + ajustes
-const ADDABLE = new Set(['centerOfMassOffset']);
+const ADDABLE = new Set(['centerOfMassOffset', 'steeringAngle', 'rootOffsetPosition']);
 function structuralOps(file, before, after, extra) {
   const LA = E.splitLines(before), LB = E.splitLines(after);
   const ra = E.parse(LA), rb = E.parse(LB);

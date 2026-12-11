@@ -312,11 +312,13 @@ function run(pakFile, recipe, opts) {
   const blocked = opts.blockedFiles ?? new Set();
   const { files, report } = applyOps(getText, ops.filter(op=>!blocked.has(op.file)));
   for (const op of ops) if (blocked.has(op.file)) report.push({op,status:'mod-activo',detail:'Ajuste de la receta base conservado. Edita el vehículo desde su ficha para personalizar el mod activo.'});
-  const repl = new Map(); const bad = new Map();
+  const repl = new Map(); const bad = new Map(); const over = new Map();
+  const unlimited = opts.unlimited ?? require('./rf-mode.cjs').get();
   for (const [f, t] of files) {
     if (t === original.get(f)) continue;
     const problem = validateText(t) ? factoryViolation(f, original.get(f), t) : 'El archivo quedaría mal formado; no se toca.';
-    if (problem) { bad.set(f, problem); continue; }
+    if (problem instanceof Map && unlimited) over.set(f, problem);
+    else if (problem) { bad.set(f, problem); continue; }
     repl.set(f, Buffer.from(t, 'utf8'));
   }
   if (bad.size) for (const row of report) {
@@ -327,6 +329,11 @@ function run(pakFile, recipe, opts) {
       row.range = problem.get(JSON.stringify(row.op.path));
       row.detail = row.range ? '' : 'Otro ajuste de este vehículo está fuera de rango. No se aplicó ningún cambio de ese vehículo.';
     } else row.detail = problem;
+  }
+  if (over.size) for (const row of report) {
+    if (!over.has(row.op.file) || row.status !== 'aplicado') continue;
+    const range = over.get(row.op.file).get(JSON.stringify(row.op.path));
+    if (range) row.overRange = range;
   }
   const summary = { total: ops.length, aplicado: 0, 'ya-estaba': 0, otros: 0, archivos: repl.size };
   for (const r of report) { if (r.status === 'aplicado') summary.aplicado++; else if (r.status === 'ya-estaba') summary['ya-estaba']++; else summary.otros++; }
