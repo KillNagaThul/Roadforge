@@ -713,3 +713,24 @@ html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
 /* ---- Roadforge 7.3.1: pestaña Agua ---- */
 #rf #rf-components .rf-tab[data-v="rfWater"] {--p1-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203c-3%204.2-6%207.6-6%2011a6%206%200%200%200%2012%200c0-3.4-3-6.8-6-11z%22%2F%3E%3Cpath%20d%3D%22M9%2015a3%203%200%200%200%203%203%22%2F%3E%3C%2Fsvg%3E");display:flex;align-items:center;gap:6px;}
 #rf #rf-components .rf-tab[data-v="rfWater"]::before {display:block;}
+
+
+/* ===== 7.4.0 · barra superior que se compacta sola (issue #11) ===== */
+#rf .rf-head{overflow:hidden}
+#rf .rf-head>*:not(.rf-spacer){flex-shrink:0}
+#rf .rf-head>.rf-spacer{flex:1 1 0;min-width:0}
+#rf .rf-head .rf-sh{display:none;font-weight:700;letter-spacing:.04em}
+#rf .rf-head:is([data-fit="1"],[data-fit="2"],[data-fit="3"],[data-fit="4"]) .rf-tabnav span{display:none}
+#rf .rf-head:is([data-fit="1"],[data-fit="2"],[data-fit="3"],[data-fit="4"]) .rf-tabnav{padding:0 13px}
+#rf .rf-head:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .rf-hback span,
+#rf .rf-head:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .rf-acts .rf-lbl{display:none}
+#rf .rf-head:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .rf-sh{display:inline}
+#rf .rf-head:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .rf-pill{max-width:none;padding-left:12px;padding-right:12px}
+#rf .rf-head:is([data-fit="3"],[data-fit="4"]) .rf-brand{display:none}
+#rf .rf-head[data-fit="4"] .rf-langsw button:not(.on){display:none}
+#rf .rf-head[data-fit="4"] .rf-unl{display:none}
+
+/* ===== 7.4.0 · nivel de arena personalizado (issue #12) ===== */
+.rf-sandrange{flex:1;min-width:120px}
+.rf-sandstep{min-width:2.4em;padding:0 .5em !important;font-weight:700;line-height:1}
+.rf-sandnum{width:5.5em;padding:.3em .4em;border-radius:6px;border:1px solid var(--fieldline,#3a3d42);background:var(--field,#1b1d20);color:inherit;font:inherit;text-align:right}

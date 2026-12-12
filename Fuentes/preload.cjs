@@ -22,3 +22,9 @@ contextBridge.exposeInMainWorld('rcss', {
   pickGame: () => ipcRenderer.invoke('rcss:pick-game'), openBackups: () => ipcRenderer.invoke('rcss:open-backups'),
   exportRecipe: () => ipcRenderer.invoke('rcss:export'), importRecipe: () => ipcRenderer.invoke('rcss:import'),
 });})();
+
+;(()=>{const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('rfx', {
+  trayGet: () => ipcRenderer.invoke('rf:tray-get'), traySet: v => ipcRenderer.invoke('rf:tray-set', v), trayHide: () => ipcRenderer.invoke('rf:tray-hide'),
+  factoryStatus: find => ipcRenderer.invoke('rcss:factory-status', !!find),
+});})();

@@ -18,7 +18,7 @@ const dataStart = 8 + base.readUInt32LE(4);
 const mainFiles = header.files['.vite'].files.build.files;
 delete mainFiles['receta_inicial.json'];
 
-const extra = ['rf-messages.cjs', 'rf-original-values.cjs', 'rf-original-values.json', 'rf-mode.cjs', 'rf-731.cjs'];
+const extra = ['rf-messages.cjs', 'rf-original-values.cjs', 'rf-original-values.json', 'rf-mode.cjs', 'rf-731.cjs', 'rf-fabrica.cjs', 'rf-tray.cjs'];
 const replacements = new Map([
   ['package.json', 'package.json'],
   ...['index.cjs', 'preload.cjs', 'receta-preload.cjs', 'mods-ipc.cjs', 'mods-app.cjs', 'receta-ipc.cjs', 'receta-engine.cjs', 'receta-app.cjs', 'receta.html', ...extra]

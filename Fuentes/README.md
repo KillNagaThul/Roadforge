@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.3.1
+# Fuentes y reconstrucción de Roadforge 7.4.0
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -36,3 +36,14 @@ Sobre las Fuentes 7.3.0:
 2. `npm i acorn` y `node gen_ref_731.cjs <default_other.pak de fábrica> <Fuentes>`: añade a `rf-original-values.json` los valores de fábrica de los ajustes nuevos. El PAK debe ser la referencia (SHA-256 `492989db…`). `harness.cjs` carga la clase del editor sin Electron para leer los valores igual que el programa.
 
 Ajustes nuevos (issue #7): depósito de reserva y reserva infinita, altura del punto de inundación, nivel del aviso, tiempo hasta inundarse, aviso de agua en cabina (mueve los 4 puntos a la vez) y ángulo de giro por eje (se añade `steeringAngle` en los ejes que no lo tienen). `reconstruir-asar.cjs` añade `rf-731.cjs`.
+
+## 7.4.0
+
+Sobre las Fuentes 7.3.3:
+
+1. Copia `parches/rf-fabrica.cjs` y `parches/rf-tray.cjs` a las Fuentes.
+2. `python3 patch_740.py <Fuentes 7.3.3>` (usa también `parches/design740.css`).
+
+Cambios (issues #9 a #12 de NachtSterben): restaurar con los valores de fábrica guardados de cada vehículo, sin elegir archivos; copia de fábrica automática del PAK en `RoadCraft_copias_pak\Fabrica` (`rf-fabrica.cjs`); los ajustes que vuelven a su valor anterior salen de la receta; visor 3D y de ruedas con menos fotogramas en reposo; portada opcional al abrir; modo bandeja con F9 activo (`rf-tray.cjs`); barra superior que se compacta sola; deslizador de arena con −/+, flechas y campo numérico. `reconstruir-asar.cjs` añade `rf-fabrica.cjs` y `rf-tray.cjs`.
+
+Para el instalador se parte de la carpeta de programa del instalador 7.3.3 (o de la 7.0.7, con `seticon.mjs` para el icono y la versión) con el `app.asar` reconstruido.
