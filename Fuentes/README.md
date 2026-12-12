@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.4.1
+# Fuentes y reconstrucción de Roadforge 7.4.2
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -53,3 +53,9 @@ Para el instalador se parte de la carpeta de programa del instalador 7.3.3 (o de
 Sobre las Fuentes 7.4.0: `python3 patch_741.py <Fuentes 7.4.0>` (usa `parches/design741.css`).
 
 Cambios: el campo del nivel de arena personalizado ya no se borra al escribir (la ventana se refresca cada segundo y Vue reescribía el valor); el deslizador no salta mientras se arrastra; −/+ y flechas se aplican 0,45 s después del último pulso; texto «Aplicando…» en lugar de «Guardando paquete…»; botón «Modelo 3D / Carátula original» en verde con icono.
+
+## 7.4.2
+
+Sobre las Fuentes 7.4.1: `python3 patch_742.py <Fuentes 7.4.1>`.
+
+Cambios: «Limpiar ajustes fuera de rango» solo aparece si la comprobación encuentra valores fuera de rango y el modo sin límites está apagado. Con el modo activo se muestra un aviso con cuántos valores están fuera del rango habitual. El informe (`shortReport`) lleva ahora `range` y `over` en cada fila.

@@ -214,7 +214,7 @@ function shortReport(report, locale, recipe) {
       const min = formatRange.format(row.overRange.minimum), max = formatRange.format(row.overRange.maximum);
       detail = locale === 'en' ? `Outside the usual range (${min}–${max}). Applied because no-limits mode is on.` : `Fuera del rango habitual (${min}–${max}). Aplicado porque el modo sin límites está activo.`;
     }
-    return { i, status: row.status, label: opLabel(row.op, locale), veh: displayName(row.op.group || vehName(row.op.veh), locale), detail };
+    return { i, status: row.status, label: opLabel(row.op, locale), veh: displayName(row.op.group || vehName(row.op.veh), locale), detail, range: !!row.range, over: !!row.overRange };
   });
 }
 

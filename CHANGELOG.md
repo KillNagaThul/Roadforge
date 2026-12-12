@@ -1,5 +1,17 @@
 # Cambios / Changelog
 
+## 7.4.2
+
+### Español
+
+- «Mis modificaciones»: «Limpiar ajustes fuera de rango» solo aparece si de verdad hay valores fuera de rango y el modo sin límites está apagado. Antes salía siempre en la comprobación.
+- Con el modo sin límites activo, en su lugar se muestra un aviso con cuántos valores están fuera del rango habitual.
+
+### English
+
+- My modifications: “Remove out-of-range settings” only appears when there really are out-of-range values and no-limits mode is off. It used to appear on every check.
+- With no-limits mode on, a note shows how many values are outside the usual range instead.
+
 ## 7.4.1
 
 ### Español
