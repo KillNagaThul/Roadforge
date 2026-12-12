@@ -19,7 +19,7 @@
 
 **Roadforge** is a Windows editor for **ROADCRAFT**. Browse every vehicle in the game, see it in a 3D viewer with real measurements, and tune engine, suspension, transmission, wheels, tires and work equipment — then apply everything to the game in one click. It also installs Nexus mods without losing your changes, and edits your save games safely.
 
-High-contrast steel interface with three themes (Forge Industrial, Forge Engineering and Hangar steel), adjustable text size (Small → Extra large) and English / Spanish language.
+High-contrast steel interface with three themes (Forge Industrial, Forge Engineering and Steel Hangar), adjustable text size (Small → Extra large) and English / Spanish language.
 
 > Based on [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) by **@OscarD0823** (MIT license). Roadforge has its own interface and many new features, but keeps the original 3D viewer and some windows. See [NOTICE.md](NOTICE.md).
 
@@ -31,10 +31,10 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 | **3D viewer** | Real game model on a turntable, jump to cab or each axle, measurements (width, height, wheelbase, ride height). |
 | **Parameter inspector** | Engine, fuel, suspension, transmission, steering, traction and work equipment, with the allowed range and quick presets (Low / Medium / High). |
 | **Wheels & tires** | Use any tire from any vehicle. Shows visible width, diameter and grip width, “widest first” sorting, and how much the vehicle rises with bigger wheels. |
-| **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. |
+| **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. “Original” and “Restore all original” use the factory values stored for each vehicle, and Roadforge keeps a verified factory copy of the game automatically. |
 | **Mods** | Drop the Nexus `.zip` as downloaded. Backup before install, on/off switch, clash check, and your own changes are re-applied on top. |
-| **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`. Truck cards, map view with the game minimap and real fog, objectives and buildings, backups you can compare and restore, and clear fog (experimental). |
-| **Extras** | Infinite sand (F9) and free roads. |
+| **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`. Truck cards, map view with the game minimap and real fog, objectives counted as in the game, **editable base resources and service tokens**, **buildings you can mark as discovered** (experimental), backups you can compare and restore, and clear fog (experimental). |
+| **Extras** | Infinite sand (F9) with a custom level and weightless sand, free roads, and a system tray mode that keeps F9 working. |
 
 ### Screenshots
 
@@ -48,6 +48,7 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
   <img src="docs/img/en/07_mods.jpg" width="49%" alt="Mods">
   <img src="docs/img/en/08_save_games.jpg" width="49%" alt="Save games">
   <img src="docs/img/en/10_save_game_map.jpg" width="49%" alt="Save game map with fog">
+  <img src="docs/img/en/11_resources_buildings.jpg" width="49%" alt="Base resources and buildings">
   <img src="docs/img/en/09_settings.jpg" width="49%" alt="Settings">
 </p>
 
@@ -55,8 +56,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 
 If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
 
-1. Download **Roadforge_7.3.3.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.3.3.exe`.
+1. Download **Roadforge_7.4.2.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.4.2.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -88,28 +89,32 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 | **Visor 3D** | El modelo real del juego en una plataforma giratoria, saltos a la cabina o a cada eje y cotas (ancho, alto, distancia entre ejes, altura de suspensión). |
 | **Inspector de parámetros** | Motor, combustible, suspensión, transmisión, dirección, tracción y equipo de trabajo, con el rango permitido y valores rápidos (Poco / Medio / Alto). |
 | **Ruedas y neumáticos** | Usa el neumático de cualquier vehículo. Muestra ancho visible, diámetro y ancho de agarre, orden «Más anchos primero» y cuánto sube el vehículo con ruedas mayores. |
-| **Mis modificaciones** | Todo lo que guardas queda como receta: vuelve a aplicarlo tras una actualización del juego, compruébalo, vuelve a la copia anterior, impórtalo o expórtalo. |
+| **Mis modificaciones** | Todo lo que guardas queda como receta: vuelve a aplicarlo tras una actualización del juego, compruébalo, vuelve a la copia anterior, impórtalo o expórtalo. «Original» y «Restaurar todo el original» usan los valores de fábrica guardados de cada vehículo, y Roadforge guarda sola una copia de fábrica verificada del juego. |
 | **Mods** | Suelta el `.zip` de Nexus tal cual. Copia de seguridad antes de instalar, interruptor para activar o desactivar, aviso de choques y tus cambios se vuelven a aplicar encima. |
-| **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`. Tarjetas de camiones, mapas con el minimapa del juego y la niebla real, objetivos y edificios, copias que se pueden comparar y restaurar, y quitar niebla (experimental). |
-| **Extras** | Arena infinita (F9) y carreteras libres. |
+| **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`. Tarjetas de camiones, mapas con el minimapa del juego y la niebla real, objetivos contados como en el juego, **recursos de la base y fichas de servicio editables**, **edificios que se pueden marcar como descubiertos** (experimental), copias que se pueden comparar y restaurar, y quitar niebla (experimental). |
+| **Extras** | Arena infinita (F9) con nivel personalizado y arena sin peso, carreteras libres y modo bandeja con F9 activo. |
 
 ### Capturas
 
 <p align="center">
   <img src="docs/img/05_biblioteca.jpg" width="49%" alt="Biblioteca">
   <img src="docs/img/01_ficha_visor3d.jpg" width="49%" alt="Ficha y visor 3D">
+  <img src="docs/img/02_cotas.jpg" width="49%" alt="Cotas">
   <img src="docs/img/03_ruedas.jpg" width="49%" alt="Ruedas y neumáticos">
   <img src="docs/img/07_mods.jpg" width="49%" alt="Mods">
   <img src="docs/img/08_partidas.jpg" width="49%" alt="Partidas">
   <img src="docs/img/10_mapa_partida.jpg" width="49%" alt="Mapa de la partida con niebla">
+  <img src="docs/img/11_recursos_edificios.jpg" width="49%" alt="Recursos de la base y edificios">
+  <img src="docs/img/09_ajustes.jpg" width="49%" alt="Ajustes">
+  <img src="docs/img/06_mis_modificaciones.jpg" width="49%" alt="Mis modificaciones">
 </p>
 
 ### Instalación
 
 Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
 
-1. Descarga **Roadforge_7.3.3.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.3.3.exe`.
+1. Descarga **Roadforge_7.4.2.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.4.2.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.
