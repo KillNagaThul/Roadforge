@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const A = require('./receta-app.cjs');
 const { message } = require('./rf-messages.cjs');
+const FAB = require('./rf-fabrica.cjs');
 
 function register(electron, ctx) {
   // ctx: { userData, bundled, getLocale(), getGameDir(), setGameDir(dir), onApplied(result), who }
@@ -13,9 +14,14 @@ function register(electron, ctx) {
   const recipe = () => A.loadOrInit(ctx.userData, ctx.bundled);
   const wrap = (fn) => async (ev, ...args) => { try { return { ok: true, data: await fn(ev, ...args) }; } catch (e) { return { ok: false, message: message(String(e && e.message || e), locale()) }; } };
   const game = () => { const g = A.findGame(ctx.getGameDir()); if (g && g !== ctx.getGameDir()) ctx.setGameDir(g); return g; };
+  const editorBackups = () => { try { return path.join(electron.app.getPath('userData'), 'backups', 'packages'); } catch { return ''; } };
+  const factoryCopy = g => FAB.ensure(A.pakOf(g), A.backupsRoot(), editorBackups()).catch(() => null);
+  // 7.4.0: guarda sola la copia de fábrica en cuanto encuentra el PAK original.
+  setTimeout(() => { try { const g = game(); if (g) factoryCopy(g); } catch {} }, 6000);
+  ipcMain.handle('rcss:factory-status', wrap(async (ev, find) => { const g = game(); if (find && g) await factoryCopy(g); return FAB.status(A.backupsRoot()); }));
   ipcMain.handle('rcss:state', wrap(() => { const r = recipe(); const g = game(); return { who: ctx.who, status: A.status(g, r), vehicleMods: require('./mods-app.cjs').activeVehicleMods(g), groups: A.describe(r, locale()), unlimitedMode: r.unlimitedMode === true, recipeFile: A.recipePath(ctx.userData), backups: A.backupsRoot(), mirror: A.mirrorDir(), latestBackup: A.latestBackup() }; }));
   ipcMain.handle('rcss:check', wrap(() => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); return A.check(g, recipe(), locale()); }));
-  ipcMain.handle('rcss:apply', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); const r = recipe(); const res = A.apply(g, r, ctx.userData, { locale: locale() }); if (ctx.onApplied) await ctx.onApplied(res, A.pakOf(g)); return res; }));
+  ipcMain.handle('rcss:apply', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft. Pulsa \"Cambiar carpeta\".", "RoadCraft was not found. Click \"Change folder\".")); await factoryCopy(g); const r = recipe(); const res = A.apply(g, r, ctx.userData, { locale: locale() }); if (ctx.onApplied) await ctx.onApplied(res, A.pakOf(g)); return res; }));
   ipcMain.handle('rcss:restore', wrap(async () => { const g = game(); if (!g) throw new Error(L("No encuentro RoadCraft.", "RoadCraft was not found.")); const res = A.restoreLast(g, recipe(), ctx.userData); if (ctx.onRestored) await ctx.onRestored(res, A.pakOf(g)); return res; }));
   ipcMain.handle('rcss:disable-missing', wrap(() => {
     const target = game();
@@ -36,18 +42,30 @@ function register(electron, ctx) {
     const signature = A.sig(A.pakOf(target));
     const initial = recipe();
     const win = BrowserWindow.fromWebContents(ev.sender);
-    const selection = await dialog.showOpenDialog(win, {
-      title: L('Selecciona el PAK de fábrica de la referencia 7.0.7-r1', 'Select the factory PAK for the 7.0.7-r1 reference'),
-      defaultPath: A.backupsRoot(), properties: ['openFile'],
-      filters: [{ name: 'PAK', extensions: ['pak'] }],
-    });
-    if (selection.canceled) return null;
-    const source = selection.filePaths[0];
+    // 7.4.0: se usa sola la copia de fábrica guardada; ya no se pide elegir un archivo.
+    let source = await factoryCopy(target);
+    if (!source) {
+      const none = await dialog.showMessageBox(win, {
+        type: 'info', title: L('Restaurar el original', 'Restore original'),
+        message: L('No hay ninguna copia de fábrica del juego guardada.', 'No factory copy of the game is saved.'),
+        detail: L('Roadforge guarda una sola vez la copia de fábrica en cuanto encuentra el juego sin cambios. Para recuperarlo: en Steam, RoadCraft › Propiedades › Archivos instalados › Verificar integridad de los archivos. Después abre Roadforge: guardará la copia de fábrica y podrás volver a aplicar «Mis modificaciones».',
+          'Roadforge saves a factory copy once, as soon as it finds the unmodified game. To get it back: in Steam, RoadCraft › Properties › Installed Files › Verify integrity of game files. Then open Roadforge: it will save the factory copy and you can apply My modifications again.'),
+        buttons: [L('Entendido', 'OK'), L('Elegir un archivo de fábrica…', 'Choose a factory file…')], defaultId: 0, cancelId: 0,
+      });
+      if (none.response !== 1) return null;
+      const selection = await dialog.showOpenDialog(win, {
+        title: L('Selecciona una copia de fábrica de default_other.pak', 'Select a factory copy of default_other.pak'),
+        defaultPath: A.backupsRoot(), properties: ['openFile'],
+        filters: [{ name: 'PAK', extensions: ['pak'] }],
+      });
+      if (selection.canceled) return null;
+      source = selection.filePaths[0];
+    }
     const loose = A.looseVehicleFiles(target, scope);
     const confirm = await dialog.showMessageBox(win, {
       type: 'warning', title: L('Restaurar el original', 'Restore factory PAK'),
       message: scope?.outOfRange ? L('¿Quitar solo los ajustes fuera de rango y restaurar los que estén aplicados?', 'Remove only out-of-range settings and restore any applied values?') : scope ? L('¿Restaurar la selección a su estado de fábrica?', 'Restore the selection to its factory state?') : L('¿Reemplazar el PAK activo por esta copia de fábrica?', 'Replace the active PAK with this factory copy?'),
-      detail: [A.pakOf(target), source, L('Elige una copia de la misma versión de RoadCraft. Se guardarán el PAK actual y la receta. Los ajustes quedarán desactivados hasta que los selecciones de nuevo.', 'Choose a backup for the same RoadCraft version. The current PAK and recipe will be backed up. Changes will stay disabled until you reselect them.'), ...(loose.length ? [L('Se guardará una copia y se retirarán estos archivos sueltos:', 'These loose files will be backed up and removed:'), loose.join('\n')] : [])].join('\n\n'),
+      detail: [L('Se usa la copia de fábrica guardada por Roadforge. Antes se guardan el PAK actual y la receta.', 'Roadforge uses its saved factory copy. The current PAK and recipe are backed up first.'), ...(loose.length ? [L('Se guardará una copia y se retirarán estos archivos sueltos:', 'These loose files will be backed up and removed:'), loose.join('\n')] : [])].join('\n\n'),
       buttons: scope?.outOfRange ? [L('Cancelar', 'Cancel'), L('Limpiar fuera de rango', 'Remove out-of-range settings')] : scope ? [L('Cancelar', 'Cancel'), L('Restaurar y conservar en la receta (desactivado)', 'Restore and keep disabled in recipe'), L('Restaurar y quitar de la receta', 'Restore and remove from recipe')] : [L('Cancelar', 'Cancel'), L('Restaurar', 'Restore')],
       defaultId: 0, cancelId: 0,
     });

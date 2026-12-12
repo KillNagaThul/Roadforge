@@ -659,7 +659,7 @@ function paintHead() {
   const gameTxt = g ? L('RoadCraft abierto', 'RoadCraft running') : L('RoadCraft cerrado', 'RoadCraft closed');
   const rs = S.recipe?.status; const recWarn = !!S.recipe && (!rs?.pakExists || rs.changedSinceApply || (!rs.lastApplied && !S.recipe.vehicleMods?.length));
   const modsOn = (S.mods?.mods ?? []).filter(m => m.state === 'instalado').length;
-  const tab = (v, label, icon, badge, on) => `<button class="rf-tabnav${on ? ' on' : ''}" data-act="${v === 'library' ? 'home' : 'go'}" data-v="${v}" ${on ? 'aria-current="page"' : ''}>${icon}<span>${esc(label)}</span>${badge ? `<em class="${badge[1] || ''}">${esc(badge[0])}</em>` : ''}</button>`;
+  const tab = (v, label, icon, badge, on) => `<button class="rf-tabnav${on ? ' on' : ''}" data-act="${v === 'library' ? 'home' : 'go'}" data-v="${v}" title="${esc(label)}" ${on ? 'aria-current="page"' : ''}>${icon}<span>${esc(label)}</span>${badge ? `<em class="${badge[1] || ''}">${esc(badge[0])}</em>` : ''}</button>`;
   const back = `<button type="button" class="rf-hback" data-act="nav-back" ${NAV_HIST.length ? '' : 'disabled'} aria-label="${L('Volver a la pantalla anterior', 'Back to previous screen')}" title="${L('Atrás (Alt + ←)', 'Back (Alt + ←)')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>${L('Atrás', 'Back')}</span></button>`;
   const html = `<button type="button" class="rf-brand" data-act="home" aria-label="${L('Roadforge · Biblioteca', 'Roadforge · Library')}" title="${L('Biblioteca', 'Library')}"><svg class="rf-mark" viewBox="0 0 76 36" aria-hidden="true" focusable="false"><defs><linearGradient id="gSteel" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".30" stop-color="#c3cad1"/><stop offset=".48" stop-color="#7d868f"/><stop offset=".56" stop-color="#dfe4e9"/><stop offset=".80" stop-color="#9aa3ab"/><stop offset="1" stop-color="#565e66"/></linearGradient><linearGradient id="gGun" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#a7b0b8"/><stop offset=".35" stop-color="#5d666e"/><stop offset=".5" stop-color="#3a4046"/><stop offset=".58" stop-color="#7a838b"/><stop offset="1" stop-color="#262a2e"/></linearGradient><linearGradient id="gYel" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset=".28" stop-color="#ffc21a"/><stop offset=".48" stop-color="#c98400"/><stop offset=".57" stop-color="#ffd24a"/><stop offset=".82" stop-color="#e09a00"/><stop offset="1" stop-color="#8a5600"/></linearGradient><filter id="fE" x="-10%" y="-20%" width="120%" height="150%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.004 1.25" numOctaves="4" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="ng"/><feComposite in="SourceGraphic" in2="ng" operator="arithmetic" k1="0.88" k2="0.56" result="brushed"/><feTurbulence type="fractalNoise" baseFrequency="0.015 0.55" numOctaves="2" seed="23" result="sn"/><feColorMatrix in="sn" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 6 0 -3.4" result="sc"/><feComposite in="sc" in2="SourceAlpha" operator="in" result="sc2"/><feComponentTransfer in="sc2" result="scr"><feFuncA type="linear" slope="0.35"/></feComponentTransfer><feGaussianBlur in="SourceAlpha" stdDeviation="0.75" result="bump"/><feDiffuseLighting in="bump" surfaceScale="2.2" diffuseConstant="1.05" lighting-color="#fff" result="dif"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting><feComposite in="brushed" in2="dif" operator="arithmetic" k1="1.15" result="shaded"/><feSpecularLighting in="bump" surfaceScale="2.6" specularConstant="1.0" specularExponent="22" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="38"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="spIn"/><feComposite in="shaded" in2="spIn" operator="arithmetic" k2="1" k3="0.6" result="lit"/><feMorphology in="SourceAlpha" operator="erode" radius="0.45" result="er"/><feOffset in="er" dx="0.35" dy="0.45" result="erO"/><feComposite in="SourceAlpha" in2="erO" operator="out" result="edge"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="edge" operator="in" result="edgeL"/><feMerge result="m"><feMergeNode in="lit"/><feMergeNode in="scr"/><feMergeNode in="edgeL"/></feMerge><feComposite in="m" in2="SourceAlpha" operator="in" result="mc"/><feDropShadow in="mc" dx="0.3" dy="1.5" stdDeviation="0.8" flood-color="#000" flood-opacity="0.85"/></filter></defs><path d="M6 2H40L46 8L39 20H29L44 36H32L17 21H16L9 33H0L13 12H23L20 16H34L38 10H14Z" fill="url(#gSteel)" filter="url(#fE)"/><path d="M48 2H76L70 10H53L49 16H66L60 23H47L42 31L37 25Z" fill="url(#gYel)" filter="url(#fE)"/></svg><div><div class="rf-word">ROAD<span>FORGE</span></div><div class="rf-ver">v${esc(String(S.version ?? '').replace(/\.0$/, ''))}</div></div></button>` +
     `<nav class="rf-tabsnav" aria-label="${L('Secciones', 'Sections')}">` +
@@ -668,15 +668,23 @@ function paintHead() {
       tab('mods', 'Mods', ICON.nMods, modsOn ? [String(modsOn), ''] : null, S.view === 'mods') +
       tab('saves', L('Partidas', 'Save games'), ICON.nSave, S.saves.length ? [String(S.saves.length), ''] : null, S.view === 'saves') +
     `</nav><div class="rf-spacer"></div>` +
-    `<div class="rf-acts"><span class="rf-pill ${g ? 'warn' : 'ok'}" title="${esc(g ? L('Ciérralo para guardar', 'Close it to save') : L('Puedes guardar', 'You can save'))}"><i></i>${esc(gameTxt)}</span>` +
-    `<button class="rf-pill ${sa?.active ? 'on' : ''}" data-act="sand"><i></i>${esc(sandTxt)}</button>` +
+    `<div class="rf-acts"><span class="rf-pill ${g ? 'warn' : 'ok'}" title="${esc(g ? L('Ciérralo para guardar', 'Close it to save') : L('Puedes guardar', 'You can save'))}"><i></i><span class="rf-lbl">${esc(gameTxt)}</span></span>` +
+    `<button class="rf-pill ${sa?.active ? 'on' : ''}" data-act="sand" title="${esc(sandTxt)}"><i></i><span class="rf-lbl">${esc(sandTxt)}</span><span class="rf-sh">F9</span></button>` +
     (S.unlimited ? `<button class="rf-pill rf-unl" data-act="settings" title="${esc(L('Modo sin límites activo · se cambia en Ajustes', 'No-limits mode on · change it in Settings'))}"><i></i>${L('Sin límites', 'No limits')}</button>` : '') +
     `<div class="rf-langsw" role="group" aria-label="${L('Idioma', 'Language')}">${[['en', 'EN', 'English'], ['es', 'ES', 'Español']].map(([v, ab, nm]) => `<button type="button" class="${S.locale === v ? 'on' : ''}" data-act="lang" data-v="${v}" aria-pressed="${S.locale === v}" title="${nm}" lang="${v}">${ab}</button>`).join('')}</div>` +
     `<button class="rf-ghost rf-aa" data-act="aa" aria-label="${L('Tamaño del texto', 'Text size')}: ${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}" title="${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}">Aa</button>` +
-    `<button class="rf-ghost${S.view === 'settings' ? ' on' : ''}" data-act="settings" aria-label="${L('Ajustes', 'Settings')}">${ICON.gear}${L('Ajustes', 'Settings')}</button></div>`;
+    `<button class="rf-ghost${S.view === 'settings' ? ' on' : ''}" data-act="settings" aria-label="${L('Ajustes', 'Settings')}" title="${L('Ajustes', 'Settings')}">${ICON.gear}<span class="rf-lbl">${L('Ajustes', 'Settings')}</span></button></div>`;
   const full = back + html;
   if (h.dataset.html !== full) { h.innerHTML = full; h.dataset.html = full; }
+  rfFitHead(h);
 }
+// 7.4.0 · si la barra no cabe, se compacta por niveles: iconos en las pestañas, píldoras cortas, sin logo...
+function rfFitHead(h) {
+  h = h || document.getElementById('rf-head'); if (!h || !h.isConnected) return;
+  for (let lv = 0; lv <= 4; lv++) { h.dataset.fit = String(lv); if (h.scrollWidth <= h.clientWidth + 1) break; }
+}
+addEventListener('resize', () => { clearTimeout(rfFitHead.t); rfFitHead.t = setTimeout(() => rfFitHead(), 50); });
+try { document.fonts?.ready?.then(() => rfFitHead()); } catch {}
 function navData() {
   const es = libraryEntries();
   const cats = [['cat_SCOUT', 'catScout'], ['cat_CARGO', 'catCargo'], ['cat_LOGGING', 'catLogging'], ['cat_ROADWORKS', 'catRoadworks'], ['cat_CONSTRUCTION', 'catConstruction'], ['cat_CRANE', 'catCrane'], ['cat_SPECIAL', 'catSpecial'], ['cat_SAR_TRUCK', 'catSar'], ['cat_RUSTY', 'catRusty'], ['cat_NONE', 'catNone'], ['trailer', 'trailers'], ['ai', 'aiVehicles'], ['other', 'other']]
@@ -896,20 +904,38 @@ async function saveEntry() {
     loadRecipe();
   } catch (err) { fail(err); } finally { busy(null); render(); }
 }
+// 7.4.0 · restaurar con los valores de fábrica que Roadforge guarda de cada vehículo (sin buscar archivos)
+function factoryChanges(x) { return (x?.parameters || []).filter(p => p.id !== 'infiniteSand' && !p.referenceMissing && p.original !== undefined && !same(p.value, p.original)); }
+async function restoreStored(list) {
+  let n = 0;
+  for (const x of list) {
+    const ps = factoryChanges(x); if (!ps.length) continue;
+    const r = await RC().save({ filePath: x.id, values: Object.fromEntries(ps.map(p => [p.id, p.original])), applyToVariants: false });
+    if (!r.ok) throw new Error(r.message);
+    n += ps.length;
+  }
+  return n;
+}
+function restoreAskHtml(n) {
+  return `<p>${esc(L(`Se devolverán ${n} ${n === 1 ? 'ajuste' : 'ajustes'} a su valor de fábrica, que Roadforge tiene guardado. No hace falta elegir ningún archivo.`, `${n} ${n === 1 ? 'setting' : 'settings'} will go back to the factory value stored in Roadforge. No file needs to be chosen.`))}</p>` +
+    `<p class="rf-small">${esc(L('Cierra RoadCraft antes. Se hace copia de seguridad del paquete del juego. Las ruedas cambiadas tienen su propio botón «Restaurar ruedas originales».', 'Close RoadCraft first. The game package is backed up first. Changed wheels have their own “Restore original wheels” button.'))}</p>`;
+}
 async function restoreEntry() {
   const e = entryById(S.sel);
   if (!e || S.busy) return;
   const draft = draftOf(e);
   const targets = draft.applyToVariants === false ? [e] : [e, ...variantsOf(e)];
-  const vehicles = targets.map(entry => entry.id.split('::').at(-1));
-  const result = await RCSS().restoreFactory({ vehicles });
-  if (!result.ok) return fail(result.message);
-  if (!result.data) return;
-  for (const entry of targets) delete D.entries[entry.id];
-  saveDrafts();
-  await scan();
-  await loadRecipe();
-  toast('success', t('successRestored'));
+  const n = targets.reduce((sum, x) => sum + factoryChanges(x).length, 0);
+  if (n && !await ask(L('Restaurar todo el original', 'Restore all original'), restoreAskHtml(n), L('Restaurar', 'Restore'))) return;
+  try {
+    if (n) busy(L('Restaurando valores de fábrica…', 'Restoring factory values…'));
+    await restoreStored(targets);
+    for (const entry of targets) delete D.entries[entry.id];
+    saveDrafts();
+    if (n) applyScan(await RC().scan());
+    toast('success', t('successRestored'));
+    loadRecipe();
+  } catch (err) { fail(err); } finally { busy(null); render(); }
 }
 
 // ------------------------------------------------------------------ MODS
@@ -1018,7 +1044,8 @@ function recipeResultHtml(res, title) {
   const tag = { 'mod-activo': L('Mod activo','Mod active'), 'falta-archivo': L('Vehículo no está', 'Vehicle missing'), 'no-encontrado': L('Ajuste no existe', 'Setting missing'), 'tipo-distinto': L('Tipo distinto', 'Different type'), error: 'Error' };
   return `<div class="rf-box"><h3>${esc(title)}</h3><div class="rf-stats"><div class="rf-stat"><b>${s.aplicado}</b>${title.startsWith(L('Compro', 'Check')) ? L('por aplicar', 'to apply') : L('aplicados', 'applied')}</div><div class="rf-stat"><b>${s['ya-estaba']}</b>${L('ya estaban', 'already there')}</div><div class="rf-stat"><b>${s.otros}</b>${L('no se pueden aplicar', 'cannot apply')}</div><div class="rf-stat"><b>${s.archivos}</b>${L('archivos del juego', 'game files')}</div></div>` +
     (issues.some(row => row.status === 'no-encontrado') ? `<button class="rf-ghost" data-act="rc-disable-missing">${L('Desactivar ajustes no encontrados', 'Disable missing settings')}</button>` : '') +
-    (title.startsWith(L('Compro', 'Check')) ? `<button class="rf-ghost" data-act="rc-clean-range">${L('Limpiar ajustes fuera de rango', 'Remove out-of-range settings')}</button>` : '') +
+    (!S.unlimited && res.report.some(row => row.range) ? `<button class="rf-ghost" data-act="rc-clean-range">${L('Limpiar ajustes fuera de rango', 'Remove out-of-range settings')}</button>` : '') +
+    (S.unlimited && res.report.some(row => row.over || row.range) ? (n => `<p class="rf-small rf-overnote">${esc(L(`${n} ${n === 1 ? 'valor está' : 'valores están'} fuera del rango habitual, permitidos por el modo sin límites. Si apagas el modo en Ajustes, aquí aparecerá la opción de limpiarlos.`, `${n} ${n === 1 ? 'value is' : 'values are'} outside the usual range, allowed by no-limits mode. If you turn the mode off in Settings, the option to remove them will appear here.`))}</p>`)(res.report.filter(row => row.over || row.range).length) : '') +
     (res.backup ? `<p class="rf-small">${L('Copia del pak anterior en', 'Previous pak copy in')}: ${esc(res.backup)}</p>` : '') +
     (issues.length ? `<ul>${issues.slice(0, 40).map(r => `<li><span class="rf-tag r">${esc(tag[r.status] || r.status)}</span> <b>${esc(r.veh)}</b> · ${esc(r.label)} <span class="rf-small">${esc(r.detail)}</span></li>`).join('')}</ul>` : '') + `</div>`;
 }
@@ -1283,7 +1310,10 @@ async function writeSave() {
 }
 
 // ------------------------------------------------------------------ AJUSTES
+function rfCoverFirst() { try { return localStorage.getItem('rf.coverFirst') === '1'; } catch { return false; } }
+async function rfLoadSettingsExtra() { if (rfLoadSettingsExtra.busy) return; rfLoadSettingsExtra.busy = true; try { if (window.rfx) S.tray = await window.rfx.trayGet(); const f = await window.rfx?.factoryStatus(false); if (f?.ok) S.fab = f.data; } catch {} finally { rfLoadSettingsExtra.busy = false; } if (S.view === 'settings') render(); }
 function renderSettings(m) {
+  if (!S.fab && !rfLoadSettingsExtra.busy) setTimeout(rfLoadSettingsExtra, 0);
   const row = (title, txt, btns) => `<div class="rf-setrow"><div class="tx"><b>${title}</b><div>${txt}</div></div><div class="rf-row">${btns}</div></div>`;
   m.innerHTML = `<div class="rf-title"><div><h1>${L('Ajustes', 'Settings')}</h1><div class="rf-sub">Roadforge v${esc(S.version)} · ${L('Editor para ROADCRAFT', 'Editor for ROADCRAFT')}</div></div></div><div class="rf-set">` +
     row(L('Carpeta del juego', 'Game folder'), esc(S.scan?.installPath || L('No encontrada', 'Not found')), `<button class="rf-ghost" data-act="open-game">${L('Abrir', 'Open')}</button><button class="rf-prim" data-act="choose-install">${L('Cambiar carpeta…', 'Change folder…')}</button>`) +
@@ -1293,6 +1323,9 @@ function renderSettings(m) {
     row(L('Idioma', 'Language'), L('Idioma de Roadforge y del aviso de voz de F9.', 'Language of Roadforge and the F9 voice notice.'), (V?.Ko ?? []).map(o => `<button class="rf-chip${o.value === S.locale ? ' on' : ''}" data-act="lang" data-v="${o.value}">${esc(o.label)}</button>`).join('')) +
     `<div class="rf-setrow rf-unlrow"><div class="tx"><b>${L('Modo sin límites', 'No-limits mode')}</b><div>${L('Permite escribir valores fuera de los límites del editor y aplicar recetas con valores extremos (se marcan en naranja). Viene desactivado: sin él, todo funciona con los límites de siempre.', 'Lets you type values outside the editor limits and apply recipes with extreme values (shown in orange). Off by default: without it, everything keeps the usual limits.')}</div><div class="rf-warnline">⚠ ${L('Los valores extremos pueden romper el juego o la partida. Haz copia antes y úsalo bajo tu responsabilidad.', 'Extreme values can break the game or your save. Back up first and use it at your own risk.')}</div></div><div class="rf-row"><button class="rf-sw" role="switch" aria-checked="${S.unlimited}" data-act="unlimited" aria-label="${L('Modo sin límites', 'No-limits mode')}"><span></span></button><span>${S.unlimited ? L('Activado', 'On') : L('Desactivado', 'Off')}</span></div></div>` +
     row(L('Tamaño del texto', 'Text size'), L('También con el botón Aa de arriba.', 'Also with the Aa button above.'), `<div class="rf-seg">${SCALES.map((s, i) => `<button class="rf-chip${i === scaleIdx ? ' on' : ''}" data-act="scale" data-v="${i}">${L(s[0], s[1])}</button>`).join('')}</div>`) +
+    row(L('Vista del vehículo', 'Vehicle view'), L('Qué se ve al abrir un vehículo. Con la portada, la ficha abre al instante y el modelo 3D solo se carga al pulsar «Modelo 3D».', 'What you see when you open a vehicle. With the cover, it opens instantly and the 3D model only loads when you click “3D model”.'), [['0', L('Modelo 3D', '3D model')], ['1', L('Portada (más rápido)', 'Cover (faster)')]].map(([v, lb]) => `<button class="rf-chip${rfCoverFirst() === (v === '1') ? ' on' : ''}" data-act="rf-cover" data-v="${v}">${esc(lb)}</button>`).join('')) +
+    row(L('Bandeja del sistema', 'System tray'), L('En la bandeja, Roadforge no dibuja nada y gasta muy poco; la arena infinita sigue funcionando con F9. Clic en el icono para volver.', 'In the tray, Roadforge draws nothing and uses very little; infinite sand keeps working with F9. Click the icon to come back.'), window.rfx ? `<button class="rf-chip${S.tray?.minimizeToTray ? ' on' : ''}" data-act="rf-traymin" aria-pressed="${!!S.tray?.minimizeToTray}">${esc(L('Al minimizar, ir a la bandeja', 'Minimize to tray'))}</button><button class="rf-ghost" data-act="rf-trayhide">${esc(L('Ir a la bandeja ahora', 'Send to tray now'))}</button>` : '') +
+    row(L('Copia de fábrica del juego', 'Factory copy of the game'), esc(!S.fab ? L('Comprobando…', 'Checking…') : S.fab.exists ? L('Guardada. «Restaurar el original» la usa sola.', 'Saved. “Restore original” uses it automatically.') : L('Todavía no hay. Se guarda sola en cuanto Roadforge encuentra el juego sin cambios (por ejemplo, después de verificar los archivos en Steam).', 'Not yet. It is saved automatically as soon as Roadforge finds the unmodified game (for example after verifying the files in Steam).')), `<button class="rf-ghost" data-act="rf-fabfind" ${S.fab?.exists ? 'disabled' : ''}>${esc(L('Buscar ahora', 'Look now'))}</button>`) +
     row(L('Copias de seguridad', 'Backups'), esc(S.recipe?.backups || 'Documentos\\RoadCraft_copias_pak'), `<button class="rf-ghost" data-act="rc-backups">${L('Abrir carpeta', 'Open folder')}</button>`) +
     row(L('Editor de mods oficial', 'Official mod editor'), L('Abre la herramienta de mods de RoadCraft, si la tienes instalada.', 'Opens the RoadCraft mod tool, if installed.'), `<button class="rf-ghost" data-act="mod-editor">${L('Abrir', 'Open')}</button>`) +
     row(L('Créditos', 'Credits'), L('Basado en Auralis RoadCraft Studio de OscarD0823 (licencia MIT).', 'Based on Auralis RoadCraft Studio by OscarD0823 (MIT license).'), `<button class="rf-ghost" data-act="credits">GitHub</button>`) + `</div>`;
@@ -1306,6 +1339,10 @@ async function act(a, v, el) {
     case 'libgrid': return go('library');
     case 'viewmenu': { const w = el.closest('.rf-viewmenu'); const open = !w.classList.contains('open'); w.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open)); return; }
     case 'view3d': setView3d(v); return;
+    case 'rf-cover': try { localStorage.setItem('rf.coverFirst', v === '1' ? '1' : '0'); } catch {} return render();
+    case 'rf-traymin': try { S.tray = await window.rfx.traySet({ minimizeToTray: !S.tray?.minimizeToTray }); } catch (err) { fail(err); } return render();
+    case 'rf-trayhide': try { await window.rfx.trayHide(); } catch (err) { fail(err); } return;
+    case 'rf-fabfind': { busy(L('Buscando la copia de fábrica…', 'Looking for the factory copy…')); try { const f = await window.rfx.factoryStatus(true); if (!f.ok) throw new Error(f.message); S.fab = f.data; toast(f.data.exists ? 'success' : 'error', f.data.exists ? L('Copia de fábrica guardada', 'Factory copy saved') : L('No se encontró el juego sin cambios', 'The unmodified game was not found')); } catch (err) { fail(err); } finally { busy(null); render(); } return; }
     case 'goto': { const vw = globalThis.__rfViewer; if (!vw?.rfGoto) return; const [k, i] = String(v).split(':'); vw.rfGoto(k, Number(i) || 0); return; }
     case 'settings': return go('settings');
     case 'cat': return go('library', { cat: v });
@@ -1343,10 +1380,14 @@ async function act(a, v, el) {
       const p = e?.parameters.find(x => x.id === v);
       if (!p || p.referenceMissing) return;
       if (same(p.value, p.original)) return setParam(v, p.original, { full: true });
-      const result = await RCSS().restoreFactory({ inspector: { entryId: e.id, parameterId: p.id } });
-      if (!result.ok) return fail(result.message);
-      if (!result.data) return;
-      await scan();
+      // 7.4.0: valor de fábrica guardado en Roadforge, sin elegir archivos.
+      try {
+        busy(L('Restaurando…', 'Restoring…'));
+        const r = await RC().save({ filePath: e.id, values: { [p.id]: p.original }, applyToVariants: draftOf(e).applyToVariants !== false });
+        if (!r.ok) throw new Error(r.message);
+        applyScan(await RC().scan());
+      } catch (err) { busy(null); return fail(err); }
+      busy(null);
       setParam(v, p.original, { full: true });
       await loadRecipe();
       return;
@@ -1453,6 +1494,17 @@ async function act(a, v, el) {
     case 'rc-factory-op':
     case 'rc-factory-vehicle':
     case 'rc-factory': {
+      if (a === 'rc-factory-vehicle') { // 7.4.0: con los valores de fábrica guardados del vehículo
+        const ve = entryById(v); const list = ve ? [ve, ...variantsOf(ve)] : []; const n = list.reduce((sum, x) => sum + factoryChanges(x).length, 0);
+        if (n) {
+          if (!await ask(L('Restaurar vehículo', 'Restore vehicle'), restoreAskHtml(n), L('Restaurar', 'Restore'))) return;
+          try { busy(L('Restaurando valores de fábrica…', 'Restoring factory values…')); await restoreStored(list); for (const x of list) delete D.entries[x.id]; saveDrafts(); applyScan(await RC().scan());
+            S.recipeResult = `<div class="rf-box ok">${esc(L('Valores de fábrica restaurados en', 'Factory values restored on'))} ${esc(splitName(ve).title)}.</div>`; }
+          catch (err) { S.recipeResult = `<div class="rf-box err">${esc(err?.message || String(err))}</div>`; }
+          finally { busy(null); }
+          await loadRecipe(); return render();
+        }
+      }
       const scope = a === 'rc-clean-range' ? { outOfRange: true } : a === 'rc-factory-op' ? { index: Number(v), key: el.dataset.key } : a === 'rc-factory-vehicle' ? { vehicles: [v.split('::').at(-1)] } : undefined;
       const result = await RCSS().restoreFactory(scope);
       if (result.ok && !result.data) return;

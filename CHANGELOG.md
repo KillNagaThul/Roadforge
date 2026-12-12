@@ -1,5 +1,57 @@
 # Cambios / Changelog
 
+## 7.4.2
+
+### Español
+
+- «Mis modificaciones»: «Limpiar ajustes fuera de rango» solo aparece si de verdad hay valores fuera de rango y el modo sin límites está apagado. Antes salía siempre en la comprobación.
+- Con el modo sin límites activo, en su lugar se muestra un aviso con cuántos valores están fuera del rango habitual.
+
+### English
+
+- My modifications: “Remove out-of-range settings” only appears when there really are out-of-range values and no-limits mode is off. It used to appear on every check.
+- With no-limits mode on, a note shows how many values are outside the usual range instead.
+
+## 7.4.1
+
+### Español
+
+- Arena infinita: ya se puede escribir un nivel personalizado (antes la ventana lo borraba al refrescarse). Intro o salir del campo lo aplica; Esc lo deshace.
+- El deslizador de arena ya no salta mientras se arrastra despacio, y los botones −/+ no pierden clics.
+- Mientras se aplica un cambio de arena pone «Aplicando…» en lugar de «Guardando paquete…».
+- El botón «Modelo 3D / Carátula original» es verde y lleva icono, para que se vea mejor.
+
+### English
+
+- Infinite sand: a custom level can now be typed (the window used to erase it when refreshing). Enter or leaving the field applies it; Esc cancels.
+- The sand slider no longer jumps while dragging slowly, and the −/+ buttons no longer miss clicks.
+- While a sand change is applied it says “Applying…” instead of “Saving package…”.
+- The “3D model / Original cover” button is green with an icon, so it stands out.
+
+## 7.4.0
+
+### Español
+
+- Restaurar (issue #9): «Original» y «Restaurar todo el original» usan los valores de fábrica que Roadforge guarda de cada vehículo. Ya no se pide elegir ningún archivo ni carpeta. En «Mis modificaciones», «Restaurar vehículo» funciona igual.
+- Copia de fábrica automática: la primera vez que Roadforge encuentra el juego sin cambios (o una copia original anterior), guarda una copia verificada en `RoadCraft_copias_pak\Fabrica`. «Restaurar el original» la usa sola. Su estado se ve en Ajustes.
+- Un ajuste que vuelve a su valor de antes desaparece de «Mis modificaciones».
+- Rendimiento (issue #10): el visor 3D dibuja a 30 fps mientras se anima, a unos 4 fps en reposo y a tope solo mientras mueves la cámara. El visor de ruedas va a 30 fps.
+- Opción en Ajustes para abrir los vehículos con la portada; el modelo 3D se carga solo al pulsar «Modelo 3D».
+- Bandeja del sistema: «Al minimizar, ir a la bandeja» e «Ir a la bandeja ahora». En la bandeja Roadforge no dibuja nada y la arena infinita sigue funcionando con F9. Menú del icono: abrir, arena infinita on/off y salir.
+- Barra superior (issue #11): si la ventana es estrecha, se compacta sola (iconos, píldoras cortas, sin logo).
+- Arena infinita (issue #12): nivel personalizado con deslizador fino, botones −/+ de 0,05, flechas del teclado y campo para escribir el valor.
+
+### English
+
+- Restore (issue #9): “Original” and “Restore all original” use the factory values Roadforge stores for each vehicle. No file or folder has to be chosen any more. “Restore vehicle” in My modifications works the same way.
+- Automatic factory copy: the first time Roadforge finds the unmodified game (or an earlier original copy), it saves a verified copy in `RoadCraft_copias_pak\Fabrica`. “Restore original” uses it automatically. Its status is shown in Settings.
+- A setting that goes back to its previous value disappears from My modifications.
+- Performance (issue #10): the 3D view draws at 30 fps while animating, about 4 fps when idle and full speed only while you move the camera. The wheel viewer runs at 30 fps.
+- Settings option to open vehicles with the cover; the 3D model only loads when you click “3D model”.
+- System tray: “Minimize to tray” and “Send to tray now”. In the tray Roadforge draws nothing and infinite sand keeps working with F9. Tray menu: open, infinite sand on/off and quit.
+- Top bar (issue #11): when the window is narrow it compacts itself (icons, short pills, no logo).
+- Infinite sand (issue #12): custom level with a fine slider, −/+ buttons in 0.05 steps, arrow keys and a field to type the value.
+
 ## 7.3.3
 
 ### Español

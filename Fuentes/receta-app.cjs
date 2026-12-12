@@ -214,7 +214,7 @@ function shortReport(report, locale, recipe) {
       const min = formatRange.format(row.overRange.minimum), max = formatRange.format(row.overRange.maximum);
       detail = locale === 'en' ? `Outside the usual range (${min}–${max}). Applied because no-limits mode is on.` : `Fuera del rango habitual (${min}–${max}). Aplicado porque el modo sin límites está activo.`;
     }
-    return { i, status: row.status, label: opLabel(row.op, locale), veh: displayName(row.op.group || vehName(row.op.veh), locale), detail };
+    return { i, status: row.status, label: opLabel(row.op, locale), veh: displayName(row.op.group || vehName(row.op.veh), locale), detail, range: !!row.range, over: !!row.overRange };
   });
 }
 
@@ -244,7 +244,7 @@ function disableMissingSettings(gameDir, recipe, userData, { backupRoot = backup
 
 function latestBackup() {
   const root = backupsRoot(); if (!fs.existsSync(root)) return null;
-  const dirs = fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, d, 'default_other.pak'))).sort();
+  const dirs = fs.readdirSync(root).filter(d => /^\d{4}-\d\d-\d\d_/.test(d) && fs.existsSync(path.join(root, d, 'default_other.pak'))).sort();
   return dirs.length ? path.join(root, dirs[dirs.length - 1]) : null;
 }
 
@@ -530,7 +530,13 @@ function recordWrite(userData, bundled, entryBefore, entryAfter, pakSigBefore, p
     if (structural) { const x = structuralOps(f, before, after, extra); if (!x) { skipped++; continue; } o = x; }
     ops.push(...o);
   }
-  const res = E.mergeOps(r, ops, 'editor');
+  let dropped = 0;
+  const sameVal = (a, b) => { if (String(a) === String(b)) return true; const x = String(a).trim(), y = String(b).trim(); if (!x || !y) return false; const m = Number(x), n = Number(y); return Number.isFinite(m) && Number.isFinite(n) && Math.abs(m - n) <= 1e-9 * Math.max(1, Math.abs(m)); };
+  const prior = new Map(r.ops.map(o => [E.opKey(o), o]));
+  for (const o of ops) { const p = prior.get(E.opKey(o)); if (p && p.kind === 'set' && p.base !== undefined && o.kind === 'set') o.base = p.base; }
+  const back = new Set(ops.filter(o => { const p = prior.get(E.opKey(o)); return p && p.kind === 'set' && p.base !== undefined && sameVal(p.base, o.value); }).map(o => E.opKey(o)));
+  if (back.size) { const n = r.ops.length; r.ops = r.ops.filter(o => !back.has(E.opKey(o))); dropped = n - r.ops.length; }
+  const res = E.mergeOps(r, ops.filter(o => !back.has(E.opKey(o))), 'editor'); res.dropped = dropped;
   if (r.lastApplied && r.lastApplied.signature === pakSigBefore) r.lastApplied.signature = pakSigAfter;
   save(userData, r);
   return Object.assign(res, { skipped });
