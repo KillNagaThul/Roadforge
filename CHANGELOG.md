@@ -1,5 +1,21 @@
 # Cambios / Changelog
 
+## 7.4.1
+
+### Español
+
+- Arena infinita: ya se puede escribir un nivel personalizado (antes la ventana lo borraba al refrescarse). Intro o salir del campo lo aplica; Esc lo deshace.
+- El deslizador de arena ya no salta mientras se arrastra despacio, y los botones −/+ no pierden clics.
+- Mientras se aplica un cambio de arena pone «Aplicando…» en lugar de «Guardando paquete…».
+- El botón «Modelo 3D / Carátula original» es verde y lleva icono, para que se vea mejor.
+
+### English
+
+- Infinite sand: a custom level can now be typed (the window used to erase it when refreshing). Enter or leaving the field applies it; Esc cancels.
+- The sand slider no longer jumps while dragging slowly, and the −/+ buttons no longer miss clicks.
+- While a sand change is applied it says “Applying…” instead of “Saving package…”.
+- The “3D model / Original cover” button is green with an icon, so it stands out.
+
 ## 7.4.0
 
 ### Español

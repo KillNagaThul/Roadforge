@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.4.0
+# Fuentes y reconstrucción de Roadforge 7.4.1
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -47,3 +47,9 @@ Sobre las Fuentes 7.3.3:
 Cambios (issues #9 a #12 de NachtSterben): restaurar con los valores de fábrica guardados de cada vehículo, sin elegir archivos; copia de fábrica automática del PAK en `RoadCraft_copias_pak\Fabrica` (`rf-fabrica.cjs`); los ajustes que vuelven a su valor anterior salen de la receta; visor 3D y de ruedas con menos fotogramas en reposo; portada opcional al abrir; modo bandeja con F9 activo (`rf-tray.cjs`); barra superior que se compacta sola; deslizador de arena con −/+, flechas y campo numérico. `reconstruir-asar.cjs` añade `rf-fabrica.cjs` y `rf-tray.cjs`.
 
 Para el instalador se parte de la carpeta de programa del instalador 7.3.3 (o de la 7.0.7, con `seticon.mjs` para el icono y la versión) con el `app.asar` reconstruido.
+
+## 7.4.1
+
+Sobre las Fuentes 7.4.0: `python3 patch_741.py <Fuentes 7.4.0>` (usa `parches/design741.css`).
+
+Cambios: el campo del nivel de arena personalizado ya no se borra al escribir (la ventana se refresca cada segundo y Vue reescribía el valor); el deslizador no salta mientras se arrastra; −/+ y flechas se aplican 0,45 s después del último pulso; texto «Aplicando…» en lugar de «Guardando paquete…»; botón «Modelo 3D / Carátula original» en verde con icono.
