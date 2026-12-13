@@ -28,3 +28,9 @@ contextBridge.exposeInMainWorld('rfx', {
   trayGet: () => ipcRenderer.invoke('rf:tray-get'), traySet: v => ipcRenderer.invoke('rf:tray-set', v), trayHide: () => ipcRenderer.invoke('rf:tray-hide'),
   factoryStatus: find => ipcRenderer.invoke('rcss:factory-status', !!find),
 });})();
+
+;(()=>{const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('rfg', {
+  get: () => ipcRenderer.invoke('rf:gauges-get'), set: v => ipcRenderer.invoke('rf:gauges-set', v),
+  place: on => ipcRenderer.invoke('rf:gauges-place', on), preview: style => ipcRenderer.invoke('rf:gauges-preview', style),
+});})();

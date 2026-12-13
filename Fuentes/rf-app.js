@@ -75,10 +75,17 @@ Object.assign(HEIGHT_LABELS, {
   rfSandWeightlessHelp: ['La caja llena pesa casi nada (5 % de su peso normal) en todos los volquetes, para que los de orugas puedan girar sobre sí mismos. Cierra RoadCraft antes de cambiarlo. Al desmarcarlo vuelve el peso original.', 'A full bed weighs almost nothing (5% of its normal weight) on every dump truck, so tracked ones can turn on the spot. Close RoadCraft before changing it. Unticking it restores the original weight.'],
   rfSandWeightlessOn: ['Quitar el peso de la arena en todos los volquetes', 'Remove sand weight on all dump trucks'],
   rfSandMass: ['Masa de la carga de arena', 'Sand load mass'],
+  rfTqDefaults: ['Siempre con tracción (defaults)', 'Always driven (defaults)'],
+  rfTqFull: ['Solo con la tracción total (full)', 'Only with all-wheel drive (full)'],
+  rfTqNone: ['Sin tracción (none)', 'Not driven (none)'],
+  rfTorqueHelp: ['Qué hace el motor con las ruedas de este eje. «Siempre con tracción» las mueve siempre (así vienen las traseras); «Solo con la tracción total» solo cuando la tracción total está puesta, y si el vehículo no tiene tracción total no las mueve nunca; «Sin tracción», nunca. Para que un vehículo sin tracción total lleve tracción delante, usa «Siempre con tracción». Experimental.', 'What the engine does with this axle\'s wheels. «Always driven» always drives them (rear axles come like this); «Only with all-wheel drive» drives them only with AWD on, so on a vehicle without AWD they are never driven; «Not driven» never does. To drive the front axle of a vehicle without AWD, use «Always driven». Experimental.'],
+  rfGearRangeHelp: ['Velocidad a la que la caja automática cambia de marcha. La mínima de una marcha suele ser la máxima de la anterior. Al cambiar la velocidad de una marcha se recalculan solas (redondeadas a 0,1 km/h); aquí puedes escribirlas a mano.', 'Speed at which the automatic gearbox shifts. A gear\'s minimum is usually the previous gear\'s maximum. Changing a gear speed recalculates them (rounded to 0.1 km/h); here you can type them yourself.'],
   rfSteerHelp: ['Ángulo de giro de las ruedas de este eje. Negativo = giran al contrario (por ejemplo, ejes traseros). En los ejes que no giraban se añade el ajuste al guardar. Experimental: pruébalo en una copia.', 'Steering angle of this axle\'s wheels. Negative = they turn the opposite way (for example rear axles). Axles that did not steer get the setting added when you save. Experimental: test it on a copy.'],
 });
 function rfSteerLabel(k) { const [, n, key] = k.split(':'); const nm = String(key || '').replace(/^(bone)?wheel_?/, '').replace(/([a-z])(\d)/g, '$1 $2').replace(/_/g, ' ').replace(/\b0+(\d)/g, '$1').trim(); const tr = { front: L('delantero', 'front'), rear: L('trasero', 'rear'), middle: L('central', 'middle'), truck: L('camión', 'truck'), trailer: L('remolque', 'trailer'), semitrailer: L('semirremolque', 'semitrailer') }; return `${L('Ángulo de giro · eje', 'Steering angle · axle')} ${n}${nm ? ' (' + nm.split(' ').map(w => tr[w] ?? w).join(' ') + ')' : ''}`; }
-const t = k => typeof k === 'string' && k.startsWith('rfSteerAxle:') ? rfSteerLabel(k) : Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
+function rfTorqueLabel(k) { const [, n, key] = k.split(':'); const tr = { F: L('delantero', 'front'), R: L('trasero', 'rear'), M: L('central', 'middle'), truck: L('camión', 'truck'), trailer: L('remolque', 'trailer'), semitrailer: L('semirremolque', 'semitrailer') }; const nm = String(key || '').replace(/^bone_?/, '').replace(/^wheel_?/, '').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/_/g, ' ').replace(/\b0+(\d)/g, '$1').trim(); return `${L('Tracción · eje', 'Drive · axle')} ${n}${nm ? ' (' + nm.split(' ').map(w => tr[w] ?? w).join(' ') + ')' : ''}`; }
+function rfGearRangeLabel(k) { const [, n, w] = k.split(':'); return w === 'min' ? L(`${n}ª marcha · velocidad mínima`, `Gear ${n} · minimum speed`) : L(`${n}ª marcha · velocidad máxima`, `Gear ${n} · maximum speed`); }
+const t = k => typeof k === 'string' && k.startsWith('rfTorqueAxle:') ? rfTorqueLabel(k) : typeof k === 'string' && k.startsWith('rfGearRange:') ? rfGearRangeLabel(k) : typeof k === 'string' && k.startsWith('rfSteerAxle:') ? rfSteerLabel(k) : Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
 
 // ------------------------------------------------------------------ borradores (mismo formato que antes)
 const DKEY = 'roadcraft-studio-recovery-v1';
@@ -330,6 +337,7 @@ function applyScan(r) {
 }
 async function pollStatus() {
   try { S.sand = await RC().getInfiniteSandStatus(); } catch {}
+  try { if (window.rfg) S.gauges = await window.rfg.get(); } catch {}
   paintHead(); paintNav();
 }
 async function loadRoad() { try { S.road = await RC().getRoadZoneStatus(); } catch {} paintNav(); }
@@ -670,6 +678,7 @@ function paintHead() {
     `</nav><div class="rf-spacer"></div>` +
     `<div class="rf-acts"><span class="rf-pill ${g ? 'warn' : 'ok'}" title="${esc(g ? L('Ciérralo para guardar', 'Close it to save') : L('Puedes guardar', 'You can save'))}"><i></i><span class="rf-lbl">${esc(gameTxt)}</span></span>` +
     `<button class="rf-pill ${sa?.active ? 'on' : ''}" data-act="sand" title="${esc(sandTxt)}"><i></i><span class="rf-lbl">${esc(sandTxt)}</span><span class="rf-sh">F9</span></button>` +
+    (window.rfg ? `<button class="rf-pill ${S.gauges?.cfg?.enabled ? 'on' : ''}" data-act="gauges" title="${esc(L('Velocímetro y revoluciones en el juego', 'Speedometer and RPM in game'))}"><i></i><span class="rf-lbl">${esc(L('Velocímetro', 'Speedometer'))} · ${esc((S.gauges?.cfg?.key || 'F10'))}</span><span class="rf-sh">${esc((S.gauges?.cfg?.key || 'F10'))}</span></button>` : '') +
     (S.unlimited ? `<button class="rf-pill rf-unl" data-act="settings" title="${esc(L('Modo sin límites activo · se cambia en Ajustes', 'No-limits mode on · change it in Settings'))}"><i></i>${L('Sin límites', 'No limits')}</button>` : '') +
     `<div class="rf-langsw" role="group" aria-label="${L('Idioma', 'Language')}">${[['en', 'EN', 'English'], ['es', 'ES', 'Español']].map(([v, ab, nm]) => `<button type="button" class="${S.locale === v ? 'on' : ''}" data-act="lang" data-v="${v}" aria-pressed="${S.locale === v}" title="${nm}" lang="${v}">${ab}</button>`).join('')}</div>` +
     `<button class="rf-ghost rf-aa" data-act="aa" aria-label="${L('Tamaño del texto', 'Text size')}: ${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}" title="${esc(L(SCALES[scaleIdx][0], SCALES[scaleIdx][1]))}">Aa</button>` +
@@ -701,7 +710,7 @@ function paintNav() {
   const b = (act, v, label, em, cls, active) => `<button class="rf-nb${active ? ' on' : ''}" data-act="${act}" data-v="${esc(v)}" ${active ? 'aria-current="page"' : ''}>${esc(label)}<em class="${cls || ''}">${esc(em)}</em></button>`;
   n.innerHTML = `<div class="rf-navhead">${L('Filtros', 'Filters')}</div><div><h4>${L('VEHÍCULOS', 'VEHICLES')}</h4>${b('cat', 'all', L('Todos los vehículos', 'All vehicles'), d.all, '', on('all'))}${b('cat', 'modified', L('Modificados', 'Modified'), d.modified, '', on('modified'))}</div>` +
     `<div><h4>${L('POR TIPO', 'BY TYPE')}</h4>${d.cats.map(c => b('cat', c.v, c.label, c.n, '', on(c.v))).join('')}</div>` +
-    `<div><h4>${L('HERRAMIENTAS', 'TOOLS')}</h4>${b('sand', '', L('Arena infinita', 'Infinite sand'), sandOn ? L('activa', 'on') : 'no', sandOn ? 'ok' : '', false)}${b('road', '', L('Carreteras libres', 'Free roads'), roadOn ? L('activas', 'on') : 'no', roadOn ? 'ok' : '', false)}</div>`;
+    `<div><h4>${L('HERRAMIENTAS', 'TOOLS')}</h4>${b('sand', '', L('Arena infinita', 'Infinite sand'), sandOn ? L('activa', 'on') : 'no', sandOn ? 'ok' : '', false)}${b('road', '', L('Carreteras libres', 'Free roads'), roadOn ? L('activas', 'on') : 'no', roadOn ? 'ok' : '', false)}${window.rfg ? b('gauges', '', L('Velocímetro', 'Speedometer'), S.gauges?.cfg?.enabled ? L('activo', 'on') : 'no', S.gauges?.cfg?.enabled ? 'ok' : '', false) : ''}</div>`;
 }
 function paintFoot() {
   const f = $('#rf-foot'); if (!f) return;
@@ -1013,7 +1022,7 @@ function renderRecipe(m) {
     else if (s.running) { cls = 'err'; icon = ICON.warn; ttl = L('Cierra RoadCraft', 'Close RoadCraft'); txt = L('Para comprobar o aplicar tus modificaciones el juego tiene que estar cerrado.', 'The game must be closed to check or apply.'); }
     else if (s.managedModChange || (!s.lastApplied && R.vehicleMods?.length)) { ttl = R.vehicleMods?.length ? L('Mods de vehículo activos', 'Vehicle mods active') : L('Cambios de Mods reconocidos', 'Mod changes recognized'); txt = L('Roadforge reconoce los cambios efectuados desde Mods. Puedes comprobar tus demás ajustes desde aquí.', 'Roadforge recognizes the changes made through Mods. You can check your other settings here.'); }
     else if (!s.lastApplied) { cls = 'warn'; icon = ICON.warn; ttl = L('Tus modificaciones no constan como aplicadas', 'Your modifications are not marked as applied'); txt = L('Pulsa «Comprobar» para ver cómo está el juego, o «Aplicar al juego» para ponerlas.', 'Press Check, or Apply to game.'); }
-    else if (s.changedSinceApply) { cls = 'warn'; icon = ICON.warn; ttl = L('El juego ha cambiado desde la última vez', 'The game changed since last time'); txt = L('Cambió default_other.pak. Puedes mantener el estado del juego, comprobar la receta antes de reaplicarla o restaurar una copia de fábrica.', 'default_other.pak changed. You can keep the current game files, check the recipe before reapplying it, or restore a factory copy.'); }
+    else if (s.changedSinceApply) { cls = 'warn'; icon = ICON.warn; ttl = L('El juego ha cambiado desde la última vez', 'The game changed since last time'); txt = L('Cambió default_other.pak. «Mantener lo del juego» pasa a la receta los valores que hay ahora en el juego (también tus cambios a mano), para que no se vuelvan a escribir los anteriores. También puedes comprobar la receta o restaurar una copia de fábrica.', 'default_other.pak changed. «Keep current game files» copies the values now in the game (including your manual edits) into the recipe, so the old ones are not written again. You can also check the recipe or restore a factory copy.'); }
     else if (s.signature !== s.lastApplied.signature) { ttl = L('Se mantiene el estado del juego', 'Keeping the current game files'); txt = L('La receta se conserva. Puedes comprobarla antes de decidir si la aplicas.', 'The recipe is saved. You can check it before deciding whether to apply it.'); }
     else { ttl = L('Tus modificaciones están aplicadas', 'Your modifications are applied'); txt = `${L('Última vez', 'Last time')} ${fmtDate(s.lastApplied.when)} · ${s.active === s.total ? L('todos los cambios activos', 'all changes active') : `${s.active} ${L('de', 'of')} ${s.total} ${L('cambios activos', 'changes active')}`}`; }
     hero = `<div class="rf-hero ${cls}">${icon}<div class="tx"><b>${esc(ttl)}</b><div>${esc(txt)}</div></div>${s.changedSinceApply ? `<button class="rf-ghost" data-act="rc-keep">${L('Mantener lo del juego', 'Keep current game files')}</button>` : ''}<button class="rf-ghost" data-act="rc-factory" ${s.pakExists && !s.running ? '' : 'disabled'}>${L('Restaurar el original', 'Restore factory PAK')}</button><button class="rf-ghost" data-act="rc-check">${L('Comprobar', 'Check')}</button><button class="rf-ghost" data-act="rc-restore" ${R.latestBackup ? '' : 'disabled'}>${L('Volver a la copia anterior', 'Back to previous copy')}</button>${!s.pakExists ? `<button class="rf-prim" data-act="rc-pick">${L('Elegir carpeta', 'Choose folder')}</button>` : `<button class="rf-prim" data-act="rc-apply">${L('Aplicar al juego', 'Apply to game')}</button>`}</div>`;
@@ -1355,6 +1364,7 @@ async function act(a, v, el) {
     case 'nav-back': return navBack();
     case 'sand': M.checkedAt = S.scan?.scannedAt; M.sand = false; setTimeout(() => { M.sand = true; }, 0); return;
     case 'road': M.checkedAt = S.scan?.scannedAt; M.road = false; setTimeout(() => { M.road = true; }, 0); return;
+    case 'gauges': return openGauges();
     case 'aa': scaleIdx = (scaleIdx + 1) % SCALES.length; return applyScale();
     case 'theme': applyTheme(v); try { localStorage.setItem(THEME_KEY, document.documentElement.dataset.rfTheme); } catch {} return render();
     case 'refcolor': if (Object.hasOwn(REFERENCE_COLORS, v)) { referenceColor = v; try { localStorage.setItem(REFERENCE_COLOR_KEY, referenceColor); } catch {} syncViewer(); } return render();
@@ -1470,6 +1480,8 @@ async function act(a, v, el) {
     case 'rc-keep': {
       const result = await RCSS().keepGame();
       if (!result.ok) fail(result.message);
+      else { const d = result.data || {}; const n = (d.adopted || 0) + (d.removed || 0) + (d.paused || 0);
+        toast('success', n ? L(`Se conserva lo del juego. Receta actualizada con tus cambios manuales: ${n} ajuste(s).`, `Current game files kept. Recipe updated with your manual changes: ${n} setting(s).`) : L('Se conserva lo del juego. La receta ya coincidía.', 'Current game files kept. The recipe already matched.')); }
       await loadRecipe();
       return render();
     }
@@ -1557,6 +1569,84 @@ async function setUnlimited(on) {
   toast(S.unlimited ? 'warning' : 'success', S.unlimited ? L('Modo sin límites activado. Los valores fuera de rango se marcan en naranja.', 'No-limits mode on. Out-of-range values are shown in orange.') : L('Modo sin límites desactivado. Vuelven los límites de siempre.', 'No-limits mode off. The usual limits are back.'));
   await loadRecipe(); render();
 }
+
+// ------------------------------------------------------------------ VELOCÍMETRO (7.5.0)
+// Relojes de velocidad y revoluciones encima del juego (rf-gauges.exe, ver build/rf-gauges.cjs).
+let gaugesTimer = null;
+const GSTYLES = [
+  ['plate', 'Placa de cabina', 'Cockpit plate', 'Chapa naranja atornillada', 'Bolted orange panel'],
+  ['loose', 'Relojes sueltos', 'Loose gauges', 'Esferas negras y bisel cromado', 'Black dials, chrome bezel'],
+  ['classic', 'Clásico crema', 'Classic cream', 'Esfera crema de camión antiguo', 'Vintage truck cream dial'],
+  ['industrial', 'Industrial', 'Industrial', 'Grafito y bisel amarillo', 'Graphite and yellow bezel'],
+  ['military', 'Militar', 'Military', 'Verde oliva con tornillos', 'Olive drab with bolts'],
+  ['carbon', 'Deportivo carbono', 'Carbon sport', 'Carbono y luces de cambio', 'Carbon and shift lights'],
+  ['digital', 'Digital LCD', 'Digital LCD', 'Pantalla ámbar', 'Amber display'],
+  ['hud', 'HUD mínimo', 'Minimal HUD', 'Arcos finos, lo que menos tapa', 'Thin arcs, least intrusive'],
+];
+async function openGauges() {
+  if (!window.rfg || document.querySelector('.rf-gmodal')) return;
+  const m = document.createElement('div'); m.className = 'rf-modal rf-gmodal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  m.setAttribute('aria-label', L('Velocímetro y revoluciones', 'Speedometer and RPM'));
+  const pv = {};
+  let g = null;
+  try { g = await window.rfg.get(); } catch (e) { return fail(e); }
+  S.gauges = g;
+  const keyName = k => ({ Insert: L('Insert', 'Insert'), Home: L('Inicio', 'Home'), End: L('Fin', 'End'), PageUp: L('Re Pág', 'Page Up'), PageDown: L('Av Pág', 'Page Down'), Pause: L('Pausa', 'Pause'), ScrollLock: L('Bloq Despl', 'Scroll Lock') }[k] || k);
+  const stateTxt = () => {
+    const st = g?.state || {}, c = g?.cfg || {};
+    if (!g?.windows) return ['off', L('Solo funciona en Windows.', 'Windows only.')];
+    if (st.err === 'missing') return ['bad', L('Falta rf-gauges.exe. Vuelve a instalar Roadforge.', 'rf-gauges.exe is missing. Reinstall Roadforge.')];
+    if (!c.enabled) return ['off', L('Desactivado.', 'Off.')];
+    if (!st.game) return ['off', L('RoadCraft está cerrado. Los relojes aparecen al conducir.', 'RoadCraft is closed. The gauges appear while driving.')];
+    if (st.err) return ['bad', st.err];
+    if (!st.driving) return ['wait', L('RoadCraft abierto. Los relojes aparecen al conducir con el motor encendido.', 'RoadCraft running. The gauges appear while driving with the engine on.')];
+    const sp = Math.round(Math.abs(st.speed || 0)), rpm = Math.round(st.rpm || 0);
+    const scale = st.menu ? L(' · ocultos por Tab/Esc (vuelven al acelerar)', ' · hidden by Tab/Esc (back when you accelerate)') : '';
+    const hid = st.hidden ? L(` · ocultos (pulsa ${keyName(c.key)})`, ` · hidden (press ${keyName(c.key)})`) : '';
+    return ['ok', L(`Conduciendo: ${sp} km/h · ${rpm} rpm`, `Driving: ${sp} km/h · ${rpm} rpm`) + scale + hid];
+  };
+  const paint = () => {
+    const c = g.cfg; const [cls, txt] = stateTxt(); const st = g.state || {};
+    const card = (v, t, d) => `<button type="button" class="rf-gstyle${c.style === v ? ' on' : ''}" data-g="style" data-v="${v}" aria-pressed="${c.style === v}"><span class="img">${pv[v] ? `<img src="${pv[v]}" alt="">` : `<i class="rf-loader"></i>`}</span><b>${esc(t)}</b><small>${esc(d)}</small></button>`;
+    m.innerHTML = `<div><h3>${L('Velocímetro y revoluciones', 'Speedometer and RPM')}</h3><div class="bd">` +
+      `<p>${L('Relojes encima del juego con la velocidad y las revoluciones del vehículo que conduces, también con la cámara exterior. El velocímetro marca de 0 a 120 km/h y el cuentarrevoluciones se ajusta al motor de cada vehículo. Se ocultan al pulsar Tab (mapa, vehículos, misiones) o Esc (menú del juego) y vuelven solos en cuanto aceleras.', 'Gauges on top of the game with the speed and RPM of the vehicle you drive, also with the outside camera. The speedometer reads 0–120 km/h and the tachometer fits each engine. They hide when you press Tab (map, vehicles, missions) or Esc (game menu) and come back as soon as you accelerate.')}</p>` +
+      `<label class="rf-tog rf-gtog"><span>${L('Mostrar los relojes en el juego', 'Show the gauges in the game')}</span><input type="checkbox" role="switch" data-g="enabled" ${c.enabled ? 'checked' : ''}><i></i></label>` +
+      `<div class="rf-gstate ${cls}" role="status"><i></i><span>${esc(txt)}</span></div>` +
+      `<div class="rf-gsec"><h4>${L('Estilo', 'Style')} <span class="rf-gsub">${L('También se cambia en el juego: tecla para mover y luego ← →', 'Also in game: move key, then ← →')}</span></h4><div class="rf-gstyles">${GSTYLES.map(s => card(s[0], L(s[1], s[2]), L(s[3], s[4]))).join('')}</div></div>` +
+      `<div class="rf-gsec rf-ggrid"><label><span>${L('Tamaño', 'Size')} <em>${c.size} %</em></span><input type="range" min="60" max="160" step="5" value="${c.size}" data-g="size"></label>` +
+      `<label><span>${L('Opacidad', 'Opacity')} <em>${c.opacity} %</em></span><input type="range" min="40" max="100" step="5" value="${c.opacity}" data-g="opacity"></label>` +
+      `<label><span>${L('Tecla para mostrar u ocultar', 'Key to show or hide')}</span><select data-g="key">${(g.keys || []).map(k => `<option value="${k}" ${k === c.key ? 'selected' : ''}>${esc(keyName(k))}</option>`).join('')}</select></label>` +
+      `<label><span>${L('Tecla para mover', 'Key to move')}</span><select data-g="movekey">${(g.keys || []).map(k => `<option value="${k}" ${k === c.movekey ? 'selected' : ''}>${esc(keyName(k))}</option>`).join('')}</select></label></div>` +
+      `<div class="rf-gsec"><h4>${L('Posición en pantalla', 'Position on screen')}</h4><div class="rf-grow"><button class="rf-prim" data-g="place" ${c.enabled ? '' : 'disabled'}>${st.edit ? L('Terminar de colocar', 'Finish placing') : L('Colocar en pantalla', 'Place on screen')}</button><button class="rf-ghost" data-g="reset" ${c.enabled ? '' : 'disabled'}>${L('Posición inicial', 'Default position')}</button></div>` +
+      `<p class="rf-gnote">${st.edit ? L('Arrastra los relojes con el ratón. Rueda o +/−: tamaño. ← →: estilo. Intro, Esc o clic derecho: terminar.', 'Drag the gauges with the mouse. Wheel or +/−: size. ← →: style. Enter, Esc or right-click: done.') : L(`En el juego: ${keyName(c.key)} los muestra u oculta. ${keyName(c.movekey)} te deja moverlos con el ratón dentro de la pantalla del juego, cambiar el tamaño con la rueda y el estilo con ← →; pulsa ${keyName(c.movekey)} otra vez (o Intro) para volver a jugar. Tab y Esc los ocultan; vuelven al acelerar o con ${keyName(c.key)}.`, `In game: ${keyName(c.key)} shows or hides them. ${keyName(c.movekey)} lets you move them with the mouse inside the game screen, resize them with the wheel and change the style with ← →; press ${keyName(c.movekey)} again (or Enter) to go back to the game. Tab and Esc hide them; they come back when you accelerate or with ${keyName(c.key)}.`)}</p></div>` +
+      `<p class="rf-gnote">${L('Pon RoadCraft en «Ventana sin bordes»: en pantalla completa exclusiva no se ven. Lee la memoria del juego, como la arena infinita; si RoadCraft se actualiza, puede dejar de funcionar hasta la próxima versión de Roadforge.', 'Set RoadCraft to “Borderless window”: in exclusive fullscreen they are not visible. It reads the game memory, like infinite sand; after a RoadCraft update it may stop working until the next Roadforge version.')}</p>` +
+      `</div><div class="ft"><button class="rf-ghost" data-g="close">${L('Cerrar', 'Close')}</button></div></div>`;
+  };
+  const refresh = async () => { try { g = await window.rfg.get(); S.gauges = g; const f = m.querySelector('.rf-gstate'); if (f) { const [cls, txt] = stateTxt(); f.className = 'rf-gstate ' + cls; f.querySelector('span').textContent = txt; } const pb = m.querySelector('[data-g=place]'); if (pb) pb.textContent = g.state?.edit ? L('Terminar de colocar', 'Finish placing') : L('Colocar en pantalla', 'Place on screen'); } catch {} };
+  const setG = async patch => { try { g = await window.rfg.set(patch); S.gauges = g; paint(); paintNav(); paintHead(); } catch (e) { fail(e); } };
+  const close = () => { clearInterval(gaugesTimer); gaugesTimer = null; if (g?.state?.edit) window.rfg.place(false).catch(() => {}); m.remove(); paintNav(); paintHead(); };
+  m.addEventListener('click', async ev => {
+    const el = ev.target.closest('[data-g]'); if (!el || el.disabled) { if (ev.target === m) close(); return; }
+    const k = el.dataset.g;
+    if (k === 'close') return close();
+    if (k === 'style') return setG({ style: el.dataset.v });
+    if (k === 'reset') return setG({ resetPos: true });
+    if (k === 'place') { try { g = await window.rfg.place(!g.state?.edit); paint(); } catch (e) { fail(e); } }
+  });
+  m.addEventListener('change', ev => {
+    const el = ev.target; const k = el.dataset.g;
+    if (k === 'enabled') return setG({ enabled: el.checked });
+    if (k === 'key') return setG({ key: el.value });
+    if (k === 'movekey') return setG({ movekey: el.value });
+    if (k === 'size' || k === 'opacity') return setG({ [k]: Number(el.value) });
+  });
+  m.addEventListener('input', ev => { const el = ev.target; if (el.type === 'range') { const em = el.parentElement.querySelector('em'); if (em) em.textContent = el.value + ' %'; } });
+  m.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  paint(); $('#rf').appendChild(m); m.querySelector('[data-g=enabled]')?.focus();
+  gaugesTimer = setInterval(refresh, 700);
+  for (const st of GSTYLES.map(s => s[0])) window.rfg.preview(st).then(url => { if (url) { pv[st] = url; const im = m.querySelector(`.rf-gstyle[data-v=${st}] .img`); if (im) im.innerHTML = `<img src="${url}" alt="">`; } }).catch(() => {});
+}
+
 async function setLocale(v) {
   S.locale = ['es', 'en'].includes(v) ? v : 'en'; document.documentElement.lang = S.locale; if (M) M.lang = S.locale;
   try { await RC().setLocale(S.locale); } catch {}

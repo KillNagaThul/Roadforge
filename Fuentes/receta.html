@@ -183,6 +183,7 @@ $('#btnApply').onclick=async()=>{
 $('#btnKeep').onclick=async()=>{
   const r=await rcss.keepGame();
   if (!r.ok) $('#result').textContent=r.message;
+  else { const d=r.data||{}; const n=(d.adopted||0)+(d.removed||0)+(d.paused||0); $('#result').textContent=n?L(`Se conserva lo del juego. Receta actualizada con tus cambios manuales: ${n} ajuste(s).`,`Current game files kept. Recipe updated with your manual changes: ${n} setting(s).`):L('Se conserva lo del juego. La receta ya coincidía.','Current game files kept. The recipe already matched.'); }
   await load();
 };
 $('#btnFactory').onclick=async()=>{

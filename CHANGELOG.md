@@ -1,5 +1,38 @@
 # Cambios / Changelog
 
+## 7.5.0
+
+### Español
+
+- Nuevo **Velocímetro** (botón «Velocímetro · F10» en la barra superior, o Herramientas en la Biblioteca): velocímetro y cuentarrevoluciones encima del juego, también con la cámara exterior. Leen los mismos datos que el salpicadero de la cabina.
+- Velocímetro con escala única de 0 a 120 km/h; el cuentarrevoluciones se ajusta al motor de cada vehículo (zona roja).
+- Se ocultan al pulsar **Tab** (mapa, vehículos, misiones) o **Esc** (menú del juego) y vuelven solos al acelerar o mover el vehículo. F10 también los vuelve a mostrar. Al cambiar de vehículo no aparecen hasta que el nuevo arranca de verdad.
+- Ocho estilos: placa de cabina, relojes sueltos, clásico crema, industrial, militar, deportivo carbono (con luces de cambio), digital LCD y HUD mínimo. Tamaño, opacidad y tecla para mostrar u ocultar (F10 por defecto).
+- El estilo también se cambia dentro del juego: tecla para mover (F11) y luego las flechas ← →. Se guarda solo.
+- Tecla para mover (F11 por defecto): dentro del juego se arrastran con el ratón sin salir de la pantalla del juego y la rueda cambia el tamaño. También «Colocar en pantalla» en el panel.
+- Necesita RoadCraft en «Ventana sin bordes». Aparecen al conducir con el motor encendido.
+- Botón «Ruedas y neumáticos» con texto oscuro: ahora se lee bien.
+- **Mantener lo del juego** (issue #19): si cambias a mano un `.cls` y eliges «Mantener lo del juego», tus valores pasan a la receta. Antes la receta guardaba los anteriores y los volvía a escribir al aplicar o al instalar o quitar un mod. Lo que ya no está en el juego se desactiva en la receta (no se borra) y se guarda una copia de la receta.
+- **Caja de cambios** (issue #18): al cambiar la velocidad de una marcha, las velocidades de cambio se redondean a 0,1 km/h (26,3 en vez de 26,315789…). Nuevos ajustes «Nª marcha · velocidad mínima / máxima» para escribirlas a mano (la mínima tiene que ser menor que la máxima).
+- **Tracción por eje** (issue #17): nuevo ajuste «Tracción · eje N» en Tracción, con «Siempre con tracción» (`defaults`), «Solo con la tracción total» (`full`) y «Sin tracción» (`none`). Para que un vehículo sin tracción total lleve tracción delante, usa «Siempre con tracción». Si al eje le falta el ajuste, se añade al guardar.
+- **Desplegables** con el estilo del programa: lista oscura con buen contraste y latón al pasar el ratón (antes, lista clara con el azul de Windows).
+- **Rueda doble** (issue #17): al elegir otro neumático se copia también si es doble o no (`isDoubleTire`), y hay una casilla «Rueda doble» en cada rueda que lo admite. Antes una rueda simple puesta en el sitio de una doble salía doble.
+
+### English
+
+- New **Speedometer** (“Speedometer · F10” button in the top bar, or Tools in the Library): speedometer and tachometer on top of the game, also with the outside camera. They read the same data as the cockpit dashboard.
+- The scale adapts to each vehicle: top speed of its last gear and maximum engine RPM (red zone).
+- Eight styles: cockpit plate, loose gauges, classic cream, industrial, military, carbon sport (with shift lights), digital LCD and minimal HUD. Size, opacity and show/hide key (F10 by default).
+- The style can also be changed in game: move key (F11), then the ← → arrows. It is saved automatically.
+- Move key (F11 by default): drag them inside the game screen; the wheel changes the size. Speedometer 0–120 km/h. They hide when you press Tab (map, vehicles, missions) or Esc (game menu) and come back as soon as you accelerate or the vehicle moves; F10 also shows them again.
+- RoadCraft must be in “Borderless window”. They appear while driving with the engine on.
+- “Wheels and tyres” button with dark text, now easy to read.
+- **Keep current game files** (issue #19): if you edit a `.cls` by hand and choose “Keep current game files”, your values go into the recipe. Before, the recipe kept the old values and wrote them again when applying or when installing or removing a mod. Settings that are no longer in the game are disabled in the recipe (not deleted), and a copy of the recipe is saved.
+- **Gearbox** (issue #18): when you change a gear speed, the shift speeds are rounded to 0.1 km/h (26.3 instead of 26.315789…). New “Gear N · minimum / maximum speed” settings let you type them yourself (minimum must be lower than maximum).
+- **Drive per axle** (issue #17): new “Drive · axle N” setting under Drivetrain, with “Always driven” (`defaults`), “Only with all-wheel drive” (`full`) and “Not driven” (`none`). To drive the front axle of a vehicle without AWD, use “Always driven”. If the axle has no such setting, it is added when you save.
+- **Drop-down lists** now match the app: dark list with good contrast and brass on hover (before, a light list with the Windows blue).
+- **Double tyre** (issue #17): picking another tyre also copies whether it is double (`isDoubleTire`), and each wheel that supports it has a “Double tyre” checkbox. Before, a single tyre put in place of a double one showed up doubled.
+
 ## 7.4.2
 
 ### Español

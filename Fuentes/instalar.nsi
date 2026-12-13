@@ -1,4 +1,4 @@
-; Roadforge 7.4.2 - NSIS installer
+; Roadforge 7.5.0 - NSIS installer
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
@@ -7,8 +7,8 @@ SetCompressor /SOLID lzma
 
 !define NAME "Roadforge"
 !define OLDNAME "RoadCraft Suite Studio"
-!define VER "7.4.2"
-!define VERC "7.4.2"
+!define VER "7.5.0"
+!define VERC "7.5.0"
 !define EXE "RoadCraft Suite Studio.exe"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoadCraft Suite Studio"
 
@@ -20,12 +20,12 @@ BrandingText "${NAME} ${VERC} - TCN Design Studio"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-VIProductVersion "7.4.2.0"
+VIProductVersion "7.5.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Roadforge"
-VIAddVersionKey /LANG=1033 "FileDescription" "Roadforge installer 7.4.2"
+VIAddVersionKey /LANG=1033 "FileDescription" "Roadforge installer 7.5.0"
 VIAddVersionKey /LANG=1033 "CompanyName" "TCN Design Studio (personal use)"
-VIAddVersionKey /LANG=1033 "ProductVersion" "7.4.2"
-VIAddVersionKey /LANG=1033 "FileVersion" "7.4.2"
+VIAddVersionKey /LANG=1033 "ProductVersion" "7.5.0"
+VIAddVersionKey /LANG=1033 "FileVersion" "7.5.0"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Personal use - based on Auralis RoadCraft Studio (MIT)"
 
 ; ---- Estilo Forge ----
@@ -90,7 +90,7 @@ FunctionEnd
 Var Actualiza
 Var DatosAntes
 Var DatosDespues
-LangString TXT_BIENVENIDA 1033 "$\r$\nPersonal vehicle editor for ROADCRAFT.$\r$\n$\r$\nSetup updates Roadforge in its existing folder.$\r$\n$\r$\nYour settings, drafts, recipes, infinite sand settings and backups are kept in a separate folder.$\r$\n$\r$\nClose Roadforge before continuing."
+LangString TXT_BIENVENIDA 1033 "$\r$\nPersonal vehicle editor for ROADCRAFT.$\r$\n$\r$\nSetup updates Roadforge in its existing folder.$\r$\n$\r$\nYour settings, drafts, recipes, infinite sand and speedometer settings and backups are kept in a separate folder.$\r$\n$\r$\nClose Roadforge before continuing."
 LangString TXT_FINAL 1033 "$\r$\nSetup is complete.$\r$\n$\r$\n$DatosDespues$\r$\n$\r$\nWindows may refresh the desktop icon after a restart."
 
 Function CerrarEditor
@@ -105,10 +105,19 @@ Function CerrarEditor
   FileClose $0
   helper:
   ClearErrors
-  IfFileExists "$INSTDIR\resources\arena\sand-helper.exe" 0 fin
+  IfFileExists "$INSTDIR\resources\arena\sand-helper.exe" 0 gauges
   FileOpen $0 "$INSTDIR\resources\arena\sand-helper.exe" a
   ${If} ${Errors}
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Roadforge and its infinite sand helper, then click Retry." IDRETRY retry
+    Abort
+  ${EndIf}
+  FileClose $0
+  gauges:
+  ClearErrors
+  IfFileExists "$INSTDIR\resources\velocimetro\rf-gauges.exe" 0 fin
+  FileOpen $0 "$INSTDIR\resources\velocimetro\rf-gauges.exe" a
+  ${If} ${Errors}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Roadforge and its speedometer helper (rf-gauges.exe), then click Retry." IDRETRY retry
     Abort
   ${EndIf}
   FileClose $0
@@ -173,7 +182,7 @@ Section "-Programa" SecProg
   ${EndIf}
   SetOutPath "$INSTDIR"
   SetOverwrite on
-  File /r "app\*.*"
+  File /r /x "$$PLUGINSDIR" /x "Desinstalar.exe" "app\*.*"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   Delete "$DESKTOP\${OLDNAME}.lnk"
   RMDir /r "$SMPROGRAMS\${OLDNAME}"
