@@ -15,6 +15,7 @@
 - **Mantener lo del juego** (issue #19): si cambias a mano un `.cls` y eliges «Mantener lo del juego», tus valores pasan a la receta. Antes la receta guardaba los anteriores y los volvía a escribir al aplicar o al instalar o quitar un mod. Lo que ya no está en el juego se desactiva en la receta (no se borra) y se guarda una copia de la receta.
 - **Caja de cambios** (issue #18): al cambiar la velocidad de una marcha, las velocidades de cambio se redondean a 0,1 km/h (26,3 en vez de 26,315789…). Nuevos ajustes «Nª marcha · velocidad mínima / máxima» para escribirlas a mano (la mínima tiene que ser menor que la máxima).
 - **Tracción por eje** (issue #17): nuevo ajuste «Tracción · eje N» en Tracción, con «Siempre con tracción» (`defaults`), «Solo con la tracción total» (`full`) y «Sin tracción» (`none`). Para que un vehículo sin tracción total lleve tracción delante, usa «Siempre con tracción». Si al eje le falta el ajuste, se añade al guardar.
+- **Ruedas** (issue #20): las flechas de los campos numéricos del editor de ruedas suben y bajan en pasos adecuados (radio, llanta y ancho de agarre de 0,01 en 0,01; masa de 10 en 10; agarre por terreno de 0,05 en 0,05). Antes saltaban de 1 en 1.
 - **Desplegables** con el estilo del programa: lista oscura con buen contraste y latón al pasar el ratón (antes, lista clara con el azul de Windows).
 - **Rueda doble** (issue #17): al elegir otro neumático se copia también si es doble o no (`isDoubleTire`), y hay una casilla «Rueda doble» en cada rueda que lo admite. Antes una rueda simple puesta en el sitio de una doble salía doble.
 
@@ -30,6 +31,7 @@
 - **Keep current game files** (issue #19): if you edit a `.cls` by hand and choose “Keep current game files”, your values go into the recipe. Before, the recipe kept the old values and wrote them again when applying or when installing or removing a mod. Settings that are no longer in the game are disabled in the recipe (not deleted), and a copy of the recipe is saved.
 - **Gearbox** (issue #18): when you change a gear speed, the shift speeds are rounded to 0.1 km/h (26.3 instead of 26.315789…). New “Gear N · minimum / maximum speed” settings let you type them yourself (minimum must be lower than maximum).
 - **Drive per axle** (issue #17): new “Drive · axle N” setting under Drivetrain, with “Always driven” (`defaults`), “Only with all-wheel drive” (`full`) and “Not driven” (`none`). To drive the front axle of a vehicle without AWD, use “Always driven”. If the axle has no such setting, it is added when you save.
+- **Wheels** (issue #20): the arrows of the number fields in the wheel editor now step sensibly (radius, rim radius and grip width by 0.01; mass by 10; grip per terrain by 0.05). They used to jump by 1.
 - **Drop-down lists** now match the app: dark list with good contrast and brass on hover (before, a light list with the Windows blue).
 - **Double tyre** (issue #17): picking another tyre also copies whether it is double (`isDoubleTire`), and each wheel that supports it has a “Double tyre” checkbox. Before, a single tyre put in place of a double one showed up doubled.
 
