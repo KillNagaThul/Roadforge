@@ -79,6 +79,97 @@ function steerSpecs(text) {
   });
 }
 
-function specs(text) { return STATIC.concat(steerSpecs(text)); }
+// 7.5.0 (issue #18): velocidad mínima y máxima de cada marcha (targetSpeedRangeKmh x / y), editables a mano.
+// Van después de las velocidades de marcha, así que lo que se escriba aquí manda sobre el ajuste automático.
+const GEARS = ['properties', 'prop_truck_rb', 'gearbox', 'params'];
+function gearRangeSpecs(text) {
+  const t = String(text);
+  const lines = t.split(/\r?\n/);
+  let start = -1;
+  for (let i = 0; i < lines.length; i++) if (/^            gears\s+=\s+\[\s*$/.test(lines[i])) { start = i; break; }
+  if (start < 0) return [];
+  const gears = []; let cur = null, inRange = false;
+  for (let i = start + 1; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^            \]/.test(l)) break;
+    if (/^               \{\s*$/.test(l)) { cur = { x: false, y: false }; gears.push(cur); inRange = false; continue; }
+    if (!cur) continue;
+    if (/^                  targetSpeedRangeKmh\s+=\s+\{\s*$/.test(l)) { inRange = true; continue; }
+    if (inRange && /^                  \}/.test(l)) { inRange = false; continue; }
+    if (inRange && /^                     x\s+=\s+-?[\d.]/.test(l)) cur.x = true;
+    if (inRange && /^                     y\s+=\s+-?[\d.]/.test(l)) cur.y = true;
+  }
+  if (gears.length > 12) return [];
+  const out = [];
+  gears.forEach((g, i) => {
+    const path = GEARS.concat(`gears[${i}]`, 'targetSpeedRangeKmh');
+    for (const [f, k] of [['x', 'min'], ['y', 'max']]) {
+      if (!g[f]) continue;
+      out.push({ id: `rfGear${i + 1}${k === 'min' ? 'Min' : 'Max'}`, path, field: f, labelKey: `rfGearRange:${i + 1}:${k}`, helpKey: 'rfGearRangeHelp',
+        groupKey: 'gearbox', unit: 'km/h', absoluteRange: [0, 200], rfStep: 0.1 });
+    }
+  });
+  return out;
+}
 
-module.exports = { STATIC, specs, steerSpecs, wheelSlots, axleKey };
+// 7.5.0 (issue #17): tracción de cada eje (torqueType de wheelSlotWithDescs).
+// "defaults" = según la tracción total; "full" = siempre con tracción; "none" = sin tracción. Si falta, el juego no da tracción.
+const TORQUE_OPTIONS = [
+  { value: 'defaults', labelKey: 'rfTqDefaults' },
+  { value: 'full', labelKey: 'rfTqFull' },
+  { value: 'none', labelKey: 'rfTqNone' },
+];
+function wheelTorques(text) {
+  const lines = String(text).split(/\r?\n/);
+  let inRb = false, start = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^   \S/.test(l)) inRb = /^   prop_truck_rb\s+=\s+\{\s*$/.test(l);
+    if (inRb && /^      wheelSlotWithDescs\s+=\s+\[\s*$/.test(l)) { start = i; break; }
+  }
+  if (start < 0) return [];
+  const out = []; let cur = null;
+  for (let i = start + 1; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^      \]/.test(l)) break;
+    if (/^         \{\s*$/.test(l)) { cur = { index: out.length, geom: '', torque: undefined }; out.push(cur); continue; }
+    if (!cur) continue;
+    let m = /^            geomName\s+=\s+"([^"]*)"/.exec(l); if (m) cur.geom = m[1];
+    m = /^            torqueType\s+=\s+"([^"]*)"/.exec(l); if (m) cur.torque = m[1];
+  }
+  return out;
+}
+function torqueSpecs(text) {
+  const t = String(text);
+  if (/prop_truck_track|trackBody|track_particles/.test(t)) return [];
+  if (!/^      gearbox\s+=\s+\{/m.test(t)) return [];
+  const slots = wheelTorques(t).filter(s => /wheel/i.test(s.geom) && !/fake|roller/i.test(s.geom));
+  if (!slots.length || !slots.some(s => s.torque !== undefined)) return [];
+  const groups = new Map();
+  const tkey = g => {
+    let k = String(g).toLowerCase().replace(/front/g, 'F').replace(/rear|back/g, 'R').replace(/middle|centre|center/g, 'M');
+    k = k.replace(/wheel_?([fmr])([lr])(?=\d|_|$)/g, (m, a) => 'wheel_' + a.toUpperCase()).replace(/(^|_)([fmr])([lr])(?=_|\d|$)/g, (m, b, a) => b + a.toUpperCase());
+    k = k.replace(/(^|_)(left|right|l|r)(?=_|\d|$)/g, '$1').replace(/wheel[lr](?=\d|_|$)/g, 'wheel').replace(/(left|right)(?=\d|_|$)/g, '').replace(/([FRM])[lr](?=\d|_|$)/g, '$1');
+    return k.replace(/__+/g, '_').replace(/^_+|_+$/g, '') || String(g).toLowerCase();
+  };
+  for (const s of slots) { const k = tkey(s.geom); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+  if (groups.size > 8) return [];
+  const rank = k => /trailer/.test(k) ? 3 : /F/.test(k) ? 0 : /M/.test(k) ? 1 : /R/.test(k) ? 2 : 1;
+  const numOf = k => Number((/(\d+)(?!.*\d)/.exec(k) || [0, 0])[1]);
+  const ordered = [...groups.entries()].map((g, i) => ({ g, i })).sort((a, b) => rank(a.g[0]) - rank(b.g[0]) || numOf(a.g[0]) - numOf(b.g[0]) || a.i - b.i).map(x => x.g);
+  let n = 0;
+  return ordered.map(([key, list]) => {
+    n++;
+    const slotPath = i => ['properties', 'prop_truck_rb', `wheelSlotWithDescs[${i}]`];
+    return {
+      id: 'rfTorque_' + key.replace(/[^A-Za-z0-9_]/g, '_'), path: slotPath(list[0].index), field: 'torqueType', kind: 'select', options: TORQUE_OPTIONS,
+      labelKey: `rfTorqueAxle:${n}:${key}`, helpKey: 'rfTorqueHelp', groupKey: 'drivetrain',
+      virtualDefault: 'none', rfInsertFirst: true, rfLinkCaptured: true,
+      linkedParameters: list.slice(1).map(s => ({ path: slotPath(s.index), field: 'torqueType' })),
+    };
+  });
+}
+
+function specs(text) { return STATIC.concat(steerSpecs(text), gearRangeSpecs(text), torqueSpecs(text)); }
+
+module.exports = { STATIC, specs, steerSpecs, gearRangeSpecs, torqueSpecs, wheelSlots, wheelTorques, axleKey };

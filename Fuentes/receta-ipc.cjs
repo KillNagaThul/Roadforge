@@ -31,10 +31,7 @@ function register(electron, ctx) {
   ipcMain.handle('rcss:keep-game', wrap(() => {
     const target = game();
     if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
-    const current = recipe();
-    current.acknowledgedSignature = A.sig(A.pakOf(target));
-    A.save(ctx.userData, current);
-    return true;
+    return A.adoptGame(target, recipe(), ctx.userData);
   }));
   ipcMain.handle('rcss:restore-factory', wrap(async (ev, scope) => {
     const target = game();

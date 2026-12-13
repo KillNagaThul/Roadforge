@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.4.2
+# Fuentes y reconstrucción de Roadforge 7.5.0
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -59,3 +59,24 @@ Cambios: el campo del nivel de arena personalizado ya no se borra al escribir (l
 Sobre las Fuentes 7.4.1: `python3 patch_742.py <Fuentes 7.4.1>`.
 
 Cambios: «Limpiar ajustes fuera de rango» solo aparece si la comprobación encuentra valores fuera de rango y el modo sin límites está apagado. Con el modo activo se muestra un aviso con cuántos valores están fuera del rango habitual. El informe (`shortReport`) lleva ahora `range` y `over` en cada fila.
+
+## 7.5.0
+
+Sobre las Fuentes 7.4.2 (cambios hechos directamente, sin script de parche):
+
+- Nuevo `rf-gauges.cjs` (proceso principal): arranca `resources/velocimetro/rf-gauges.exe`, guarda `velocimetro.json` y atiende `rf:gauges-get`, `rf:gauges-set`, `rf:gauges-place` y `rf:gauges-preview`. `reconstruir-asar.cjs` lo añade.
+- `index.cjs`: una línea que hace `require('rf-gauges.cjs').attach(...)` justo después de la bandeja.
+- `preload.cjs`: expone `window.rfg` (get, set, place, preview).
+- `rf-app.js`: botón «Velocímetro» en Herramientas, acción `gauges` y panel `openGauges()` (antes de `setLocale`); `pollStatus` lee `rfg.get()`.
+- `rf-themes.css`: bloque «Velocímetro (7.5.0)».
+- `velocimetro/`: código fuente de `rf-gauges.exe` (C++ / GDI+) y su README con los datos del juego.
+- Instalador: añade `resources/velocimetro/rf-gauges.exe` a la carpeta de programa y comprueba que no esté en uso (`instalar.nsi`). Programa marcado como 7.5.0 con `seticon.mjs`; `lateral.bmp` con `lateral_version.py`.
+
+### 7.5.0 · revisión 4 (issues #17, #18 y #19 de NachtSterben)
+
+- `receta-app.cjs`: `adoptGame()`; «Mantener lo del juego» (`rcss:keep-game` en `receta-ipc.cjs`) copia a la receta los valores actuales del PAK (los que vuelven al valor de fábrica y las piezas que faltan se desactivan) y guarda la receta anterior en `RoadCraft_copias_pak\<fecha>_mantener-juego`. `ADDABLE` admite `torqueType` e `isDoubleTire`.
+- `rf-731.cjs`: `gearRangeSpecs()` (ajustes `rfGearNMin/Max`, `targetSpeedRangeKmh` x/y, 0–200 km/h) y `torqueSpecs()` (ajustes `rfTorque_<eje>`, `torqueType` por eje, valor virtual «none» si falta).
+- `index.cjs`: las velocidades ligadas a una marcha se redondean a 0,1 km/h; `RSSinsertVirtual` inserta el texto entre comillas en los ajustes de lista; `RSSgearCheck` comprueba mínima < máxima; la comprobación «el paquete cambió fuera del editor» se hace contra el archivo leído (`r0`) para que una marcha y su velocidad se puedan cambiar a la vez; `Te`/`je` leen y escriben `deformProperties.isDoubleTire`.
+- `index-xm3nOg0u.js` (editor de ruedas): al elegir un neumático se copia su `isDoubleTire`; casilla «Rueda doble».
+- `rf-original-values.json`: regenerado con `gen_ref_731.cjs` sobre el PAK de fábrica (SHA-256 `492989db…`): 3009 valores nuevos (marchas y tracción).
+- El `app.asar` se reconstruye a partir del de la revisión 3 con `asar_reconstruir.py` (función `write`), sustituyendo esos 9 archivos.

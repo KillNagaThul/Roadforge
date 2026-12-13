@@ -496,7 +496,7 @@ function restoreFactory(gameDir, source, recipe, userData, {
 }
 
 // Piezas nuevas que el editor sabe añadir (centro de gravedad): se registran como pieza + ajustes
-const ADDABLE = new Set(['centerOfMassOffset', 'steeringAngle', 'rootOffsetPosition']);
+const ADDABLE = new Set(['centerOfMassOffset', 'steeringAngle', 'rootOffsetPosition', 'torqueType', 'isDoubleTire']);
 function structuralOps(file, before, after, extra) {
   const LA = E.splitLines(before), LB = E.splitLines(after);
   const ra = E.parse(LA), rb = E.parse(LB);
@@ -542,4 +542,67 @@ function recordWrite(userData, bundled, entryBefore, entryAfter, pakSigBefore, p
   return Object.assign(res, { skipped });
 }
 
-module.exports = { factoryRestoreGameRunning, findGame, isGameDir, pakOf, gameRunning, loadOrInit, save, recipePath, describe, status, check, disableMissingSettings, apply, restoreLast, restoreFactory, looseVehicleFiles, latestBackup, backupsRoot, mirrorDir, mirrorFile, recordWrite, sig, E };
+// 7.5.0 (issue #19): «Mantener lo del juego» adopta en la receta los valores que hay ahora en el juego,
+// para que una aplicación posterior (botón Aplicar, instalar o quitar un mod) no vuelva a escribir los anteriores.
+function adoptGame(gameDir, recipe, userData, { backupRoot = backupsRoot(), mirrorRecipe = true } = {}) {
+  const pak = pakOf(gameDir);
+  const signature = sig(pak);
+  const P = E.readPak(pak);
+  const names = new Set(P.entries.map(e => e.name));
+  const blocked = require('./mods-app.cjs').activeVehicleFiles(gameDir);
+  const texts = new Map();
+  const tree = (file) => {
+    if (!texts.has(file)) {
+      if (!names.has(file)) texts.set(file, null);
+      else { const L = E.splitLines(E.readEntry(P, file).toString('utf8')); texts.set(file, { L, root: E.parse(L) }); }
+    }
+    return texts.get(file);
+  };
+  const sameVal = (a, b) => { if (String(a) === String(b)) return true; const x = String(a).trim(), y = String(b).trim(); if (!x || !y) return false; const m = Number(x), n = Number(y); return Number.isFinite(m) && Number.isFinite(n) && Math.abs(m - n) <= 1e-9 * Math.max(1, Math.abs(m)); };
+  const now = new Date().toISOString();
+  let adopted = 0, removed = 0, paused = 0;
+  const keep = [];
+  for (const op of recipe.ops) {
+    if (op.disabled || blocked.has(op.file)) { keep.push(op); continue; }
+    const t = tree(op.file);
+    if (!t) { keep.push(op); continue; }
+    if (op.kind === 'set' || op.kind === 'ensureLeaf') {
+      const n = E.findNode(t.root, op.kind === 'set' ? op.path : op.parent.concat(op.name));
+      if (!n || n.kind !== 'leaf') {
+        if (op.kind === 'ensureLeaf') { keep.push({ ...op, disabled: true, when: now }); paused++; } else keep.push(op);
+        continue;
+      }
+      const current = E.bare(n.value).trim();
+      if (current === op.value) { keep.push(op); continue; }
+      if (op.base !== undefined && sameVal(current, op.base)) { keep.push({ ...op, disabled: true, when: now }); removed++; continue; }
+      keep.push({ ...op, value: current, source: 'juego', when: now }); adopted++;
+      continue;
+    }
+    if (op.kind === 'graftNode' || op.kind === 'insertBlock') {
+      if (!E.findNode(t.root, op.parent.concat(op.name))) { keep.push({ ...op, disabled: true, when: now }); paused++; } else keep.push(op);
+      continue;
+    }
+    if (op.kind === 'replaceNode') {
+      const n = E.findNode(t.root, op.path);
+      if (!n || n.kind === 'leaf') { keep.push({ ...op, disabled: true, when: now }); paused++; continue; }
+      const cur = t.L.slice(n.line, n.end + 1).map(E.bare);
+      if (cur.join('\n') !== (op.lines || []).join('\n')) { keep.push({ ...op, lines: cur, source: 'juego', when: now }); adopted++; } else keep.push(op);
+      continue;
+    }
+    keep.push(op);
+  }
+  let backup = null;
+  if (adopted || removed || paused) {
+    backup = path.join(backupRoot, stamp() + '_mantener-juego');
+    fs.mkdirSync(backup, { recursive: true });
+    if (fs.existsSync(recipePath(userData))) fs.copyFileSync(recipePath(userData), path.join(backup, 'receta.json'));
+  }
+  recipe.ops = keep;
+  recipe.acknowledgedSignature = signature;
+  if (recipe.lastApplied) recipe.lastApplied.signature = signature;
+  E.saveRecipe(recipePath(userData), recipe);
+  if (mirrorRecipe) mirror(userData);
+  return { adopted, removed, paused, backup };
+}
+
+module.exports = { adoptGame, factoryRestoreGameRunning, findGame, isGameDir, pakOf, gameRunning, loadOrInit, save, recipePath, describe, status, check, disableMissingSettings, apply, restoreLast, restoreFactory, looseVehicleFiles, latestBackup, backupsRoot, mirrorDir, mirrorFile, recordWrite, sig, E };

@@ -34,6 +34,7 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 | **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. “Original” and “Restore all original” use the factory values stored for each vehicle, and Roadforge keeps a verified factory copy of the game automatically. |
 | **Mods** | Drop the Nexus `.zip` as downloaded. Backup before install, on/off switch, clash check, and your own changes are re-applied on top. |
 | **Save games** | Edit money, XP, company name, unlocked trucks and maps in `CompleteSave`. Truck cards, map view with the game minimap and real fog, objectives counted as in the game, **editable base resources and service tokens**, **buildings you can mark as discovered** (experimental), backups you can compare and restore, and clear fog (experimental). |
+| **Speedometer** | Speedometer (0–120 km/h) and tachometer on top of the game (F10), in 8 styles, also with the outside camera. They hide with Tab or Esc and come back when you accelerate; move and resize them in game (F11). Needs “Borderless window”. |
 | **Extras** | Infinite sand (F9) with a custom level and weightless sand, free roads, and a system tray mode that keeps F9 working. |
 
 ### Screenshots
@@ -49,6 +50,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
   <img src="docs/img/en/08_save_games.jpg" width="49%" alt="Save games">
   <img src="docs/img/en/10_save_game_map.jpg" width="49%" alt="Save game map with fog">
   <img src="docs/img/en/11_resources_buildings.jpg" width="49%" alt="Base resources and buildings">
+  <img src="docs/img/en/12_speedometer.jpg" width="49%" alt="Speedometer settings">
+  <img src="docs/img/en/13_speedometer_in_game.jpg" width="49%" alt="Speedometer and tachometer in game">
   <img src="docs/img/en/09_settings.jpg" width="49%" alt="Settings">
 </p>
 
@@ -56,8 +59,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 
 If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
 
-1. Download **Roadforge_7.4.2.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.4.2.exe`.
+1. Download **Roadforge_7.5.0.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.5.0.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -92,6 +95,7 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 | **Mis modificaciones** | Todo lo que guardas queda como receta: vuelve a aplicarlo tras una actualización del juego, compruébalo, vuelve a la copia anterior, impórtalo o expórtalo. «Original» y «Restaurar todo el original» usan los valores de fábrica guardados de cada vehículo, y Roadforge guarda sola una copia de fábrica verificada del juego. |
 | **Mods** | Suelta el `.zip` de Nexus tal cual. Copia de seguridad antes de instalar, interruptor para activar o desactivar, aviso de choques y tus cambios se vuelven a aplicar encima. |
 | **Partidas** | Dinero, experiencia, nombre de la empresa, camiones y mapas desbloqueados en `CompleteSave`. Tarjetas de camiones, mapas con el minimapa del juego y la niebla real, objetivos contados como en el juego, **recursos de la base y fichas de servicio editables**, **edificios que se pueden marcar como descubiertos** (experimental), copias que se pueden comparar y restaurar, y quitar niebla (experimental). |
+| **Velocímetro** | Velocímetro (0–120 km/h) y cuentarrevoluciones encima del juego (F10), en 8 estilos, también con la cámara exterior. Se ocultan con Tab o Esc y vuelven al acelerar; se mueven y cambian de tamaño en el juego (F11). Necesita «Ventana sin bordes». |
 | **Extras** | Arena infinita (F9) con nivel personalizado y arena sin peso, carreteras libres y modo bandeja con F9 activo. |
 
 ### Capturas
@@ -105,6 +109,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
   <img src="docs/img/08_partidas.jpg" width="49%" alt="Partidas">
   <img src="docs/img/10_mapa_partida.jpg" width="49%" alt="Mapa de la partida con niebla">
   <img src="docs/img/11_recursos_edificios.jpg" width="49%" alt="Recursos de la base y edificios">
+  <img src="docs/img/12_velocimetro.jpg" width="49%" alt="Ajustes del velocímetro">
+  <img src="docs/img/13_velocimetro_juego.jpg" width="49%" alt="Velocímetro y cuentarrevoluciones en el juego">
   <img src="docs/img/09_ajustes.jpg" width="49%" alt="Ajustes">
   <img src="docs/img/06_mis_modificaciones.jpg" width="49%" alt="Mis modificaciones">
 </p>
@@ -113,8 +119,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 
 Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
 
-1. Descarga **Roadforge_7.4.2.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.4.2.exe`.
+1. Descarga **Roadforge_7.5.0.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.5.0.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.

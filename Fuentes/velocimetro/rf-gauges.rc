@@ -1,0 +1,28 @@
+#include <windows.h>
+1 ICON "rf.ico"
+1 24 "rf-gauges.manifest"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 7,5,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "TCN Design Studio"
+      VALUE "FileDescription", "Roadforge - relojes de velocidad y revoluciones"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "InternalName", "rf-gauges"
+      VALUE "OriginalFilename", "rf-gauges.exe"
+      VALUE "ProductName", "Roadforge"
+      VALUE "ProductVersion", "7.5.0"
+      VALUE "LegalCopyright", "MIT"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

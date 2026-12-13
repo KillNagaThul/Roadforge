@@ -745,3 +745,57 @@ html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
 
 /* ===== 7.4.2 · aviso de valores permitidos por el modo sin límites ===== */
 #rf .rf-overnote{margin:4px 0 8px;padding:8px 12px;border-left:3px solid #e69a2e;background:rgba(230,154,46,.08);border-radius:4px;color:var(--txt2,#cfd2d6)}
+
+/* ---------- Velocímetro (7.5.0) ---------- */
+.rf-gmodal>div{width:min(820px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.rf-gmodal .bd>p{margin:0 0 12px!important}
+.rf-gtog{padding:12px 14px;border:1px solid var(--line,#333438);border-radius:10px;background:var(--field,#1d1e21);margin:4px 0 10px}
+.rf-gstate{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.04);color:var(--mut,#b9bcc0)}
+.rf-gstate i{width:9px;height:9px;border-radius:50%;background:#6b6f74;flex-shrink:0}
+.rf-gstate.ok i{background:#5fbf6b;box-shadow:0 0 8px rgba(95,191,107,.6)}
+.rf-gstate.ok{color:var(--txt,#e6e7e9)}
+.rf-gstate.wait i{background:var(--y,#f2c230)}
+.rf-gstate.bad i{background:#e0553f}
+.rf-gstate.bad{color:#f0a090}
+.rf-gsec{margin-top:16px}
+.rf-gsec h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut2,#8d9196);margin:0 0 8px!important}
+.rf-gstyles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rf-gsub{text-transform:none;letter-spacing:0;font-weight:400;color:var(--mut,#9da1a6);margin-left:6px}
+.rf-gstyle{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border-radius:10px;border:1px solid var(--line,#333438);background:var(--card,#1b1c1f);color:inherit;cursor:pointer;text-align:left;font:inherit}
+.rf-gstyle:hover{border-color:var(--mut2,#6c7075)}
+.rf-gstyle.on{border-color:var(--y,#f2c230);box-shadow:0 0 0 1px var(--y,#f2c230) inset}
+.rf-gstyle .img{width:100%;aspect-ratio:2/1;display:flex;align-items:center;justify-content:center;border-radius:6px;background:repeating-linear-gradient(45deg,#2a2c2f 0 10px,#25272a 10px 20px);overflow:hidden;margin-bottom:6px}
+.rf-gstyle .img img{max-width:100%;max-height:100%;object-fit:contain}
+.rf-gstyle b{font-size:13.5px}
+.rf-gstyle small{font-size:12px;color:var(--mut,#b9bcc0)}
+.rf-ggrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.rf-ggrid label{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.rf-ggrid label span{display:flex;justify-content:space-between}
+.rf-ggrid em{font-style:normal;color:var(--mut,#b9bcc0)}
+.rf-ggrid input[type=range]{width:100%;accent-color:var(--y,#f2c230)}
+.rf-ggrid select{background:var(--field,#1d1e21);color:inherit;border:1px solid var(--line,#333438);border-radius:6px;padding:6px 8px;font:inherit}
+.rf-grow{display:flex;gap:8px;flex-wrap:wrap}
+.rf-gnote{font-size:12.5px;color:var(--mut,#9da1a6);margin:10px 0 0!important;line-height:1.45}
+@media (max-width:720px){.rf-gstyles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.rf-ggrid{grid-template-columns:1fr}}
+/* 7.5.0 · contraste del botón «Ruedas y neumáticos» (el texto amarillo sobre latón no se leía) */
+#rf .rf-wheels{color:var(--brass-fg,#1c1105)!important;text-shadow:0 1px 0 rgba(255,236,190,.35)}
+#rf .rf-wheels:hover{filter:brightness(1.07)}
+#rf .rf-wheels:disabled{opacity:.5}
+
+/* 7.5.0: casilla «Rueda doble» del editor de ruedas (issue #17) */
+.wheel-card .rf-dbl{display:flex;gap:6px;align-items:center;font-size:.85em;margin-top:4px;cursor:pointer;opacity:.9}
+.wheel-card .rf-dbl input{accent-color:var(--brass,#c9a227)}
+
+/* 7.5.0 rev. 6: desplegables con el estilo del programa (lista oscura, contraste alto, latón al pasar el ratón).
+   Chromium 135+ (Electron 44): appearance:base-select permite dar estilo a la lista. */
+#rf select,#rf select::picker(select){appearance:base-select}
+#rf select{color-scheme:dark;color:var(--txt);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+#rf select::picker-icon{color:var(--y2);transition:rotate .15s}
+#rf select:open::picker-icon{rotate:180deg}
+#rf select::picker(select){background:var(--panel);color:var(--txt);border:1px solid var(--y);border-radius:6px;padding:4px;margin-top:4px;box-shadow:0 10px 28px rgba(0,0,0,.65);max-height:min(60vh,520px)}
+#rf select option{color:var(--txt);background:transparent;padding:8px 12px;border-radius:4px;font:inherit;font-size:max(1em,13px);line-height:1.25;opacity:1;gap:8px}
+#rf select option::checkmark{color:var(--y2)}
+#rf select option:checked{background:rgba(255,190,70,.14);color:var(--y2);font-weight:600}
+#rf select option:hover,#rf select option:focus-visible{background:var(--brass);color:var(--brass-fg);outline:none}
+#rf select option:disabled{color:var(--line);background:transparent}
