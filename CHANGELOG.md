@@ -1,5 +1,87 @@
 # Cambios / Changelog
 
+## 7.5.3
+
+Incluye los cambios de 7.5.2 / Includes the 7.5.2 changes.
+
+### Español
+
+#### Corregido: ajustes de suspensión repetidos que no hacían nada en el juego
+- En los vehículos con **suspensión por ejes**, Roadforge mostraba los ajustes de suspensión **dos veces**; por ejemplo, dos **Altura de suspensión delantera**. Uno de cada pareja salía de un bloque antiguo del archivo del vehículo que el juego **ya no lee**, porque cada rueda está conectada a la suspensión por ejes. Cambiar esa copia **no tenía ningún efecto en el juego**.
+- Se quitan los ajustes que no hacían nada. Quedan solo la altura, la fuerza y la amortiguación que usa el juego de verdad.
+- Vehículos afectados (32 configuraciones con variantes): ZIKZ 605E Heavy Transporter y Mobile Scalper, ZIKZ 612C Heavy Crane, EPEC HWC945, Voron 3327 Crane Cargo, Mule T1, Tuz 119 Lynx (Mutt, Scout y Scout con remolque), Vostok TK53 Krot, Mtk 2006 Harvester, Aramatsu Forester Neo y Aramatsu Bowhead.
+- El **visor 3D** y la **nivelación** seguían al ajuste que no hacía nada. Ahora siguen al que usa el juego.
+- **Si editaste alguno de estos vehículos:** revisa su suspensión. Puede que una altura que cambiaste no llegara nunca al juego. Los valores viejos que queden en ese bloque no hacen daño, porque el juego los ignora.
+
+#### Nuevo: suspensión del remolque
+- Ajustes nuevos **Altura de suspensión del remolque**, **Fuerza de suspensión del remolque** y **Amortiguación del remolque** en **Suspensión**, aparte de la delantera y la trasera del camión.
+- Salen en el ZIKZ 605E Heavy Transporter y Mobile Scalper, el Derry Longhorn HH Heavy Hauler y el Tuz 119 Lynx Scout con remolque (dos remolques: remolque 1 y remolque 2).
+- Solo aparecen los valores que el vehículo trae de fábrica. Por ejemplo, el ZIKZ oxidado no trae altura del remolque.
+
+#### Nuevo: separación de ruedas por eje (de la 7.5.2)
+- Ajuste nuevo **Separación de ruedas · eje N** en **Suspensión** (en metros). Positivo separa las ruedas **hacia fuera**, negativo las junta, igual por los dos lados.
+- Más separación da **más estabilidad** y evita que las ruedas grandes choquen con la carrocería o los guardabarros. El vehículo queda más ancho: ojo con los pasos estrechos.
+- Poco / Medio / Alto = 0,1 / 0,2 / 0,3 m. Rango habitual de −0,3 a 0,5 m; cualquier valor con el modo sin límites.
+- Usa el mismo ajuste que el propio juego en el Step Pike (`offset` de cada rueda). En los ejes que no lo tenían se añade al guardar. Sale en 136 de 207 vehículos (variantes incluidas), también en el ZIKZ 605E (9 ejes), la Baikal 5916, la Mtk Proseka 200 y la Kronenwerk L34. No aparece en vehículos de orugas, apisonadoras de rodillo ni grúas sobre raíles o fijas.
+- Se ve **en directo en el visor 3D** (las ruedas se mueven y cambia el ancho total) y se guarda en **Mis modificaciones**, así que se vuelve a aplicar si el juego se actualiza. **Restaurar vehículo** lo devuelve al valor de fábrica.
+
+### English
+
+#### Fixed: duplicate suspension settings that did nothing in game
+- On vehicles with **per-axle suspension**, Roadforge showed the suspension settings **twice**, for example two **Front suspension height** settings. One of each pair came from an old block in the vehicle file that the game **no longer reads**: each wheel is linked to the per-axle suspension instead. Changing that copy had **no effect in game**.
+- The settings that did nothing are now gone. Only the height, strength and damping that the game really uses are left.
+- Affected vehicles (32 configurations, variants included): ZIKZ 605E Heavy Transporter and Mobile Scalper, ZIKZ 612C Heavy Crane, EPEC HWC945, Voron 3327 Crane Cargo, Mule T1, Tuz 119 Lynx (Mutt, Scout and Scout with trailer), Vostok TK53 Krot, Mtk 2006 Harvester, Aramatsu Forester Neo and Aramatsu Bowhead.
+- The **3D viewer** and the **level check** used to follow the setting that did nothing. They now follow the one the game uses.
+- **If you edited one of these vehicles:** check its suspension again. A height you changed before may never have reached the game. Old values left in that block are harmless, because the game ignores them.
+
+#### New: trailer suspension
+- New **Trailer suspension height**, **Trailer suspension strength** and **Trailer suspension damping** settings under **Suspension**, separate from the truck's front and rear.
+- Available on the ZIKZ 605E Heavy Transporter and Mobile Scalper, the Derry Longhorn HH Heavy Hauler and the Tuz 119 Lynx Scout with trailer (two trailers: trailer 1 and trailer 2).
+- Only the values the vehicle has from the factory are shown. For example, the rusty ZIKZ has no trailer height.
+
+#### New: wheel track per axle (from 7.5.2)
+- New **Wheel track · axle N** setting under **Suspension** (in metres). Positive moves the wheels **outwards**, negative inwards, the same on both sides.
+- A wider track gives **more stability** and keeps big wheels from hitting the body or fenders. The vehicle gets wider, so watch narrow passages.
+- Low / Medium / High = 0.1 / 0.2 / 0.3 m. Usual range −0.3 to 0.5 m; any value with no-limits mode.
+- It uses the same setting the game itself uses on the Step Pike (each wheel's `offset`). Axles that did not have it get it added when you save. Available on 136 of 207 vehicles (variants included), including the ZIKZ 605E (9 axles), Baikal 5916, Mtk Proseka 200 and Kronenwerk L34. Not shown on tracked vehicles, drum rollers or rail-mounted and stationary cranes.
+- Shows **live in the 3D viewer** (wheels move, overall width updates) and is saved in **My modifications**, so it is re-applied after a game update. **Restore vehicle** puts the factory value back.
+
+## 7.5.1
+
+### Español
+
+#### Nuevo: nivelación (#23)
+- Flechas a los lados delantero y trasero del vehículo en el visor 3D: **verdes** si queda nivelado de delante a detrás, **rojas** si no, con los grados.
+- La barra de cotas muestra **Nivelación (delante-detrás)**, por ejemplo `Morro arriba · 0,6° · delante +60 mm`, para saber qué lado subir o bajar y cuánto.
+- Se compara con el vehículo de fábrica, teniendo en cuenta la altura de la suspensión y el tamaño de las ruedas de delante y de detrás. Por debajo de 0,1° cuenta como nivelado.
+
+#### Nuevo: borrar en Mis modificaciones
+- Cada vehículo, mod integrado o receta importada tiene un botón **Borrar**, y cada cambio una papelera. Antes solo se podían desactivar o restaurar.
+- Después de **Comprobar**, el botón nuevo **Borrar de la receta lo que ya no existe** quita los vehículos o ajustes que el juego ya no tiene.
+- No cambia los archivos del juego, y antes se guarda una copia de la receta en `Documentos\RoadCraft_copias_pak\Mis_modificaciones`.
+
+#### Visor 3D
+- Ahora se ve el puente plegado del **Tayga 6455B Bridgelayer** y del **Vostok MU97 Ant Bridgelayer** (Restaurado y Oxidado).
+- La animación empieza **en pausa** para gastar menos recursos. El botón ▶ la pone en marcha.
+- Se quita el botón de encuadrar de arriba a la derecha (**Encuadrar** sigue abajo). El botón ▶ / ❚❚ es más grande y tiene el aspecto del resto de botones.
+
+### English
+
+#### New: level check (#23)
+- Arrows on the front and rear sides of the vehicle in the 3D viewer: **green** when it is level front to rear, **red** when it is not, with the angle in degrees.
+- The dimensions bar shows **Level (front-rear)**, for example `Nose up · 0.6° · front +60 mm`, so you know which end to raise or lower and by how much.
+- It compares with the factory vehicle, taking the front and rear suspension heights and wheel sizes into account. Under 0.1° counts as level.
+
+#### New: delete from My modifications
+- Every vehicle, integrated mod or imported recipe has a **Delete** button, and every change a bin icon. Before, you could only disable or restore them.
+- After **Check**, the new **Delete what no longer exists from the recipe** button removes vehicles or settings the game no longer has.
+- Game files are not changed, and a copy of the recipe is saved first in `Documents\RoadCraft_copias_pak\Mis_modificaciones`.
+
+#### 3D viewer
+- The folded bridge of the **Tayga 6455B Bridgelayer** and the **Vostok MU97 Ant Bridgelayer** (Restored and Rusty) is now shown.
+- The animation starts **paused** to save resources. The ▶ button starts it.
+- The top-right fit button is gone (**Fit** stays at the bottom). The ▶ / ❚❚ button is larger and matches the other buttons.
+
 ## 7.5.0
 
 ### Español

@@ -28,8 +28,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 | | |
 |---|---|
 | **Vehicle library** | All vehicles and trailers, filtered by type (scouts, cargo, forestry, road works, cranes…) and state (new, restored, rusty, modified). |
-| **3D viewer** | Real game model on a turntable, jump to cab or each axle, measurements (width, height, wheelbase, ride height). |
-| **Parameter inspector** | Engine, fuel, suspension, transmission, steering, traction and work equipment, with the allowed range and quick presets (Low / Medium / High). |
+| **3D viewer** | Real game model on a turntable, jump to cab or each axle, measurements (width, height, wheelbase, ride height) and a level check (front-rear) with green / red arrows. |
+| **Parameter inspector** | Engine, fuel, suspension (also per axle and trailer), wheel track per axle, transmission, steering, drive per axle and work equipment, with the allowed range and quick presets (Low / Medium / High). |
 | **Wheels & tires** | Use any tire from any vehicle. Shows visible width, diameter and grip width, “widest first” sorting, and how much the vehicle rises with bigger wheels. |
 | **My modifications** | Everything you save is kept as a recipe: re-apply it after a game update, check it, roll back, import or export. “Original” and “Restore all original” use the factory values stored for each vehicle, and Roadforge keeps a verified factory copy of the game automatically. |
 | **Mods** | Drop the Nexus `.zip` as downloaded. Backup before install, on/off switch, clash check, and your own changes are re-applied on top. |
@@ -59,8 +59,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 
 If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
 
-1. Download **Roadforge_7.5.0.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.5.0.exe`.
+1. Download **Roadforge_7.5.3.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.5.3.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -80,7 +80,7 @@ The installer is **not code-signed**, so Windows SmartScreen or your antivirus m
 
 **Roadforge** es un editor para **ROADCRAFT** en Windows. Recorre todos los vehículos del juego, míralos en un visor 3D con sus medidas reales y ajusta motor, suspensión, transmisión, ruedas, neumáticos y equipo de trabajo; después lo aplicas todo al juego con un clic. También instala mods de Nexus sin perder tus cambios y edita tus partidas de forma segura.
 
-Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → Muy grande) y en español o inglés.
+Interfaz de acero de alto contraste con tres temas (Forge Industrial, Forge Engineering y Steel Hangar), tamaño de texto ajustable (Pequeño → Muy grande) y en español o inglés.
 
 > Basado en [Auralis RoadCraft Studio](https://github.com/OscarD0823/auralis-roadcraft) de **@OscarD0823** (licencia MIT). Roadforge tiene interfaz propia y muchas funciones nuevas, pero conserva el visor 3D y algunas ventanas del original. Más en [NOTICE.md](NOTICE.md).
 
@@ -89,8 +89,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 | | |
 |---|---|
 | **Biblioteca** | Todos los vehículos y tráileres, con filtros por tipo (exploradores, carga, forestal, obras viales, grúas…) y estado (nuevo, restaurado, oxidado, modificado). |
-| **Visor 3D** | El modelo real del juego en una plataforma giratoria, saltos a la cabina o a cada eje y cotas (ancho, alto, distancia entre ejes, altura de suspensión). |
-| **Inspector de parámetros** | Motor, combustible, suspensión, transmisión, dirección, tracción y equipo de trabajo, con el rango permitido y valores rápidos (Poco / Medio / Alto). |
+| **Visor 3D** | El modelo real del juego en una plataforma giratoria, saltos a la cabina o a cada eje y cotas (ancho, alto, distancia entre ejes, altura de suspensión), con nivelación delante-detrás y flechas verdes / rojas. |
+| **Inspector de parámetros** | Motor, combustible, suspensión (también por eje y del remolque), separación de ruedas por eje, transmisión, dirección, tracción por eje y equipo de trabajo, con el rango permitido y valores rápidos (Poco / Medio / Alto). |
 | **Ruedas y neumáticos** | Usa el neumático de cualquier vehículo. Muestra ancho visible, diámetro y ancho de agarre, orden «Más anchos primero» y cuánto sube el vehículo con ruedas mayores. |
 | **Mis modificaciones** | Todo lo que guardas queda como receta: vuelve a aplicarlo tras una actualización del juego, compruébalo, vuelve a la copia anterior, impórtalo o expórtalo. «Original» y «Restaurar todo el original» usan los valores de fábrica guardados de cada vehículo, y Roadforge guarda sola una copia de fábrica verificada del juego. |
 | **Mods** | Suelta el `.zip` de Nexus tal cual. Copia de seguridad antes de instalar, interruptor para activar o desactivar, aviso de choques y tus cambios se vuelven a aplicar encima. |
@@ -119,8 +119,8 @@ Interfaz oscura en gris y ámbar, con tamaño de texto ajustable (Pequeño → M
 
 Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
 
-1. Descarga **Roadforge_7.5.0.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.5.0.exe`.
+1. Descarga **Roadforge_7.5.3.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.5.3.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.
