@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('rcss', {
   state: () => ipcRenderer.invoke('rcss:state'), check: () => ipcRenderer.invoke('rcss:check'),
   apply: () => ipcRenderer.invoke('rcss:apply'), restore: () => ipcRenderer.invoke('rcss:restore'),
   disableMissing: () => ipcRenderer.invoke('rcss:disable-missing'),
+  removeOps: items => ipcRenderer.invoke('rcss:remove', items), removeMissing: () => ipcRenderer.invoke('rcss:remove-missing'),
   keepGame: () => ipcRenderer.invoke('rcss:keep-game'),
   restoreFactory: scope => ipcRenderer.invoke('rcss:restore-factory', scope),
   toggle: (i, d) => ipcRenderer.invoke('rcss:toggle', i, d), toggleGroup: (idxs, d) => ipcRenderer.invoke('rcss:toggle-group', idxs, d),

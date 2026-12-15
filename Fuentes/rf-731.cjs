@@ -37,8 +37,9 @@ function wheelSlots(text) {
   for (let i = start + 1; i < lines.length; i++) {
     const l = lines[i];
     if (/^      \]/.test(l)) break;
-    if (/^         \{\s*$/.test(l)) { cur = { index: out.length, geom: '', steer: undefined }; out.push(cur); continue; }
+    if (/^         \{\s*$/.test(l)) { cur = { index: out.length, geom: '', steer: undefined, right: false }; out.push(cur); continue; }
     if (!cur) continue;
+    if (/^            isRightSided\s+=\s+True\s*$/i.test(l)) cur.right = true;
     let m = /^            geomName\s+=\s+"([^"]*)"/.exec(l); if (m) cur.geom = m[1];
     m = /^            steeringAngle\s+=\s+(-?[\d.]+(?:e-?\d+)?)\s*$/i.exec(l); if (m) cur.steer = Number(m[1]);
   }
@@ -170,6 +171,75 @@ function torqueSpecs(text) {
   });
 }
 
-function specs(text) { return STATIC.concat(steerSpecs(text), gearRangeSpecs(text), torqueSpecs(text)); }
+// 7.5.2: separación de ruedas por eje (ancho de vía). offset.x de wheelSlotWithDescs: izquierdas +, derechas − (hacia fuera).
+// El juego lo usa así en el Step 39331 Pike Jollier y el Pike Light Transporter (±0,2 m). Probado por JO en el Wayfarer grúa.
+function trackSpecs(text) {
+  if (/prop_truck_track|trackBody|track_particles/.test(String(text))) return [];
+  // grúas sobre raíles y fijas: no se mueven por carretera
+  if (/\bisStaticTruck\s*=\s*True\b|RAILROAD_CRANE|TOWER_CRANE_RAILED|STATIONARY/i.test(String(text))) return [];
+  const slots = wheelSlots(text).filter(s => /wheel/i.test(s.geom) && !/fake|roller/i.test(s.geom));
+  if (!slots.length) return [];
+  const groups = new Map();
+  const tkey = g => { const m = /^(.*wheel_?)([fmr])[lr](\d*)$/i.exec(g); return m ? (m[1] + m[2] + m[3]).toLowerCase() : axleKey(g); };
+  for (const s of slots) { const k = tkey(s.geom); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+  if (groups.size > 12) return [];
+  const rank = k => /trailer/.test(k) ? 3 : /front|wheel_?f\d*$/.test(k) ? 0 : /middle|mid|center|centre|wheel_?m\d*$/.test(k) ? 1 : /rear|back|wheel_?r\d*$/.test(k) ? 2 : 1;
+  const numOf = k => Number((/(\d+)(?!.*\d)/.exec(k) || [0, 0])[1]);
+  const ordered = [...groups.entries()].map((g, i) => ({ g, i })).sort((a, b) => rank(a.g[0]) - rank(b.g[0]) || numOf(a.g[0]) - numOf(b.g[0]) || a.i - b.i).map(x => x.g);
+  const out = []; let n = 0;
+  for (const [key, list] of ordered) {
+    n++;
+    const left = list.filter(s => !s.right), right = list.filter(s => s.right);
+    if (!left.length || !right.length) continue;
+    const slotPath = i => ['properties', 'prop_truck_rb', `wheelSlotWithDescs[${i}]`, 'offset'];
+    out.push({
+      id: 'rfTrack_' + key.replace(/[^a-z0-9_]/g, '_'), path: slotPath(left[0].index), field: 'x',
+      labelKey: `rfTrackAxle:${n}:${key}:${left.map(s => s.geom).join(',')}:${right.map(s => s.geom).join(',')}`,
+      helpKey: 'rfTrackHelp', groupKey: 'suspension', unit: 'm', rfStep: 0.01,
+      factors: [1, 1, 1], safeFactors: [1, 1], absoluteRange: [-0.3, 0.5], recommendedAbsolute: [0.1, 0.2, 0.3],
+      virtualDefault: 0, rfLinkCaptured: true,
+      linkedParameters: left.slice(1).map(s => ({ path: slotPath(s.index), field: 'x' }))
+        .concat(right.map(s => ({ path: slotPath(s.index), field: 'x', rfMirror: true }))),
+    });
+  }
+  return out;
+}
 
-module.exports = { STATIC, specs, steerSpecs, gearRangeSpecs, torqueSpecs, wheelSlots, wheelTorques, axleKey };
+// 7.5.3: suspensión del remolque. Los vehículos con suspensión por ejes tienen en suspensionCollectionMap
+// una entrada Trailer/Trailer2/Trail con el índice de su bloque en suspensionAxleCollection.
+function suspensionMap(text) {
+  const lines = String(text).split(/\r?\n/);
+  let inRb = false, inMap = false, name = null; const out = [];
+  for (const l of lines) {
+    if (/^   \S/.test(l)) { inRb = /^   prop_truck_rb\s+=\s+\{\s*$/.test(l); inMap = false; }
+    if (!inRb) continue;
+    if (/^      suspensionCollectionMap\s+=\s+\{\s*$/.test(l)) { inMap = true; continue; }
+    if (!inMap) continue;
+    if (/^      \}/.test(l)) break;
+    let m = /^         (\w+)\s+=\s+\{\s*$/.exec(l); if (m) { name = m[1]; continue; }
+    m = /^            __value\s+=\s+(\d+)\s*$/.exec(l); if (m && name) { out.push({ name, index: Number(m[1]) }); name = null; }
+  }
+  return out;
+}
+function trailerSuspensionSpecs(text) {
+  if (/prop_truck_track|trackBody|track_particles/.test(String(text))) return [];
+  const trailers = suspensionMap(text).filter(x => /^trail/i.test(x.name));
+  const out = [];
+  trailers.forEach((t, k) => {
+    const n = trailers.length > 1 ? k + 1 : 0;
+    const path = ['properties', 'prop_truck_rb', `suspensionAxleCollection[${t.index}]`];
+    out.push(
+      { id: `rfTrailerSuspHeight_${t.name}`, path, field: 'height', labelKey: `rfTrailerSusp:height:${n}`, helpKey: 'rfTrailerSuspHelp', groupKey: 'suspension', axleName: t.name, unit: 'm',
+        factors: [1.1, 1.25, 1.5], safeFactors: [0.5, 2], absoluteRange: [0, 1.5] },
+      { id: `rfTrailerSuspStrength_${t.name}`, path, field: 'strength', labelKey: `rfTrailerSusp:strength:${n}`, helpKey: 'rfTrailerSuspHelp', groupKey: 'suspension', axleName: t.name,
+        factors: [1.06, 1.14, 1.22], safeFactors: [0.4, 3] },
+      { id: `rfTrailerSuspDamping_${t.name}`, path, field: 'damping', labelKey: `rfTrailerSusp:damping:${n}`, helpKey: 'rfTrailerSuspHelp', groupKey: 'suspension', axleName: t.name,
+        factors: [1.04, 1.09, 1.15], safeFactors: [0.3, 8] },
+    );
+  });
+  return out;
+}
+
+function specs(text) { return STATIC.concat(steerSpecs(text), gearRangeSpecs(text), torqueSpecs(text), trailerSuspensionSpecs(text), trackSpecs(text)); }
+
+module.exports = { STATIC, specs, steerSpecs, gearRangeSpecs, torqueSpecs, trackSpecs, trailerSuspensionSpecs, suspensionMap, wheelSlots, wheelTorques, axleKey };

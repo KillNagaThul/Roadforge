@@ -799,3 +799,28 @@ html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
 #rf select option:checked{background:rgba(255,190,70,.14);color:var(--y2);font-weight:600}
 #rf select option:hover,#rf select option:focus-visible{background:var(--brass);color:var(--brass-fg);outline:none}
 #rf select option:disabled{color:var(--line);background:transparent}
+
+/* 7.5.1 · Borrar en «Mis modificaciones» */
+.rf-grp .h button.rf-del{all:unset;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--fieldline);background:var(--field);color:var(--mut);font-size:12px;cursor:pointer}
+.rf-op button.rf-del{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid var(--fieldline);background:var(--field);color:var(--mut);cursor:pointer}
+.rf-grp .h button.rf-del:hover,.rf-op button.rf-del:hover,.rf-ghost.rf-del-txt:hover{color:#ff8a7a;border-color:#c0504a;background:rgba(192,80,74,.14)}
+.rf-grp .h button.rf-del:focus-visible,.rf-op button.rf-del:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* 7.5.1 · botón de animación del visor: mismo aspecto que «Perspectiva 3D», más grande (ocupa el sitio del antiguo ⤢) */
+#rf-view .drive-tools button.rf-motion{display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:76px;max-width:none;padding:0 16px;color:var(--y2);background:var(--ybg);border:1px solid var(--ybd);border-radius:6px;font-size:15px;font-weight:700;line-height:1;letter-spacing:-1px;cursor:pointer}
+#rf-view .drive-tools button.rf-motion:hover{filter:brightness(1.15)}
+#rf-view .drive-tools button.rf-motion:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* 7.5.1 · issue #23: nivelación delante-detrás en el visor */
+.rf-level{position:absolute;inset:0;pointer-events:none;z-index:3}
+.rf-level svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rf-level svg line{stroke-width:3;stroke-linecap:round}
+.rf-level svg line.g{stroke-width:1.5;stroke-dasharray:5 6;opacity:.55}
+.rf-level.ok svg line,.rf-level.ok svg path{stroke:#3ecf6e;fill:#3ecf6e}
+.rf-level.bad svg line,.rf-level.bad svg path{stroke:#ff5a4f;fill:#ff5a4f}
+.rf-level svg path{stroke-width:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.rf-level-tag{position:absolute;transform:translateX(-50%);padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;background:rgba(14,15,16,.85);border:1px solid currentColor;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rf-level.ok .rf-level-tag{color:#3ecf6e}.rf-level.bad .rf-level-tag{color:#ff5a4f}
+.rf-lvl-ok{color:#3ecf6e}.rf-lvl-bad{color:#ff5a4f}
+#rf .rf-dims-bar:has(> div:nth-child(5)){grid-template-columns:repeat(4,1fr) 1.7fr}
+#rf .rf-dims-bar b span.rf-lvl-ok,#rf .rf-dims-bar b span.rf-lvl-bad{font-size:13px;font-weight:600;display:inline}
+#rf .rf-dims-bar b span.rf-lvl-ok{color:#3ecf6e}#rf .rf-dims-bar b span.rf-lvl-bad{color:#ff5a4f}
+#rf .rf-dims-xs .rf-dims-bar b span.rf-lvl-ok,#rf .rf-dims-xs .rf-dims-bar b span.rf-lvl-bad{display:inline}
