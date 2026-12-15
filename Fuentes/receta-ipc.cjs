@@ -28,6 +28,12 @@ function register(electron, ctx) {
     if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
     return A.disableMissingSettings(target, recipe(), ctx.userData);
   }));
+  ipcMain.handle('rcss:remove', wrap((ev, items) => A.removeOps(recipe(), ctx.userData, items)));
+  ipcMain.handle('rcss:remove-missing', wrap(() => {
+    const target = game();
+    if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
+    return A.removeMissingSettings(target, recipe(), ctx.userData);
+  }));
   ipcMain.handle('rcss:keep-game', wrap(() => {
     const target = game();
     if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));

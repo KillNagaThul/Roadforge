@@ -128,8 +128,8 @@ function opLabel(op, locale) {
     if (side || ax) n = n + side + ax;
     return n + gear + wheel + ': ' + op.value.replace(/^"|"$/g, '');
   }
-  const PIEZAS = { prop_field_service_truck: L("Servicio de campo", "Field service"), prop_mobile_recover_target: L("Recuperar vehículos", "Vehicle recovery"), prop_mobile_resource_storage: L("Almacén de recursos (zona de recursos)", "Resource storage (resource zone)"), prop_truck_extrusion_scanner: L("Escáner de terreno", "Terrain scanner"), prop_truck_view_winch_controller: L("Control del cabrestante", "Winch control"), prop_truck_view_actions_mapper: L("Menú de acciones (recuperar, zona de recursos, cabrestante…)", "Actions menu (recovery, resource zone, winch…)"), RecoveryMarker: L("Marcador de recuperación", "Recovery marker"), RecoveryOffscreenMarker: L("Marcador de recuperación fuera de pantalla", "Off-screen recovery marker"), ResourceStorage: L("Punto de uso del almacén de recursos", "Resource storage access point"), TruckWinchUnit: L("Red: cabrestante", "Network: winch"), TruckMobileBaseUnit: L("Red: base móvil", "Network: mobile base"), centerOfMassOffset: L("Centro de gravedad", "Center of gravity") };
-  const CAMPOS = { recoveryTargetDetails: L("recuperación", "recovery"), resourceStorageAccessDetails: L("almacén de recursos", "resource storage"), prop_objective_scanner: L("escáner", "scanner"), objectiveScanner: L("escáner", "scanner"), centerOfMassOffset: L("centro de gravedad", "center of gravity") };
+  const PIEZAS = { offset: L("Separación de rueda", "Wheel offset"), prop_field_service_truck: L("Servicio de campo", "Field service"), prop_mobile_recover_target: L("Recuperar vehículos", "Vehicle recovery"), prop_mobile_resource_storage: L("Almacén de recursos (zona de recursos)", "Resource storage (resource zone)"), prop_truck_extrusion_scanner: L("Escáner de terreno", "Terrain scanner"), prop_truck_view_winch_controller: L("Control del cabrestante", "Winch control"), prop_truck_view_actions_mapper: L("Menú de acciones (recuperar, zona de recursos, cabrestante…)", "Actions menu (recovery, resource zone, winch…)"), RecoveryMarker: L("Marcador de recuperación", "Recovery marker"), RecoveryOffscreenMarker: L("Marcador de recuperación fuera de pantalla", "Off-screen recovery marker"), ResourceStorage: L("Punto de uso del almacén de recursos", "Resource storage access point"), TruckWinchUnit: L("Red: cabrestante", "Network: winch"), TruckMobileBaseUnit: L("Red: base móvil", "Network: mobile base"), centerOfMassOffset: L("Centro de gravedad", "Center of gravity") };
+  const CAMPOS = { offset: L("separación de rueda", "wheel offset"), recoveryTargetDetails: L("recuperación", "recovery"), resourceStorageAccessDetails: L("almacén de recursos", "resource storage"), prop_objective_scanner: L("escáner", "scanner"), objectiveScanner: L("escáner", "scanner"), centerOfMassOffset: L("centro de gravedad", "center of gravity") };
   if (op.kind === 'insertBlock' || op.kind === 'graftNode') return L("Pieza añadida: ", "Part added: ") + (PIEZAS[op.name] || (/^(PlaySound|OnWinch)/.test(op.name) ? L("sonido del cabrestante", "winch sound") : op.name));
   if (op.kind === 'replaceNode') { const k = op.path[op.path.length - 1]; return L("Pieza sustituida: ", "Part replaced: ") + (PIEZAS[k] || k); }
   if (op.kind === 'ensureLeaf') { const par = op.parent[op.parent.length - 1]; const where = /truck_info|truck_library/.test(op.file) ? L("Ficha de garaje", "Garage entry") : L("Ajuste", "Setting"); return where + ' (' + (CAMPOS[par] || par) + '): ' + op.name + ' = ' + op.value; }
@@ -240,6 +240,36 @@ function disableMissingSettings(gameDir, recipe, userData, { backupRoot = backup
   E.saveRecipe(recipeFile, next);
   if (mirrorRecipe) mirror(userData);
   return { count: missing.size, backup };
+}
+
+// 7.5.1: borrar de la receta. Solo cambia la receta (con copia); los archivos del juego no se tocan.
+function backupRecipe(userData, backupRoot, tag) {
+  const folder = path.join(backupRoot, 'Mis_modificaciones');
+  fs.mkdirSync(folder, { recursive: true });
+  const file = path.join(folder, tag + '-' + stamp() + '-' + randomUUID().slice(0, 8) + '.json');
+  fs.copyFileSync(recipePath(userData), file, fs.constants.COPYFILE_EXCL);
+  return file;
+}
+function removeOps(recipe, userData, items, { backupRoot = backupsRoot() } = {}) {
+  if (!Array.isArray(items) || !items.length) return { count: 0, backup: null };
+  const drop = new Set();
+  for (const it of items) {
+    const op = recipe.ops[Number(it && it.i)];
+    if (!op || E.opKey(op) !== String(it.key)) throw new Error('La receta cambió. Vuelve a intentarlo.');
+    drop.add(op);
+  }
+  const backup = backupRecipe(userData, backupRoot, 'antes-de-borrar');
+  save(userData, { ...recipe, ops: recipe.ops.filter(op => !drop.has(op)) });
+  return { count: drop.size, backup };
+}
+function removeMissingSettings(gameDir, recipe, userData, { backupRoot = backupsRoot() } = {}) {
+  const pak = pakOf(gameDir);
+  const { report } = E.run(pak, recipe, { dryRun: true, blockedFiles: require('./mods-app.cjs').activeVehicleFiles(gameDir) });
+  const drop = new Set(report.filter(row => row.status === 'no-encontrado' || row.status === 'falta-archivo').map(row => row.op).filter(Boolean));
+  if (!drop.size) return { count: 0, backup: null };
+  const backup = backupRecipe(userData, backupRoot, 'antes-de-borrar-no-encontrados');
+  save(userData, { ...recipe, ops: recipe.ops.filter(op => !drop.has(op)) });
+  return { count: drop.size, backup };
 }
 
 function latestBackup() {
@@ -496,7 +526,7 @@ function restoreFactory(gameDir, source, recipe, userData, {
 }
 
 // Piezas nuevas que el editor sabe añadir (centro de gravedad): se registran como pieza + ajustes
-const ADDABLE = new Set(['centerOfMassOffset', 'steeringAngle', 'rootOffsetPosition', 'torqueType', 'isDoubleTire']);
+const ADDABLE = new Set(['centerOfMassOffset', 'steeringAngle', 'rootOffsetPosition', 'torqueType', 'isDoubleTire', 'offset']);
 function structuralOps(file, before, after, extra) {
   const LA = E.splitLines(before), LB = E.splitLines(after);
   const ra = E.parse(LA), rb = E.parse(LB);
@@ -605,4 +635,4 @@ function adoptGame(gameDir, recipe, userData, { backupRoot = backupsRoot(), mirr
   return { adopted, removed, paused, backup };
 }
 
-module.exports = { adoptGame, factoryRestoreGameRunning, findGame, isGameDir, pakOf, gameRunning, loadOrInit, save, recipePath, describe, status, check, disableMissingSettings, apply, restoreLast, restoreFactory, looseVehicleFiles, latestBackup, backupsRoot, mirrorDir, mirrorFile, recordWrite, sig, E };
+module.exports = { removeOps, removeMissingSettings, adoptGame, factoryRestoreGameRunning, findGame, isGameDir, pakOf, gameRunning, loadOrInit, save, recipePath, describe, status, check, disableMissingSettings, apply, restoreLast, restoreFactory, looseVehicleFiles, latestBackup, backupsRoot, mirrorDir, mirrorFile, recordWrite, sig, E };

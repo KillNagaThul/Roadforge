@@ -80,12 +80,17 @@ Object.assign(HEIGHT_LABELS, {
   rfTqNone: ['Sin tracción (none)', 'Not driven (none)'],
   rfTorqueHelp: ['Qué hace el motor con las ruedas de este eje. «Siempre con tracción» las mueve siempre (así vienen las traseras); «Solo con la tracción total» solo cuando la tracción total está puesta, y si el vehículo no tiene tracción total no las mueve nunca; «Sin tracción», nunca. Para que un vehículo sin tracción total lleve tracción delante, usa «Siempre con tracción». Experimental.', 'What the engine does with this axle\'s wheels. «Always driven» always drives them (rear axles come like this); «Only with all-wheel drive» drives them only with AWD on, so on a vehicle without AWD they are never driven; «Not driven» never does. To drive the front axle of a vehicle without AWD, use «Always driven». Experimental.'],
   rfGearRangeHelp: ['Velocidad a la que la caja automática cambia de marcha. La mínima de una marcha suele ser la máxima de la anterior. Al cambiar la velocidad de una marcha se recalculan solas (redondeadas a 0,1 km/h); aquí puedes escribirlas a mano.', 'Speed at which the automatic gearbox shifts. A gear\'s minimum is usually the previous gear\'s maximum. Changing a gear speed recalculates them (rounded to 0.1 km/h); here you can type them yourself.'],
+  rfTrailerSuspHelp: ['Suspensión de los ejes del remolque. Es independiente de la delantera y la trasera del camión. La altura sube o baja el remolque; la fuerza lo hace más duro; la amortiguación frena los rebotes.', 'Suspension of the trailer axles, separate from the truck\'s front and rear. Height raises or lowers the trailer; strength makes it stiffer; damping reduces bouncing.'],
+  rfTrackHelp: ['Separa las ruedas de este eje hacia fuera (positivo) o hacia dentro (negativo), igual por los dos lados. Más separación = más estabilidad y las ruedas grandes no chocan con la carrocería, pero el vehículo es más ancho. El juego lo usa en algunos vehículos (Step Pike). En los ejes que no lo tenían se añade al guardar.', 'Moves this axle\'s wheels outwards (positive) or inwards (negative), the same on both sides. A wider track = more stability and big wheels stop hitting the body, but the vehicle gets wider. The game uses it on some vehicles (Step Pike). Axles that did not have it get the setting added when you save.'],
   rfSteerHelp: ['Ángulo de giro de las ruedas de este eje. Negativo = giran al contrario (por ejemplo, ejes traseros). En los ejes que no giraban se añade el ajuste al guardar. Experimental: pruébalo en una copia.', 'Steering angle of this axle\'s wheels. Negative = they turn the opposite way (for example rear axles). Axles that did not steer get the setting added when you save. Experimental: test it on a copy.'],
 });
 function rfSteerLabel(k) { const [, n, key] = k.split(':'); const nm = String(key || '').replace(/^(bone)?wheel_?/, '').replace(/([a-z])(\d)/g, '$1 $2').replace(/_/g, ' ').replace(/\b0+(\d)/g, '$1').trim(); const tr = { front: L('delantero', 'front'), rear: L('trasero', 'rear'), middle: L('central', 'middle'), truck: L('camión', 'truck'), trailer: L('remolque', 'trailer'), semitrailer: L('semirremolque', 'semitrailer') }; return `${L('Ángulo de giro · eje', 'Steering angle · axle')} ${n}${nm ? ' (' + nm.split(' ').map(w => tr[w] ?? w).join(' ') + ')' : ''}`; }
 function rfTorqueLabel(k) { const [, n, key] = k.split(':'); const tr = { F: L('delantero', 'front'), R: L('trasero', 'rear'), M: L('central', 'middle'), truck: L('camión', 'truck'), trailer: L('remolque', 'trailer'), semitrailer: L('semirremolque', 'semitrailer') }; const nm = String(key || '').replace(/^bone_?/, '').replace(/^wheel_?/, '').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/_/g, ' ').replace(/\b0+(\d)/g, '$1').trim(); return `${L('Tracción · eje', 'Drive · axle')} ${n}${nm ? ' (' + nm.split(' ').map(w => tr[w] ?? w).join(' ') + ')' : ''}`; }
+function rfTrackLabel(k) { const [, n, key] = k.split(':'); const nm = String(key || '').replace(/^(bone)?wheel_?/, '').replace(/([a-z])(\d)/g, '$1 $2').replace(/_/g, ' ').replace(/\b0+(\d)/g, '$1').trim(); const tr = { front: L('delantero', 'front'), rear: L('trasero', 'rear'), middle: L('central', 'middle'), truck: L('camión', 'truck'), trailer: L('remolque', 'trailer'), semitrailer: L('semirremolque', 'semitrailer'), f: L('1', '1'), r: L('2', '2') }; const one = { f: L('delantero', 'front'), m: L('central', 'middle'), r: L('trasero', 'rear') }; const ws = nm.split(' ').filter(Boolean); return `${L('Separación de ruedas · eje', 'Wheel track · axle')} ${n}${ws.length ? ' (' + (ws.length === 1 && one[ws[0]] ? one[ws[0]] : ws.map(w => tr[w] ?? w).join(' ')) + ')' : ''}`; }
+function rfTrackOffsets(e) { const out = {}; for (const p of e.parameters) { if (!String(p.id).startsWith('rfTrack_') || typeof p.labelKey !== 'string') continue; const a = numJS(curVal(e, p)), b = numJS(p.value); if (!isFinite(a) || !isFinite(b) || Math.abs(a - b) < 1e-6) continue; const [, , , L1, R1] = p.labelKey.split(':'); for (const g of String(L1 || '').split(',').filter(Boolean)) out[g.toLowerCase()] = a - b; for (const g of String(R1 || '').split(',').filter(Boolean)) out[g.toLowerCase()] = -(a - b); } return out; }
 function rfGearRangeLabel(k) { const [, n, w] = k.split(':'); return w === 'min' ? L(`${n}ª marcha · velocidad mínima`, `Gear ${n} · minimum speed`) : L(`${n}ª marcha · velocidad máxima`, `Gear ${n} · maximum speed`); }
-const t = k => typeof k === 'string' && k.startsWith('rfTorqueAxle:') ? rfTorqueLabel(k) : typeof k === 'string' && k.startsWith('rfGearRange:') ? rfGearRangeLabel(k) : typeof k === 'string' && k.startsWith('rfSteerAxle:') ? rfSteerLabel(k) : Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
+function rfTrailerSuspLabel(k) { const [, f, n] = k.split(':'); const x = Number(n) ? ' ' + n : ''; return f === 'height' ? L(`Altura de suspensión del remolque${x}`, `Trailer${x} suspension height`) : f === 'strength' ? L(`Fuerza de suspensión del remolque${x}`, `Trailer${x} suspension strength`) : L(`Amortiguación del remolque${x}`, `Trailer${x} suspension damping`); }
+const t = k => typeof k === 'string' && k.startsWith('rfTrailerSusp:') ? rfTrailerSuspLabel(k) : typeof k === 'string' && k.startsWith('rfTrackAxle:') ? rfTrackLabel(k) : typeof k === 'string' && k.startsWith('rfTorqueAxle:') ? rfTorqueLabel(k) : typeof k === 'string' && k.startsWith('rfGearRange:') ? rfGearRangeLabel(k) : typeof k === 'string' && k.startsWith('rfSteerAxle:') ? rfSteerLabel(k) : Object.hasOwn(HEIGHT_LABELS,k) ? L(...HEIGHT_LABELS[k]) : V ? V.t(S.locale, k) : k;
 
 // ------------------------------------------------------------------ borradores (mismo formato que antes)
 const DKEY = 'roadcraft-studio-recovery-v1';
@@ -460,7 +465,7 @@ function syncViewer() {
   const v = globalThis.__rfViewer;
   let res = null;
   if (v?.rfSet) {
-    try { res = v.rfSet({df, dr, wheels, wheelEditing: !!M?.wheels,
+    try { res = v.rfSet({df, dr, wheels, track: rfTrackOffsets(e), wheelEditing: !!M?.wheels,
       reference:originalReference, referenceColor:REFERENCE_COLORS[referenceColor][2], dims:showDims, lang:S.locale === 'en' ? 'en' : 'es',
       hf:pVal(e, ['frontSuspensionHeight', 'axleFrontHeight', 'axleSharedHeight']), hr:pVal(e, ['rearSuspensionHeight', 'axleRearHeight', 'axleSharedHeight'])}); }
     catch (err) { console.warn('rfSet',err); }
@@ -487,7 +492,7 @@ addEventListener('rf-viewer-ready', () => setTimeout(() => { const vw = globalTh
 addEventListener('rf-view', ev => { const v = ev.detail?.view || 'persp'; if (v !== view3d) { view3d = v; try { localStorage.setItem('rf.view3d', v); } catch {} } paintViewMenu(); });
 let viewer = null; // { key, el, app }
 function placeViewer(slot, e) {
-  const key = `${e.id}:${S.paint?.id ?? 'original'}:${S.viewerKey}:${S.locale}`;
+  const key = `${e.id}:${S.paint?.id ?? 'original'}:${S.viewerKey}:${S.locale}:${(e.parameters || []).filter(p => String(p.id).startsWith('rfTrack_')).map(p => p.value).join(',')}`;
   if (viewer && viewer.key === key) { slot.replaceWith(viewer.el); setTimeout(syncViewer, 0); return; }
   loadWheelRatio(e).then(syncViewer);
   if (viewer) { try { viewer.app.unmount(); } catch {} viewer.el.remove(); viewer = null; }
@@ -1038,8 +1043,8 @@ function renderRecipe(m) {
   const groups = gs.map(g => {
     const on = g.shown.filter(i => !i.disabled).length; const open = q || S.recipeOpen[g.name];
     const ent = entries().find(e => e.name.toLowerCase() === g.name.toLowerCase());
-    return `<div class="rf-grp"><div class="h"><input type="checkbox" data-grp="${esc(g.name)}" ${on ? 'checked' : ''} ${on && on < g.shown.length ? 'data-ind' : ''} aria-label="${L('Activar', 'Enable')} ${esc(g.displayName || g.name)}"><button data-act="grp" data-v="${esc(g.name)}" aria-expanded="${!!open}"><span class="ar">${open ? '▾' : '▸'}</span><span class="n">${esc(g.displayName || g.name)}</span><span class="rf-tag ${KIND[g.kind][0]}" style="font-size:11px">${esc(KIND[g.kind][1])}</span></button><span class="c">${on === g.shown.length ? '' : on + '/'}${g.shown.length} ${L(g.shown.length === 1 ? 'cambio' : 'cambios', g.shown.length === 1 ? 'change' : 'changes')}</span></div>` +
-      (open ? `<div class="it">${g.shown.map(i => { const [nm, val] = splitLabel(i); return `<label class="rf-op${i.disabled ? ' off' : ''}"><input type="checkbox" data-op="${i.i}" ${i.disabled ? '' : 'checked'}><span class="l">${esc(nm)}</span>${i.base != null && val ? `<span class="a">${esc(fmtRaw(i.base))}</span><span class="a">→</span>` : ''}<span class="b">${esc(val ? fmtRaw(i.value ?? val) : '')}</span>${i.kind === 'set' ? `<button type="button" class="rf-ghost" data-act="rc-factory-op" data-v="${i.i}" data-key="${esc(i.key)}">${L('Restaurar', 'Restore')}</button>` : ''}</label>`; }).join('')}${ent ? `<a data-act="open" data-v="${esc(ent.id)}" style="font-size:13px">${L('Ver en la ficha →', 'Open vehicle →')}</a> <button class="rf-ghost" data-act="rc-factory-vehicle" data-v="${esc(ent.id)}">${L('Restaurar vehículo', 'Restore vehicle')}</button>` : ''}</div>` : '') + `</div>`;
+    return `<div class="rf-grp"><div class="h"><input type="checkbox" data-grp="${esc(g.name)}" ${on ? 'checked' : ''} ${on && on < g.shown.length ? 'data-ind' : ''} aria-label="${L('Activar', 'Enable')} ${esc(g.displayName || g.name)}"><button data-act="grp" data-v="${esc(g.name)}" aria-expanded="${!!open}"><span class="ar">${open ? '▾' : '▸'}</span><span class="n">${esc(g.displayName || g.name)}</span><span class="rf-tag ${KIND[g.kind][0]}" style="font-size:11px">${esc(KIND[g.kind][1])}</span></button><span class="c">${on === g.shown.length ? '' : on + '/'}${g.shown.length} ${L(g.shown.length === 1 ? 'cambio' : 'cambios', g.shown.length === 1 ? 'change' : 'changes')}</span><button type="button" class="rf-del" data-act="rc-del-grp" data-v="${esc(g.name)}" title="${L('Borrar de Mis modificaciones', 'Delete from My modifications')}" aria-label="${L('Borrar', 'Delete')} ${esc(g.displayName || g.name)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg><span>${L('Borrar', 'Delete')}</span></button></div>` +
+      (open ? `<div class="it">${g.shown.map(i => { const [nm, val] = splitLabel(i); return `<label class="rf-op${i.disabled ? ' off' : ''}"><input type="checkbox" data-op="${i.i}" ${i.disabled ? '' : 'checked'}><span class="l">${esc(nm)}</span>${i.base != null && val ? `<span class="a">${esc(fmtRaw(i.base))}</span><span class="a">→</span>` : ''}<span class="b">${esc(val ? fmtRaw(i.value ?? val) : '')}</span>${i.kind === 'set' ? `<button type="button" class="rf-ghost" data-act="rc-factory-op" data-v="${i.i}" data-key="${esc(i.key)}">${L('Restaurar', 'Restore')}</button>` : ''}<button type="button" class="rf-del sm" data-act="rc-del-op" data-v="${i.i}" data-key="${esc(i.key)}" title="${L('Borrar este cambio de la receta', 'Delete this change from the recipe')}" aria-label="${L('Borrar', 'Delete')}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></label>`; }).join('')}${ent ? `<a data-act="open" data-v="${esc(ent.id)}" style="font-size:13px">${L('Ver en la ficha →', 'Open vehicle →')}</a> <button class="rf-ghost" data-act="rc-factory-vehicle" data-v="${esc(ent.id)}">${L('Restaurar vehículo', 'Restore vehicle')}</button>` : ''}</div>` : '') + `</div>`;
   }).join('');
   m.innerHTML = unlNote + `<div class="rf-stack" style="gap:16px"><div class="rf-title" style="margin:0"><div><h1>${L('Mis modificaciones', 'My modifications')}</h1><div class="rf-sub">${L('Todo lo que guardas en el editor queda aquí y se puede volver a aplicar si el juego se actualiza.', 'Everything you save is kept here and can be re-applied after a game update.')}</div></div><div class="rf-row"><button class="rf-ghost" data-act="rc-import">${L('Importar receta', 'Import recipe')}</button><button class="rf-ghost" data-act="rc-export">${L('Exportar', 'Export')}</button></div></div>` +
     hero + modList + (S.recipeResult || '') +
@@ -1053,6 +1058,7 @@ function recipeResultHtml(res, title) {
   const tag = { 'mod-activo': L('Mod activo','Mod active'), 'falta-archivo': L('Vehículo no está', 'Vehicle missing'), 'no-encontrado': L('Ajuste no existe', 'Setting missing'), 'tipo-distinto': L('Tipo distinto', 'Different type'), error: 'Error' };
   return `<div class="rf-box"><h3>${esc(title)}</h3><div class="rf-stats"><div class="rf-stat"><b>${s.aplicado}</b>${title.startsWith(L('Compro', 'Check')) ? L('por aplicar', 'to apply') : L('aplicados', 'applied')}</div><div class="rf-stat"><b>${s['ya-estaba']}</b>${L('ya estaban', 'already there')}</div><div class="rf-stat"><b>${s.otros}</b>${L('no se pueden aplicar', 'cannot apply')}</div><div class="rf-stat"><b>${s.archivos}</b>${L('archivos del juego', 'game files')}</div></div>` +
     (issues.some(row => row.status === 'no-encontrado') ? `<button class="rf-ghost" data-act="rc-disable-missing">${L('Desactivar ajustes no encontrados', 'Disable missing settings')}</button>` : '') +
+    (issues.some(row => row.status === 'no-encontrado' || row.status === 'falta-archivo') ? ` <button class="rf-ghost rf-del-txt" data-act="rc-del-missing">${L('Borrar de la receta lo que ya no existe', 'Delete what no longer exists from the recipe')}</button>` : '') +
     (!S.unlimited && res.report.some(row => row.range) ? `<button class="rf-ghost" data-act="rc-clean-range">${L('Limpiar ajustes fuera de rango', 'Remove out-of-range settings')}</button>` : '') +
     (S.unlimited && res.report.some(row => row.over || row.range) ? (n => `<p class="rf-small rf-overnote">${esc(L(`${n} ${n === 1 ? 'valor está' : 'valores están'} fuera del rango habitual, permitidos por el modo sin límites. Si apagas el modo en Ajustes, aquí aparecerá la opción de limpiarlos.`, `${n} ${n === 1 ? 'value is' : 'values are'} outside the usual range, allowed by no-limits mode. If you turn the mode off in Settings, the option to remove them will appear here.`))}</p>`)(res.report.filter(row => row.over || row.range).length) : '') +
     (res.backup ? `<p class="rf-small">${L('Copia del pak anterior en', 'Previous pak copy in')}: ${esc(res.backup)}</p>` : '') +
@@ -1484,6 +1490,41 @@ async function act(a, v, el) {
         toast('success', n ? L(`Se conserva lo del juego. Receta actualizada con tus cambios manuales: ${n} ajuste(s).`, `Current game files kept. Recipe updated with your manual changes: ${n} setting(s).`) : L('Se conserva lo del juego. La receta ya coincidía.', 'Current game files kept. The recipe already matched.')); }
       await loadRecipe();
       return render();
+    }
+    case 'rc-del-op':
+    case 'rc-del-grp': {
+      // 7.5.1: borrar de la receta (no toca el juego)
+      let items = [], what = '';
+      if (a === 'rc-del-op') {
+        const it = (S.recipe?.groups ?? []).flatMap(g => g.items).find(i => String(i.i) === String(v) && i.key === el.dataset.key); if (!it) return;
+        items = [{ i: it.i, key: it.key }]; what = `<p><b>${esc(it.label)}</b></p>`;
+      } else {
+        const g = recipeGroups().find(g => g.name === v); if (!g) return;
+        items = g.shown.map(i => ({ i: i.i, key: i.key }));
+        what = `<p><b>${esc(g.displayName || g.name)}</b> · ${items.length} ${L(items.length === 1 ? 'cambio' : 'cambios', items.length === 1 ? 'change' : 'changes')}${S.recipeQ.trim() ? ` ${L('(solo los que coinciden con la búsqueda)', '(only those matching the search)')}` : ''}</p>`;
+      }
+      if (!await ask(L('Borrar de Mis modificaciones', 'Delete from My modifications'), what +
+        `<p>${L('Se quita de la receta: ya no se aplicará ni aparecerá en esta lista. No cambia los archivos del juego: si ya estaba aplicado, el valor sigue en el juego. Si quieres volver al valor de fábrica, pulsa antes «Restaurar».', 'It is removed from the recipe: it will no longer be applied or listed here. Game files are not changed: if it was already applied, the value stays in the game. To go back to the factory value, use Restore first.')}</p>` +
+        `<p class="rf-small">${L('Antes se guarda una copia de la receta en Documentos\\RoadCraft_copias_pak\\Mis_modificaciones.', 'A copy of the recipe is saved first in Documents\\RoadCraft_copias_pak\\Mis_modificaciones.')}</p>`,
+        L('Borrar', 'Delete'))) return;
+      const r = await RCSS().removeOps(items);
+      if (!r.ok) fail(r.message); else toast('success', L('Borrados de la receta: ', 'Deleted from the recipe: ') + r.data.count);
+      await loadRecipe(); return render();
+    }
+    case 'rc-del-missing': {
+      if (!await ask(L('Borrar lo que ya no existe', 'Delete what no longer exists'),
+        `<p>${L('Se volverá a comprobar la receta y se borrarán los cambios de vehículos o ajustes que el juego ya no tiene. No se tocan los archivos del juego. Antes se guarda una copia de la receta.', 'Roadforge will check the recipe again and delete changes for vehicles or settings the game no longer has. Game files are not changed. The recipe is backed up first.')}</p>`,
+        L('Borrar', 'Delete'))) return;
+      busy(L('Comprobando la receta…', 'Checking the recipe…'));
+      try {
+        const result = await RCSS().removeMissing(); if (!result.ok) throw new Error(result.message);
+        const check = await RCSS().check(); if (!check.ok) throw new Error(check.message);
+        S.recipeResult = recipeResultHtml(check.data, L('Comprobación (archivos del juego intactos)', 'Check (game files unchanged)'));
+        toast('success', L('Borrados de la receta: ', 'Deleted from the recipe: ') + result.data.count);
+        await loadRecipe();
+      } catch (error) { fail(error); }
+      finally { busy(null); render(); }
+      return;
     }
     case 'rc-disable-missing': {
       if (!await ask(L('Desactivar ajustes no encontrados', 'Disable missing settings'),

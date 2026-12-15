@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.5.0
+# Fuentes y reconstrucción de Roadforge 7.5.3
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -80,3 +80,11 @@ Sobre las Fuentes 7.4.2 (cambios hechos directamente, sin script de parche):
 - `index-xm3nOg0u.js` (editor de ruedas): al elegir un neumático se copia su `isDoubleTire`; casilla «Rueda doble».
 - `rf-original-values.json`: regenerado con `gen_ref_731.cjs` sobre el PAK de fábrica (SHA-256 `492989db…`): 3009 valores nuevos (marchas y tracción).
 - El `app.asar` se reconstruye a partir del de la revisión 3 con `asar_reconstruir.py` (función `write`), sustituyendo esos 9 archivos.
+
+## 7.5.3
+
+Sobre la .vite del app.asar 7.5.2: `python3 patch_753_susp.py <.vite>` y después `node gen_ref_753.cjs <default_other.pak de fábrica o carpeta con sus .cls> <.vite/build>` (añade 33 valores de fábrica de la suspensión del remolque).
+
+- `index.cjs` (`readParameterValue`): los ajustes del bloque viejo `prop_truck_rb.suspensionSet` no se leen (y no salen en el inspector) cuando el vehículo tiene `suspensionCollectionMap`. En esos vehículos cada rueda apunta con `suspensionCollectionAxleIndex` a `suspensionAxleCollection`, que es lo único que lee el juego. 32 configuraciones (variantes y base incluidas).
+- `rf-731.cjs`: `suspensionMap()` y `trailerSuspensionSpecs()`: altura, fuerza y amortiguación de cada entrada `Trailer*`/`Trail` del mapa (ids `rfTrailerSusp<Campo>_<Nombre>`, con `axleName`). Solo los campos que trae el bloque. Sin orugas.
+- `rf-app.js`: nombres «… del remolque (N)» y ayuda `rfTrailerSuspHelp`. El visor ya sigue a `axleFrontHeight`/`axleRearHeight` porque el bloque viejo deja de existir en la lista.
