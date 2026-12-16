@@ -11,6 +11,7 @@ const path = require('path');
 let tray = null, win = null, main = null, icon = null, quitting = false, told = false, cfg = null;
 // Último estado visible de la ventana: maximizada o no, y su tamaño y posición sin maximizar.
 const last = { max: true, bounds: null };
+let restoring = false, restoreTimer = null;
 const cfgFile = () => path.join(app.getPath('userData'), 'bandeja.json');
 function load() {
   if (cfg) return cfg;
@@ -44,19 +45,30 @@ function ensureTray() {
   tray.on('right-click', async () => { try { tray.popUpContextMenu(await menu()); } catch {} });
 }
 function remember() {
-  if (!win || win.isDestroyed() || !win.isVisible() || win.isMinimized()) return;
-  last.max = win.isMaximized() || win.isFullScreen();
-  if (!last.max) last.bounds = win.getBounds();
+  // 7.5.5: mientras se restaura la ventana, Windows la pasa un momento por 1280 × 800 y al minimizar
+  // la lleva a −32000; esos tamaños y posiciones no se guardan.
+  if (restoring || !win || win.isDestroyed() || !win.isVisible() || win.isMinimized()) return;
+  const max = win.isMaximized() || win.isFullScreen();
+  if (max) { last.max = true; return; }
+  const b = win.getBounds();
+  if (b.x <= -10000 || b.y <= -10000 || b.width < 100 || b.height < 100) return;
+  last.max = false; last.bounds = b;
 }
 function show() {
   if (!win || win.isDestroyed()) return;
   const wasHidden = !win.isVisible() || win.isMinimized();
-  if (win.isMinimized()) win.restore();
   if (wasHidden) {
-    if (last.max) win.maximize();
-    else if (last.bounds) { if (win.isMaximized()) win.unmaximize(); win.setBounds(last.bounds); }
-  }
-  win.show();
+    const target = { max: last.max, bounds: last.bounds && { ...last.bounds } };
+    restoring = true; clearTimeout(restoreTimer);
+    if (win.isMinimized()) win.restore();
+    if (target.max) win.maximize();
+    else if (target.bounds) { if (win.isMaximized()) win.unmaximize(); win.setBounds(target.bounds); }
+    win.show();
+    if (!target.max && target.bounds) win.setBounds(target.bounds);
+    last.max = target.max; last.bounds = target.bounds;
+    // Windows puede mandar los últimos eventos de tamaño un poco después: se ignoran durante un momento.
+    restoreTimer = setTimeout(() => { restoring = false; remember(); }, 400);
+  } else win.show();
   win.focus();
   try { win.webContents.send('rf:tray', false); } catch {}
 }

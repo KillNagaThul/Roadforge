@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.5.4
+# Fuentes y reconstrucción de Roadforge 7.5.5
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -96,3 +96,7 @@ Sobre las Fuentes 7.5.3 (cambios hechos directamente, sin script de parche). Iss
 - `index.cjs`: la ventana principal se abre siempre maximizada (`ready-to-show` hace `maximize()` antes de `show()`). Al abrir Roadforge otra vez con él ya abierto (`second-instance`) se usa `show()` de `rf-tray.cjs`.
 - `rf-tray.cjs`: guarda el último estado visible de la ventana (maximizada o no, y su tamaño y posición) con los eventos `maximize`, `unmaximize`, `resize`, `move` y `show`. Al volver de la bandeja (clic, doble clic o «Abrir Roadforge») la ventana recupera ese estado. Antes volvía con el tamaño de 1280 × 800.
 - `package.json`: versión 7.5.4. El `app.asar` se reconstruye a partir del de la 7.5.3 con `asar_reconstruir.py` (función `write`), sustituyendo `index.cjs`, `rf-tray.cjs` y `package.json`.
+
+## 7.5.5
+
+Sobre las Fuentes 7.5.4. `rf-tray.cjs`: al volver de la bandeja, Windows pasa la ventana un momento por 1280 × 800 (al restaurarla) y por −32000 (al minimizarla). Esos eventos se guardaban como el último tamaño y la ventana perdía su tamaño y posición. Ahora se ignoran mientras se restaura (y 0,4 s después) y no se guardan posiciones fuera de la pantalla. `package.json`: versión 7.5.5; `app.asar` reconstruido igual que en la 7.5.4.

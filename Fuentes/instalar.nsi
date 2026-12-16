@@ -1,4 +1,4 @@
-; Roadforge 7.5.4 - NSIS installer
+; Roadforge 7.5.5 - NSIS installer
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
@@ -7,8 +7,8 @@ SetCompressor /SOLID lzma
 
 !define NAME "Roadforge"
 !define OLDNAME "RoadCraft Suite Studio"
-!define VER "7.5.4"
-!define VERC "7.5.4"
+!define VER "7.5.5"
+!define VERC "7.5.5"
 !define EXE "RoadCraft Suite Studio.exe"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoadCraft Suite Studio"
 
@@ -20,12 +20,12 @@ BrandingText "${NAME} ${VERC} - TCN Design Studio"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-VIProductVersion "7.5.4.0"
+VIProductVersion "7.5.5.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Roadforge"
-VIAddVersionKey /LANG=1033 "FileDescription" "Roadforge installer 7.5.4"
+VIAddVersionKey /LANG=1033 "FileDescription" "Roadforge installer 7.5.5"
 VIAddVersionKey /LANG=1033 "CompanyName" "TCN Design Studio (personal use)"
-VIAddVersionKey /LANG=1033 "ProductVersion" "7.5.4"
-VIAddVersionKey /LANG=1033 "FileVersion" "7.5.4"
+VIAddVersionKey /LANG=1033 "ProductVersion" "7.5.5"
+VIAddVersionKey /LANG=1033 "FileVersion" "7.5.5"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Personal use - based on Auralis RoadCraft Studio (MIT)"
 
 ; ---- Estilo Forge ----

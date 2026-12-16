@@ -1,5 +1,15 @@
 # Cambios / Changelog
 
+## 7.5.5
+
+### Español
+
+- **Tamaño y posición de la ventana** (issue #29): si cambias el tamaño de Roadforge y lo mueves por la pantalla, al volver de la bandeja se queda siempre igual, aunque lo mandes a la bandeja muchas veces. En la 7.5.4 volvía a veces con 1280 × 800 en la esquina.
+
+### English
+
+- **Window size and position** (issue #29): if you resize Roadforge and move it on the screen, it always comes back the same from the tray, however many times you send it there. In 7.5.4 it sometimes came back at 1280 × 800 in the corner.
+
 ## 7.5.4
 
 ### Español
