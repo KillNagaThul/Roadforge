@@ -1,5 +1,15 @@
 # Cambios / Changelog
 
+## 7.5.4
+
+### Español
+
+- **Tamaño de la ventana** (issue #29): Roadforge se abre siempre maximizado. Al volver de la bandeja del sistema recupera el tamaño que tenía antes de ocultarse: maximizado si lo estaba, o con el mismo tamaño y posición si lo habías cambiado. Antes volvía siempre con un tamaño pequeño fijo y había que agrandarlo.
+
+### English
+
+- **Window size** (issue #29): Roadforge always opens maximized. When it comes back from the system tray it keeps the size it had before it was hidden: maximized if it was, or the same size and position if you had changed them. It used to come back at a small fixed size that you had to enlarge.
+
 ## 7.5.3
 
 ### Español

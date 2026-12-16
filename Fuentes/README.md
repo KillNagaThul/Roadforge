@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.5.3
+# Fuentes y reconstrucción de Roadforge 7.5.4
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -88,3 +88,11 @@ Sobre la .vite del app.asar 7.5.2: `python3 patch_753_susp.py <.vite>` y despué
 - `index.cjs` (`readParameterValue`): los ajustes del bloque viejo `prop_truck_rb.suspensionSet` no se leen (y no salen en el inspector) cuando el vehículo tiene `suspensionCollectionMap`. En esos vehículos cada rueda apunta con `suspensionCollectionAxleIndex` a `suspensionAxleCollection`, que es lo único que lee el juego. 32 configuraciones (variantes y base incluidas).
 - `rf-731.cjs`: `suspensionMap()` y `trailerSuspensionSpecs()`: altura, fuerza y amortiguación de cada entrada `Trailer*`/`Trail` del mapa (ids `rfTrailerSusp<Campo>_<Nombre>`, con `axleName`). Solo los campos que trae el bloque. Sin orugas.
 - `rf-app.js`: nombres «… del remolque (N)» y ayuda `rfTrailerSuspHelp`. El visor ya sigue a `axleFrontHeight`/`axleRearHeight` porque el bloque viejo deja de existir en la lista.
+
+## 7.5.4
+
+Sobre las Fuentes 7.5.3 (cambios hechos directamente, sin script de parche). Issue #29 de NachtSterben.
+
+- `index.cjs`: la ventana principal se abre siempre maximizada (`ready-to-show` hace `maximize()` antes de `show()`). Al abrir Roadforge otra vez con él ya abierto (`second-instance`) se usa `show()` de `rf-tray.cjs`.
+- `rf-tray.cjs`: guarda el último estado visible de la ventana (maximizada o no, y su tamaño y posición) con los eventos `maximize`, `unmaximize`, `resize`, `move` y `show`. Al volver de la bandeja (clic, doble clic o «Abrir Roadforge») la ventana recupera ese estado. Antes volvía con el tamaño de 1280 × 800.
+- `package.json`: versión 7.5.4. El `app.asar` se reconstruye a partir del de la 7.5.3 con `asar_reconstruir.py` (función `write`), sustituyendo `index.cjs`, `rf-tray.cjs` y `package.json`.

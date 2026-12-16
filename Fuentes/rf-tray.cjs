@@ -2,11 +2,15 @@
 // Roadforge 7.4.0 · modo bandeja (issue #10).
 // Al minimizar (si está activado) o con «Ir a la bandeja», la ventana se oculta: deja de dibujar
 // y el ayudante de arena infinita sigue funcionando con F9.
+// 7.5.4 (issue #29): al volver de la bandeja la ventana recupera el tamaño que tenía antes de ocultarse
+// (maximizada o con su tamaño y posición). Al arrancar se abre siempre maximizada (index.cjs).
 const { app, Tray, Menu, ipcMain, nativeImage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
 let tray = null, win = null, main = null, icon = null, quitting = false, told = false, cfg = null;
+// Último estado visible de la ventana: maximizada o no, y su tamaño y posición sin maximizar.
+const last = { max: true, bounds: null };
 const cfgFile = () => path.join(app.getPath('userData'), 'bandeja.json');
 function load() {
   if (cfg) return cfg;
@@ -39,15 +43,26 @@ function ensureTray() {
   tray.on('double-click', show);
   tray.on('right-click', async () => { try { tray.popUpContextMenu(await menu()); } catch {} });
 }
+function remember() {
+  if (!win || win.isDestroyed() || !win.isVisible() || win.isMinimized()) return;
+  last.max = win.isMaximized() || win.isFullScreen();
+  if (!last.max) last.bounds = win.getBounds();
+}
 function show() {
   if (!win || win.isDestroyed()) return;
-  win.show();
+  const wasHidden = !win.isVisible() || win.isMinimized();
   if (win.isMinimized()) win.restore();
+  if (wasHidden) {
+    if (last.max) win.maximize();
+    else if (last.bounds) { if (win.isMaximized()) win.unmaximize(); win.setBounds(last.bounds); }
+  }
+  win.show();
   win.focus();
   try { win.webContents.send('rf:tray', false); } catch {}
 }
 function hide() {
   if (!win || win.isDestroyed()) return false;
+  remember();
   ensureTray();
   try { win.webContents.send('rf:tray', true); } catch {}
   win.hide();
@@ -64,6 +79,8 @@ function hide() {
 function attach(window, opts) {
   win = window; main = opts?.main || main; icon = opts?.icon || icon;
   load();
+  for (const ev of ['maximize', 'unmaximize', 'resize', 'move', 'show', 'enter-full-screen', 'leave-full-screen'])
+    win.on(ev, remember);
   win.on('minimize', event => { if (load().minimizeToTray) { event.preventDefault(); hide(); } });
 }
 app.on('before-quit', () => { quitting = true; });
