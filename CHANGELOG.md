@@ -10,6 +10,7 @@
 - **Lanzar RoadCraft** (issue #31): botón amarillo en la barra superior (sustituye al indicador «RoadCraft cerrado»; el punto se pone verde con el juego abierto), en Ajustes y en el menú de la bandeja. Abre el juego (por Steam si está instalado ahí) y pasa Roadforge a la bandeja con la arena infinita y el velocímetro listos.
 - **Arrancar en la bandeja** (issue #31): opción en Ajustes › Bandeja del sistema. Roadforge no se abre solo con Windows ni con el juego, para no gastar recursos cuando no se juega.
 - Desplegables oscuros también en la ventana Arena infinita.
+- **Enlazar marchas** (issue #35): en Caja de cambios, al cambiar la velocidad mínima de una marcha la máxima de la anterior toma el mismo valor, y al revés. Activado de serie; se puede desactivar para editar cada marcha suelta.
 
 ### English
 
@@ -19,6 +20,7 @@
 - **Launch RoadCraft** (issue #31): yellow button in the top bar (replaces the "RoadCraft closed" indicator; its dot turns green while the game is running), in Settings and in the tray menu. It opens the game (through Steam if installed there) and sends Roadforge to the tray with infinite sand and the speedometer ready.
 - **Start in the tray** (issue #31): option in Settings › System tray. Roadforge does not start by itself with Windows or with the game, so it uses nothing when you are not playing.
 - Dark drop-down lists in the Infinite sand window too.
+- **Link gears** (issue #35): in Gearbox, changing a gear's minimum speed sets the previous gear's maximum to the same value, and the other way round. On by default; turn it off to edit each gear separately.
 
 ## 7.5.5
 
