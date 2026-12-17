@@ -212,7 +212,7 @@ const RF_TR = {
   "Se completa con la ficha oficial del propio juego (categoría, tipo, detalles y precio).": "Completed with the game's own official sheet (category, type, details and price).",
   "Ya está completo.": "Already complete.",
   "Esta rueda no se puede editar.": "This wheel cannot be edited.",
-  "El modelo de neumático no es válido.": "The tyre model is not valid.",
+  "El modelo de neumático no es válido.": "The tire model is not valid.",
   "La rueda no tiene nombre de modelo.": "The wheel has no model name.",
   "Esta rueda no tiene lista de agarre propia.": "This wheel has no grip list of its own.",
   "El cambio dejó la rueda en un estado no válido. No se guardó.": "The change left the wheel in an invalid state. Nothing was saved.",
@@ -481,8 +481,8 @@ function syncViewer() {
   if (Math.abs(df)>=1e-4 || Math.abs(dr)>=1e-4) h += `<div>${L('Altura de suspensión', 'Suspension height')} · ${L('Delante','Front')} <b>${cmTxt(df)}</b> · ${L('Detrás','Rear')} <b>${cmTxt(dr)}</b></div>`;
   if (edited.length === 1) {
     const [w] = edited;
-    h += `<div>${L('Neumático', 'Tyre')} Ø <b>${fmt(w.radius * 2)} m</b> · ${L('Ancho de agarre','Grip width')} <b>${fmt(w.width)} m</b></div>`;
-  } else if (edited.length > 1) h += `<div>${L('Juegos de neumáticos con cambios','Changed tyre sets')} <b>${edited.length}</b></div>`;
+    h += `<div>${L('Neumático', 'Tire')} Ø <b>${fmt(w.radius * 2)} m</b> · ${L('Ancho de agarre','Grip width')} <b>${fmt(w.width)} m</b></div>`;
+  } else if (edited.length > 1) h += `<div>${L('Juegos de neumáticos con cambios','Changed tire sets')} <b>${edited.length}</b></div>`;
   if (v?.rfReferenceParts?.length && (!res || (edited.length && !res.matched))) {
     h += `<div class="n">${L('El modelo no identifica estas ruedas para la vista en directo.', 'This model does not identify these wheels for live preview.')}</div>`;
   }
@@ -800,7 +800,7 @@ function renderFicha(m) {
     `<details class="rf-info"><summary>${esc(sum)}</summary><p>${esc(t(e.sourceType === 'pak' ? 'pakSafeNotice' : 'safeNotice'))}</p>${accessHelp ? `<p>${esc(accessHelp)}</p>` : ''}` +
     (vars.length ? `<label><input type="checkbox" id="rf-variants" ${d.applyToVariants !== false ? 'checked' : ''}>${esc(t('applyToVariants'))}</label><p>${esc(t('variantEditHelp'))}</p><ul>${[e, ...vars].map(v => `<li>${esc(splitName(v).title)}</li>`).join('')}</ul>` : '') +
     (ac.logistics?.length ? `<p><b>${esc(t('logisticsEvidence'))}</b></p><ul>${ac.logistics.map(l => `<li>${esc(l.map)} · ${esc(t('logistics_' + l.role))}${l.cargoNames?.length ? ' · ' + esc(l.cargoNames.join(', ')) : ''}</li>`).join('')}</ul>` : '') + `</details></div>` +
-    `<div class="rf-fbody rf-taller"><aside id="rf-libpanel" class="rf-libpanel${libOpen ? '' : ' closed'}" aria-label="${L('Biblioteca de vehículos', 'Vehicle library')}"></aside><section class="rf-left"><div id="rf-vslot"></div><div class="rf-btns"><button class="rf-ghost" data-act="dims" aria-pressed="${showDims}">${L('Cotas', 'Dimensions')}</button><button class="rf-ghost" data-act="reference" aria-pressed="${originalReference === 'edges'}">${L('Contorno original 3D', 'Original 3D outline')}</button><label class="rf-reference-color"><span class="rf-sr-only">${L('Color del contorno 3D','3D outline colour')}</span><select id="rf-reference-color">${referenceColorOptions()}</select></label><button class="rf-ghost rf-frame" data-act="frame">${L('Encuadrar','Fit vehicle')}</button>${S.paint ? `<button class="rf-ghost" data-act="preview-paint" aria-pressed="${!!S.useCompanyPaint}">${S.useCompanyPaint ? L('Pintura de empresa','Company paint') : L('Pintura de fábrica','Factory paint')}</button>` : ''}${e.sourceType === 'pak' ? `<button class="rf-wheels" data-act="wheels">${L('Ruedas y neumáticos', 'Wheels and tyres')}</button>` : ''}<button class="rf-ghost" data-act="img">${L('Elegir imagen', 'Choose image')}</button><button class="rf-ghost" data-act="file">${L('Mostrar archivo', 'Show file')}</button></div></section>` +
+    `<div class="rf-fbody rf-taller"><aside id="rf-libpanel" class="rf-libpanel${libOpen ? '' : ' closed'}" aria-label="${L('Biblioteca de vehículos', 'Vehicle library')}"></aside><section class="rf-left"><div id="rf-vslot"></div><div class="rf-btns"><button class="rf-ghost" data-act="dims" aria-pressed="${showDims}">${L('Cotas', 'Dimensions')}</button><button class="rf-ghost" data-act="reference" aria-pressed="${originalReference === 'edges'}">${L('Contorno original 3D', 'Original 3D outline')}</button><label class="rf-reference-color"><span class="rf-sr-only">${L('Color del contorno 3D','3D outline colour')}</span><select id="rf-reference-color">${referenceColorOptions()}</select></label><button class="rf-ghost rf-frame" data-act="frame">${L('Encuadrar','Fit vehicle')}</button>${S.paint ? `<button class="rf-ghost" data-act="preview-paint" aria-pressed="${!!S.useCompanyPaint}">${S.useCompanyPaint ? L('Pintura de empresa','Company paint') : L('Pintura de fábrica','Factory paint')}</button>` : ''}${e.sourceType === 'pak' ? `<button class="rf-wheels" data-act="wheels">${L('Ruedas y neumáticos', 'Wheels and tires')}</button>` : ''}<button class="rf-ghost" data-act="img">${L('Elegir imagen', 'Choose image')}</button><button class="rf-ghost" data-act="file">${L('Mostrar archivo', 'Show file')}</button></div></section>` +
     `<section class="rf-right" id="rf-fright"></section></div></div>`;
   placeViewer($('#rf-vslot'), e);
   paintFichaTags(e, sc); paintRight(e); paintLib();

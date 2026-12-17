@@ -113,3 +113,7 @@ Sobre las Fuentes 7.5.5 (cambios hechos directamente). Issues #31, #32, #33 y #3
 - `rf-app.js` (#35): `gearLinkOn()` / `gearPartner()`; `setParam` copia el valor de `rfGear<N>Min` a `rfGear<N-1>Max` y de `rfGear<N>Max` a `rfGear<N+1>Min`. Opción «Enlazar marchas» en Caja de cambios (`localStorage` `rf.gearLink`, activada de serie).
 - `rf-themes.css`: estilo de desplegables para `dialog select` (ventanas fuera de `#rf`).
 - `package.json` e `instalar.nsi`: 7.6.0. `app.asar` reconstruido desde el de la 7.5.5 con `asar_reconstruir.py` (`write`), sustituyendo `index.cjs`, `rf-tray.cjs`, `preload.cjs`, `index-xm3nOg0u.js`, `rf-app.js`, `rf-themes.css` y `package.json`.
+
+## Próxima versión
+
+Sobre las Fuentes 7.6.0. Textos en inglés con «tire» en lugar de «tyre»: `rf-app.js` (botón «Wheels and tires», «Tire», «Changed tire sets», error del modelo de neumático) e `index-xm3nOg0u.js` («Double tire» y su ayuda). Al publicar, el `app.asar` se reconstruye sustituyendo esos dos archivos.
