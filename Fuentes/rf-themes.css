@@ -836,3 +836,10 @@ dialog select option{color:#f3f4f5;background:transparent;padding:8px 12px;borde
 dialog select option::checkmark{color:#ffcc50}
 dialog select option:checked{background:rgba(255,190,70,.14);color:#ffcc50;font-weight:600}
 dialog select option:hover,dialog select option:focus-visible{background:linear-gradient(180deg,#f8cc6c 0,#e3922a 50%,#8f500f 100%);color:#1c1105;outline:none}
+
+/* ---- 7.6.0: botón «Lanzar RoadCraft» en amarillo, con punto verde cuando el juego está abierto ---- */
+#rf .rf-head .rf-pill.rf-launch{background-color:#ffb600 !important;background-image:linear-gradient(180deg,#ffd166 0,#ffb600 55%,#d98c00 100%) !important;color:#1c1105 !important;border-color:#8f5a00 !important;font-weight:700}
+#rf .rf-head .rf-pill.rf-launch:hover{filter:brightness(1.08)}
+#rf .rf-head .rf-pill.rf-launch i{background:#3a3d40 !important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45) !important}
+#rf .rf-head .rf-pill.rf-launch.run i{background:#35d26b !important;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 8px #35d26b !important}
+#rf .rf-head .rf-pill.rf-launch .rf-sh{color:#1c1105;opacity:.8}
