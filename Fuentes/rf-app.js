@@ -825,6 +825,10 @@ function paintRight(e) {
     const on = S.road?.status === 'enabled';
     extra += `<div class="rf-callout"><div style="flex:1 1 260px"><b>${esc(t(on ? 'roadStatus_enabled' : 'protectedDumpZones'))}</b><div>${esc(t(on ? 'roadLimits' : 'protectedDumpZonesHelp'))}</div></div><button class="rf-ghost" data-act="road">${L('Carreteras libres', 'Free roads')}</button></div>`;
   }
+  if (S.tab === 'gearbox' && e.parameters.some(p => /^rfGear\d+(Min|Max)$/.test(p.id))) {
+    const on = gearLinkOn();
+    extra += `<div class="rf-callout"><div style="flex:1 1 260px"><b>${L('Enlazar marchas', 'Link gears')}</b><div>${L('Al cambiar la velocidad mínima de una marcha, la máxima de la anterior toma el mismo valor, y al cambiar la máxima, la mínima de la siguiente. Desactívalo para editar cada marcha por separado.', 'Changing a gear’s minimum speed sets the previous gear’s maximum to the same value, and changing a maximum sets the next gear’s minimum. Turn it off to edit each gear separately.')}</div></div><button class="rf-chip${on ? ' on' : ''}" data-act="rf-gearlink" aria-pressed="${on}">${on ? L('Activado', 'On') : L('Desactivado', 'Off')}</button></div>`;
+  }
   if (S.tab === 'suspension') {
     const ids = new Set(e.parameters.map(p => p.id));
     const front = ids.has('frontSuspensionHeight') || ids.has('axleFrontHeight') || ids.has('axleSharedHeight');
@@ -880,9 +884,19 @@ function paramRow(e, p) {
   }
   return `<article class="rf-prm${ch ? ' ch' : ''}" data-row="${esc(p.id)}">${head}${body}${kind === 'number' ? liftNote(e, p) : ''}${p.helpKey ? `<div class="rf-help">${esc(t(p.helpKey))}</div>` : ''}</article>`;
 }
-function setParam(id, value, { full = false } = {}) {
-  const e = entryById(S.sel); if (!e) return; const d = draftOf(e); d.values[id] = value; saveDrafts(); queueMicrotask(syncViewer);
+// 7.6.0 (issue #35): «Enlazar marchas»: la mínima de una marcha y la máxima de la anterior van juntas.
+function gearLinkOn() { try { return localStorage.getItem('rf.gearLink') !== '0'; } catch { return true; } }
+function gearPartner(e, id) {
+  const m = /^rfGear(\d+)(Min|Max)$/.exec(id); if (!m) return null;
+  const n = Number(m[1]), pid = m[2] === 'Min' ? `rfGear${n - 1}Max` : `rfGear${n + 1}Min`;
+  return e.parameters.some(x => x.id === pid) ? pid : null;
+}
+function setParam(id, value, { full = false, noLink = false } = {}) {
+  const e = entryById(S.sel); if (!e) return; const d = draftOf(e); d.values[id] = value;
+  const pid = !noLink && gearLinkOn() ? gearPartner(e, id) : null; if (pid) d.values[pid] = value;
+  saveDrafts(); queueMicrotask(syncViewer);
   if (full) { paintRight(e); return; }
+  if (pid) { setParam(pid, value, { noLink: true }); const pi = document.getElementById('rf-p-' + pid); if (pi && document.activeElement !== pi) pi.value = typeof value === 'number' ? controlFmt(value) : String(value ?? ''); }
   // actualización parcial (sin perder el foco del campo)
   const p = e.parameters.find(x => x.id === id); const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`); if (!p || !row) { paintRight(e); return; }
   const ch = changed(e, p); row.classList.toggle('ch', ch);
@@ -1359,6 +1373,7 @@ async function act(a, v, el) {
     case 'view3d': setView3d(v); return;
     case 'rf-cover': try { localStorage.setItem('rf.coverFirst', v === '1' ? '1' : '0'); } catch {} return render();
     case 'rf-traymin': try { S.tray = await window.rfx.traySet({ minimizeToTray: !S.tray?.minimizeToTray }); } catch (err) { fail(err); } return render();
+    case 'rf-gearlink': try { localStorage.setItem('rf.gearLink', gearLinkOn() ? '0' : '1'); } catch {} paintRight(entryById(S.sel)); return;
     case 'rf-traystart': try { S.tray = await window.rfx.traySet({ startMinimized: !S.tray?.startMinimized }); } catch (err) { fail(err); } return render();
     case 'rf-launch': try { const r = await window.rfx.trayLaunch(); if (!r?.ok) throw new Error(r?.message || 'RoadCraft'); } catch (err) { fail(err); } return;
     case 'rf-trayhide': try { await window.rfx.trayHide(); } catch (err) { fail(err); } return;
