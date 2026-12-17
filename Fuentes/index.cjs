@@ -106,16 +106,17 @@ function RSSmodsInit(e){let I=require((0,d.join)(Oh,`mods-ipc.cjs`)),U=l.app.get
 ;globalThis.__rcSand=(()=>{const cp=require(`child_process`),path=require(`path`),fs=require(`fs`),{app}=require(`electron`);
 let lang=0,proc=null,buf=``,cfg=null,legacy=null,legacyTry=0,recipeClean=!1,state={want:0,game:0,patched:0,fill:-2,filter:0,msg:``};
 const cfgFile=()=>path.join(app.getPath(`userData`),`arena_infinita.json`);
-function loadCfg(){if(cfg)return cfg;let c={};try{c=JSON.parse(fs.readFileSync(cfgFile(),`utf8`))}catch{}cfg={mode:`full`,custom:1,voice:!0,...c};return cfg}
+function loadCfg(){if(cfg)return cfg;let c={};try{c=JSON.parse(fs.readFileSync(cfgFile(),`utf8`))}catch{}cfg={mode:`full`,custom:1,voice:!0,...c};if(![`voice`,`tones`,`off`].includes(cfg.sound))cfg.sound=cfg.voice===!1?`off`:`voice`;cfg.voice=cfg.sound===`voice`;return cfg}
 function saveCfg(){try{fs.writeFileSync(cfgFile(),JSON.stringify(cfg,null,2))}catch{}}
 function fillValue(c){if(c.mode===`empty`)return -1;if(c.mode===`overflow`)return -3;if(c.mode===`custom`){let v=Number(c.custom);if(!Number.isFinite(v))v=1;return Math.min(1.6,Math.max(.5,v))}return -2}
+let prevWant=null;function tone(on){try{const f=path.join(process.resourcesPath,`arena`,`rf-tono.exe`);if(fs.existsSync(f))cp.spawn(f,[on?`on`:`off`],{windowsHide:!0,stdio:`ignore`,detached:!1}).on(`error`,()=>{})}catch{}}
 function send(s){try{proc&&proc.stdin.write(s+`\n`)}catch{}}
 function sendCfg(){const c=loadCfg();send(`cfg ${fillValue(c)} 0 ${c.voice?1:0} ${lang}`)}
 function start(){if(proc)return;if(process.platform!==`win32`){state.msg=`La arena infinita solo funciona en Windows.`;return}
  const f=path.join(process.resourcesPath,`arena`,`sand-helper.exe`);if(!fs.existsSync(f)){state.msg=`Falta el ayudante de arena (sand-helper.exe). Vuelve a instalar el editor.`;return}
  try{proc=cp.spawn(f,[],{windowsHide:!0,stdio:[`pipe`,`pipe`,`ignore`]})}catch(e){state.msg=String(e&&e.message||e);proc=null;return}
- proc.stdout.setEncoding(`utf8`);proc.stdout.on(`data`,d=>{buf+=d;let i;while((i=buf.indexOf(`\n`))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l)continue;try{state=JSON.parse(l)}catch{}}});
- proc.on(`exit`,()=>{proc=null;state={...state,want:0,patched:0,game:0}});proc.on(`error`,e=>{state.msg=String(e&&e.message||e);proc=null});
+ proc.stdout.setEncoding(`utf8`);proc.stdout.on(`data`,d=>{buf+=d;let i;while((i=buf.indexOf(`\n`))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l)continue;try{state=JSON.parse(l);const w=!!state.want;if(prevWant!==null&&w!==prevWant&&loadCfg().sound===`tones`)tone(w);prevWant=w}catch{}}});
+ proc.on(`exit`,()=>{proc=null;prevWant=null;state={...state,want:0,patched:0,game:0}});proc.on(`error`,e=>{state.msg=String(e&&e.message||e);proc=null});
  proc.stdin.on(`error`,()=>{});sendCfg()}
 app.on(`will-quit`,()=>{if(proc){send(`quit`);try{proc.stdin.end()}catch{}}});
 function cleanRecipe(){if(recipeClean)return;try{const A=require(path.join(__dirname,`receta-app.cjs`)),U=app.getPath(`userData`),B=path.join(__dirname,`receta_inicial.json`),r=A.loadOrInit(U,B),F=new Set([`isFakeSandSpawn`,`fakeSandConsumption`,`canBeDynamicallyOpened`,`sandRefillThreshold`,`sandDropperTracker`]);const n=r.ops.length;r.ops=r.ops.filter(o=>{const p=Array.isArray(o.path)?o.path:[];return!(p.includes(`prop_load_volume_controller`)&&p.some(s=>F.has(String(s).replace(/#\d+$/,``))))});if(r.ops.length!==n)A.save(U,r);recipeClean=!0}catch(e){console.error(`arena receta`,e)}}
@@ -125,12 +126,12 @@ async function legacyCheck(m){if(legacy&&legacy.done)return;if(legacy&&Date.now(
 const wait=t=>new Promise(r=>setTimeout(r,t));
 function syncLang(m){const l=String(m&&m.settings&&m.settings.locale||`en`).toLowerCase().startsWith(`en`)?1:0;if(l!==lang){lang=l;sendCfg()}}
 async function status(m){start();syncLang(m);try{await legacyCheck(m)}catch{}const c=loadCfg();let weightless=!1,sandTrucks=0;try{for(const t of m.catalog.values()){const p=t.entry.parameters.find(p=>p.id===`rfSandMass`&&!p.referenceMissing);if(p){sandTrucks++;typeof p.original==`number`&&p.value<p.original&&(weightless=!0)}}}catch{}
- return{weightless,sandTrucks,status:state.want?`enabled`:`standard`,active:!!state.want,game:!!state.game,patched:!!state.patched,helper:!!proc,message:state.msg||``,mode:c.mode,custom:c.custom,voice:!!c.voice,legacy:legacy?{restored:!!legacy.restored,count:legacy.count||0,pending:!legacy.done&&!!legacy.message,message:legacy.message||``}:null}}
+ return{weightless,sandTrucks,status:state.want?`enabled`:`standard`,active:!!state.want,game:!!state.game,patched:!!state.patched,helper:!!proc,message:state.msg||``,mode:c.mode,custom:c.custom,voice:!!c.voice,sound:c.sound,legacy:legacy?{restored:!!legacy.restored,count:legacy.count||0,pending:!legacy.done&&!!legacy.message,message:legacy.message||``}:null}}
 async function set(a,m){start();syncLang(m);if(!proc)return{ok:!1,message:state.msg||`No se pudo iniciar el ayudante de arena.`};
  if(typeof a===`boolean`)a={active:a};if(!a||typeof a!==`object`)return{ok:!1,message:`El modo solicitado no es válido.`};
  const c=loadCfg();let ch=!1;if([`full`,`empty`,`overflow`,`custom`].includes(a.mode)){c.mode=a.mode;ch=!0}
  if(a.custom!==void 0){const v=Number(a.custom);if(Number.isFinite(v)){c.custom=Math.round(Math.min(1.6,Math.max(.5,v))*100)/100;ch=!0}}
- if(typeof a.voice===`boolean`){c.voice=a.voice;ch=!0}if(ch){saveCfg();sendCfg()}
+ if(typeof a.voice===`boolean`){c.voice=a.voice;c.sound=a.voice?`voice`:`off`;ch=!0}if([`voice`,`tones`,`off`].includes(a.sound)){c.sound=a.sound;c.voice=a.sound===`voice`;ch=!0}if(ch){saveCfg();sendCfg()}
  if(typeof a.weightless===`boolean`){const r=await m.rfSandWeight(a.weightless);if(!r.ok)return r}if(typeof a.active===`boolean`)send(a.active?`on`:`off`);await wait(250);return{ok:!0}}
 return{status,set}})();
 ;globalThis.__rcMaps=(()=>{const path=require(`path`),fs=require(`fs`);let cache=null;

@@ -1,5 +1,19 @@
 # Cambios / Changelog
 
+## 7.6.0
+
+### Español
+
+- **Sonido de la arena infinita** (issue #32): en la ventana Arena infinita, «Sonido al pulsar F9» deja elegir entre la voz de siempre, **dos tonos** (dos notas que suben al activarla y bajan al desactivarla) o sin sonido. Los tonos los genera `rf-tono.exe` en memoria, sin archivos de audio.
+- **Las secciones del inspector se pueden plegar** (issue #33): al pulsar otra vez el título de una sección abierta, se cierra.
+- **Poco / Medio / Alto ya no suben la lista** (issue #34): el inspector se queda donde estaba al pulsar esos botones.
+
+### English
+
+- **Infinite sand sound** (issue #32): in the Infinite sand window, "Sound when pressing F9" lets you pick the usual voice, **two tones** (two notes going up when enabled and down when disabled) or no sound. The tones are made in memory by `rf-tono.exe`, with no audio files.
+- **Inspector sections can be collapsed** (issue #33): clicking the title of an open section again closes it.
+- **Low / Medium / High no longer scroll the list to the top** (issue #34): the inspector stays where it was.
+
 ## 7.5.5
 
 ### Español

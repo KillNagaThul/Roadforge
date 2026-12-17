@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.5.5
+# Fuentes y reconstrucción de Roadforge 7.6.0
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -100,3 +100,13 @@ Sobre las Fuentes 7.5.3 (cambios hechos directamente, sin script de parche). Iss
 ## 7.5.5
 
 Sobre las Fuentes 7.5.4. `rf-tray.cjs`: al volver de la bandeja, Windows pasa la ventana un momento por 1280 × 800 (al restaurarla) y por −32000 (al minimizarla). Esos eventos se guardaban como el último tamaño y la ventana perdía su tamaño y posición. Ahora se ignoran mientras se restaura (y 0,4 s después) y no se guardan posiciones fuera de la pantalla. `package.json`: versión 7.5.5; `app.asar` reconstruido igual que en la 7.5.4.
+
+## 7.6.0
+
+Sobre las Fuentes 7.5.5 (cambios hechos directamente). Issues #32, #33 y #34 de NachtSterben.
+
+- `rf-app.js` (#34): `paintRight` guardaba la posición de `#rf-components` y la devolvía a `.rf-params`, así que los botones Poco/Medio/Alto (que repintan el inspector) lo subían arriba. Ahora guarda y devuelve las dos. (#33): `S.tabShut`; pulsar la sección abierta la pliega.
+- `index.cjs`: `arena_infinita.json` tiene `sound` (`voice`, `tones` u `off`; `voice` se mantiene por compatibilidad). Con `tones` al ayudante se le manda voz apagada y, cuando cambia `want`, se lanza `resources/arena/rf-tono.exe on|off`.
+- `index-xm3nOg0u.js`: la casilla de voz pasa a ser un desplegable con las tres opciones.
+- `tonos/rf-tono.c`: `x86_64-w64-mingw32-gcc -O2 -s -mwindows rf-tono.c -o rf-tono.exe -lwinmm`. Va en `resources/arena/` de la carpeta de programa.
+- `package.json` e `instalar.nsi`: 7.6.0. `app.asar` reconstruido desde el de la 7.5.5 con `asar_reconstruir.py` (`write`), sustituyendo `index.cjs`, `index-xm3nOg0u.js`, `rf-app.js` y `package.json`.

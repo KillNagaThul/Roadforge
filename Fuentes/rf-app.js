@@ -812,7 +812,7 @@ function paintFichaTags(e) {
 }
 const ac = e => e.access || {};
 function paintRight(e) {
-  const box = $('#rf-fright'); if (!box) return; const op = box.querySelector('#rf-components'); const keep = op && paintRight.tab === S.tab ? op.scrollTop : 0; paintRight.tab = S.tab;
+  const box = $('#rf-fright'); if (!box) return; const op = box.querySelector('#rf-components'); const same = paintRight.tab === S.tab; const keep = op && same ? op.scrollTop : 0; const opp = box.querySelector('.rf-params'); const keepP = opp && same ? opp.scrollTop : 0; paintRight.tab = S.tab;
   const groups = groupsOf(e); const g = groups.find(g => g.key === S.tab);
   const d = draftOf(e); const conflicts = d.conflicts || [];
   const pc = pendingCount(e.id);
@@ -840,12 +840,12 @@ function paintRight(e) {
     }
   }
   const rows = g ? g.params.map(p => paramRow(e, p)).join('') : `<div class="rf-empty">${esc(t('noParams'))}</div>`;
-  box.innerHTML = `<div class="rf-inspector-title">${L('Inspector de parámetros', 'Parameter inspector')}</div><div id="rf-components" class="rf-acc">${groups.length ? groups.map(gr => { const c = gr.params.filter(p => changed(e, p)).length, on = gr.key === S.tab; return `<button class="rf-tab${on ? ' on' : ''}" aria-expanded="${on}" id="rf-tab-${esc(gr.key)}" data-act="tab" data-v="${esc(gr.key)}">${esc(t(gr.key))}${c ? `<b>${c}</b>` : ''}</button>` + (on ? `<div class="rf-params" id="rf-panel" role="region" aria-labelledby="rf-tab-${esc(gr.key)}">${extra}${rows}</div>` : ''); }).join('') : `<div class="rf-params">${rows}</div>`}</div>` +
+  box.innerHTML = `<div class="rf-inspector-title">${L('Inspector de parámetros', 'Parameter inspector')}</div><div id="rf-components" class="rf-acc">${groups.length ? groups.map(gr => { const c = gr.params.filter(p => changed(e, p)).length, on = gr.key === S.tab && !S.tabShut; return `<button class="rf-tab${on ? ' on' : ''}" aria-expanded="${on}" id="rf-tab-${esc(gr.key)}" data-act="tab" data-v="${esc(gr.key)}">${esc(t(gr.key))}${c ? `<b>${c}</b>` : ''}</button>` + (on ? `<div class="rf-params" id="rf-panel" role="region" aria-labelledby="rf-tab-${esc(gr.key)}">${extra}${rows}</div>` : ''); }).join('') : `<div class="rf-params">${rows}</div>`}</div>` +
     `<div class="rf-bar"><span class="s ${pc ? '' : 'm'}" id="rf-pc">${pc ? `● ${pc} ${L(pc === 1 ? 'cambio sin guardar' : 'cambios sin guardar', pc === 1 ? 'unsaved change' : 'unsaved changes')}` : L('Sin cambios pendientes', 'No pending changes')}</span>` +
     `<button class="rf-ghost" data-act="discard" ${pc || conflicts.length ? '' : 'disabled'}>${L('Descartar', 'Discard')}</button>` +
     `<button class="rf-ghost" data-act="restore" ${e.modified || savedChanges(e) || variantsOf(e).some(v => v.modified) ? '' : 'disabled'}>${L('Restaurar todo el original', 'Restore all original')}</button>` +
     `<button class="rf-prim" data-act="save" ${e.parameters.length && !conflicts.length ? '' : 'disabled'}>${L('Guardar cambios', 'Save changes')}</button></div>`;
-  const np = box.querySelector('.rf-params'); if (np) np.scrollTop = keep;
+  const nc = box.querySelector('#rf-components'); if (nc) nc.scrollTop = keep; const np = box.querySelector('.rf-params'); if (np) np.scrollTop = keepP; // 7.6.0 (#34): se guardaba de #rf-components y se devolvía a .rf-params
 }
 function pctLeft(v, lo, hi) { const x = (v - lo) / (hi - lo); return Math.max(0, Math.min(1, isFinite(x) ? x : 0)) * 100; }
 function deltaTxt(e, p) {
@@ -1390,7 +1390,7 @@ async function act(a, v, el) {
       try { localStorage.setItem(REFERENCE_KEY, originalReference); } catch {}
       el.setAttribute('aria-pressed', String(originalReference === 'edges'));
       return syncViewer();
-    case 'tab': { S.tab = v; paintRight(entryById(S.sel)); const tb = document.getElementById('rf-tab-' + v); tb?.focus({ preventScroll: true }); const acc = $('#rf-components'); if (tb && acc) acc.scrollTop = Math.max(0, tb.offsetTop - acc.offsetTop - 4); return; }
+    case 'tab': { if (S.tab === v && !S.tabShut) { S.tabShut = true; paintRight(entryById(S.sel)); return; } S.tab = v; S.tabShut = false; paintRight(entryById(S.sel)); const tb = document.getElementById('rf-tab-' + v); tb?.focus({ preventScroll: true }); const acc = $('#rf-components'); if (tb && acc) acc.scrollTop = Math.max(0, tb.offsetTop - acc.offsetTop - 4); return; }
     case 'reset': {
       const e = entryById(S.sel);
       const p = e?.parameters.find(x => x.id === v);
