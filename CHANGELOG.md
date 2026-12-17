@@ -1,5 +1,15 @@
 # Cambios / Changelog
 
+## Próxima versión / Next version
+
+### Español
+
+- Interfaz en inglés: «tire» en todos los textos de ruedas (antes se mezclaba con «tyre», p. ej. el botón «Wheels and tyres» abría el panel «Wheels and tires»).
+
+### English
+
+- English interface: "tire" in every wheel text (it used to mix with "tyre", e.g. the "Wheels and tyres" button opened the "Wheels and tires" panel).
+
 ## 7.6.0
 
 ### Español
