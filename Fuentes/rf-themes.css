@@ -824,3 +824,22 @@ html[data-rf-theme="hangar"],[data-rf-theme="hangar"] body{background:#101112}
 #rf .rf-dims-bar b span.rf-lvl-ok,#rf .rf-dims-bar b span.rf-lvl-bad{font-size:13px;font-weight:600;display:inline}
 #rf .rf-dims-bar b span.rf-lvl-ok{color:#3ecf6e}#rf .rf-dims-bar b span.rf-lvl-bad{color:#ff5a4f}
 #rf .rf-dims-xs .rf-dims-bar b span.rf-lvl-ok,#rf .rf-dims-xs .rf-dims-bar b span.rf-lvl-bad{display:inline}
+
+/* ---- 7.6.0: desplegables oscuros también en las ventanas que se abren fuera de #rf (Arena infinita, etc.) ---- */
+dialog select,dialog select::picker(select){appearance:base-select}
+dialog select{color-scheme:dark;color:#f3f4f5;background:#24272a;border:1px solid #565c61;border-radius:5px;padding:5px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font:inherit}
+dialog select:focus-visible{outline:2px solid #ffcc50;outline-offset:2px}
+dialog select::picker-icon{color:#ffcc50;transition:rotate .15s}
+dialog select:open::picker-icon{rotate:180deg}
+dialog select::picker(select){background:#1b1e20;color:#f3f4f5;border:1px solid #ffb600;border-radius:6px;padding:4px;margin-top:4px;box-shadow:0 10px 28px rgba(0,0,0,.65);max-height:min(60vh,520px)}
+dialog select option{color:#f3f4f5;background:transparent;padding:8px 12px;border-radius:4px;font:inherit;line-height:1.25;gap:8px}
+dialog select option::checkmark{color:#ffcc50}
+dialog select option:checked{background:rgba(255,190,70,.14);color:#ffcc50;font-weight:600}
+dialog select option:hover,dialog select option:focus-visible{background:linear-gradient(180deg,#f8cc6c 0,#e3922a 50%,#8f500f 100%);color:#1c1105;outline:none}
+
+/* ---- 7.6.0: botón «Lanzar RoadCraft» en amarillo, con punto verde cuando el juego está abierto ---- */
+#rf .rf-head .rf-pill.rf-launch{background-color:#ffb600 !important;background-image:linear-gradient(180deg,#ffd166 0,#ffb600 55%,#d98c00 100%) !important;color:#1c1105 !important;border-color:#8f5a00 !important;font-weight:700}
+#rf .rf-head .rf-pill.rf-launch:hover{filter:brightness(1.08)}
+#rf .rf-head .rf-pill.rf-launch i{background:#3a3d40 !important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45) !important}
+#rf .rf-head .rf-pill.rf-launch.run i{background:#35d26b !important;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 8px #35d26b !important}
+#rf .rf-head .rf-pill.rf-launch .rf-sh{color:#1c1105;opacity:.8}
