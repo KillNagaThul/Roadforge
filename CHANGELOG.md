@@ -7,12 +7,18 @@
 - **Sonido de la arena infinita** (issue #32): en la ventana Arena infinita, «Sonido al pulsar F9» deja elegir entre la voz de siempre, **dos tonos** (dos notas que suben al activarla y bajan al desactivarla) o sin sonido. Los tonos los genera `rf-tono.exe` en memoria, sin archivos de audio.
 - **Las secciones del inspector se pueden plegar** (issue #33): al pulsar otra vez el título de una sección abierta, se cierra.
 - **Poco / Medio / Alto ya no suben la lista** (issue #34): el inspector se queda donde estaba al pulsar esos botones.
+- **Lanzar RoadCraft** (issue #31): botón en la barra superior, en Ajustes y en el menú de la bandeja. Abre el juego (por Steam si está instalado ahí) y pasa Roadforge a la bandeja con la arena infinita y el velocímetro listos.
+- **Arrancar en la bandeja** (issue #31): opción en Ajustes › Bandeja del sistema. Roadforge no se abre solo con Windows ni con el juego, para no gastar recursos cuando no se juega.
+- Desplegables oscuros también en la ventana Arena infinita.
 
 ### English
 
 - **Infinite sand sound** (issue #32): in the Infinite sand window, "Sound when pressing F9" lets you pick the usual voice, **two tones** (two notes going up when enabled and down when disabled) or no sound. The tones are made in memory by `rf-tono.exe`, with no audio files.
 - **Inspector sections can be collapsed** (issue #33): clicking the title of an open section again closes it.
 - **Low / Medium / High no longer scroll the list to the top** (issue #34): the inspector stays where it was.
+- **Launch RoadCraft** (issue #31): button in the top bar, in Settings and in the tray menu. It opens the game (through Steam if installed there) and sends Roadforge to the tray with infinite sand and the speedometer ready.
+- **Start in the tray** (issue #31): option in Settings › System tray. Roadforge does not start by itself with Windows or with the game, so it uses nothing when you are not playing.
+- Dark drop-down lists in the Infinite sand window too.
 
 ## 7.5.5
 
