@@ -146,6 +146,7 @@ function displayName(name, locale) {
   if (locale !== 'en') return name;
   if (name === 'Cámara (mod integrado)') return 'Camera (integrated mod)';
   if (name === 'Construcciones (mod integrado)') return 'Constructions (integrated mod)';
+  if (name === 'Tienda · cisterna de combustible') return 'Shop · fuel cistern';
   const states = { 'Nuevo': 'New', 'Nuevo (tienda)': 'New (shop)', 'Restaurado': 'Restored', 'Oxidado': 'Rusty' };
   return name.replace(/ · (Nuevo(?: \(tienda\))?|Restaurado|Oxidado)$/, (_, state) => ' · ' + states[state]);
 }

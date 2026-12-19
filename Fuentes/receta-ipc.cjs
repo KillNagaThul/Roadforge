@@ -39,6 +39,62 @@ function register(electron, ctx) {
     if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
     return A.adoptGame(target, recipe(), ctx.userData);
   }));
+  // 8.0.0 (issue #42): cisterna de combustible de la tienda. Capacidad e infinita en el recurso FUEL;
+  // precios de compra y venta del FUEL en la tienda de cada mapa. Se guardan en «Mis modificaciones».
+  const CIS_FILE = 'ssl/autogen_designer_wizard/resource/auto_fuel_resource/auto_fuel_resource_sub_fuel.cls';
+  const CIS_DEF = { cap: 1500, inf: false, buy: 4000, sell: 500 };
+  const cisRead = (pakFile) => {
+    const E = A.E, k = E.readPak(pakFile), names = new Set(k.entries.map(e => e.name));
+    if (!names.has(CIS_FILE)) return null;
+    const lm = E.leafMap(E.parse(E.splitLines(E.readEntry(k, CIS_FILE).toString('utf8'))));
+    const P = f => JSON.stringify(['properties', 'prop_fuel_station', f]);
+    const out = { cap: Number(lm.get(P('maxFuelTankVolume'))?.value), inf: /^True/i.test(lm.get(P('infinityFuel'))?.value || ''), hasInf: lm.has(P('infinityFuel')), hasStart: lm.has(P('startFuelTankVolume')), stores: [] };
+    for (const e of k.entries) {
+      if (!/\/buildings\/[^]*store[^/]*\.cls$/i.test(e.name)) continue;
+      const t = E.readEntry(k, e.name).toString('utf8'); if (!/resourceType\s+=\s+"FUEL"/.test(t)) continue;
+      const m = E.leafMap(E.parse(E.splitLines(t)));
+      for (const [key, v] of m) if (v.value === '"FUEL"') {
+        const base = JSON.parse(key); base.pop();
+        const b = m.get(JSON.stringify([...base, 'pricePurchase'])), sl = m.get(JSON.stringify([...base, 'priceSale']));
+        if (b && sl) out.stores.push({ file: e.name, base, buy: Number(b.value), sell: Number(sl.value) });
+      }
+    }
+    const mode = a => { const c = new Map(); for (const x of a) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((x, y) => y[1] - x[1])[0]?.[0]; };
+    out.buy = mode(out.stores.map(x => x.buy)); out.sell = mode(out.stores.map(x => x.sell));
+    return out;
+  };
+  const cisFactory = () => { try { const f = FAB.factoryFile(A.backupsRoot()); if (fs.existsSync(f)) { const r = cisRead(f); if (r) return { cap: r.cap, inf: r.inf, buy: r.buy, sell: r.sell }; } } catch {} return { ...CIS_DEF }; };
+  ipcMain.handle('rf8:cistern-get', wrap(() => {
+    const g = game(); if (!g) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
+    const cur = cisRead(A.pakOf(g)); if (!cur) throw new Error(L('Esta versión del juego no tiene la cisterna de combustible.', 'This game version has no fuel cistern.'));
+    return { cap: cur.cap, inf: cur.inf, buy: cur.buy, sell: cur.sell, stores: cur.stores.length, hasInf: cur.hasInf, factory: cisFactory() };
+  }));
+  ipcMain.handle('rf8:cistern-set', wrap(async (ev, v) => {
+    const g = game(); if (!g) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));
+    const num = (x, lo, hi, what) => { const n = Math.round(Number(x)); if (!Number.isFinite(n) || n < lo || n > hi) throw new Error(L(`${what}: escribe un número entre ${lo} y ${hi}.`, `${what}: enter a number between ${lo} and ${hi}.`)); return n; };
+    const cap = num(v?.cap, 100, 1000000, L('Capacidad', 'Capacity')), buy = num(v?.buy, 0, 100000000, L('Precio de compra', 'Purchase price')), sell = num(v?.sell, 0, 100000000, L('Precio de venta', 'Sale price')), inf = v?.inf === true;
+    const cur = cisRead(A.pakOf(g)); if (!cur) throw new Error(L('Esta versión del juego no tiene la cisterna de combustible.', 'This game version has no fuel cistern.'));
+    const fab = cisFactory(), E = A.E, r = recipe();
+    const want = [], drop = [];
+    const put = (file, path, value, base) => { const op = { kind: 'set', file, path, value: String(value), base: String(base), veh: 'Tienda · cisterna de combustible', source: 'rf8' }; (String(value) === String(base) ? drop : want).push(op); };
+    const F = ['properties', 'prop_fuel_station'];
+    put(CIS_FILE, [...F, 'maxFuelTankVolume'], cap, fab.cap);
+    if (cur.hasStart) put(CIS_FILE, [...F, 'startFuelTankVolume'], cap, fab.cap);
+    if (cur.hasInf) put(CIS_FILE, [...F, 'infinityFuel'], inf ? 'True' : 'False', fab.inf ? 'True' : 'False');
+    for (const st of cur.stores) { put(st.file, [...st.base, 'pricePurchase'], buy, fab.buy); put(st.file, [...st.base, 'priceSale'], sell, fab.sell); }
+    const gone = new Set(drop.map(o => E.opKey(o)));
+    r.ops = r.ops.filter(o => !gone.has(E.opKey(o)));
+    E.mergeOps(r, want, 'rf8');
+    A.save(ctx.userData, r);
+    if (!want.length && !drop.length) return { changed: false };
+    // Los valores que vuelven al de fábrica se escriben directamente: se aplican como un cambio más y luego salen de la receta.
+    const tmp = JSON.parse(JSON.stringify(r)); E.mergeOps(tmp, drop, 'rf8');
+    await factoryCopy(g);
+    const res = A.apply(g, tmp, ctx.userData, { locale: locale() });
+    const r2 = recipe(); r2.ops = r2.ops.filter(o => !gone.has(E.opKey(o))); A.save(ctx.userData, r2);
+    if (ctx.onApplied) await ctx.onApplied(res, A.pakOf(g));
+    return { changed: true, summary: res.summary, stores: cur.stores.length };
+  }));
   ipcMain.handle('rcss:restore-factory', wrap(async (ev, scope) => {
     const target = game();
     if (!target) throw new Error(L('No encuentro RoadCraft.', 'RoadCraft was not found.'));

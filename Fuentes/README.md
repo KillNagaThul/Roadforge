@@ -1,4 +1,4 @@
-# Fuentes y reconstrucción de Roadforge 7.6.0
+# Fuentes y reconstrucción de Roadforge 8.0.0
 
 Esta carpeta contiene los módulos de Roadforge que se mantienen sobre el paquete de Electron publicado. La reconstrucción parte de la **primera publicación V7.0.7** y conserva el entorno de ejecución y los recursos de esa distribución.
 
@@ -114,6 +114,13 @@ Sobre las Fuentes 7.5.5 (cambios hechos directamente). Issues #31, #32, #33 y #3
 - `rf-themes.css`: estilo de desplegables para `dialog select` (ventanas fuera de `#rf`).
 - `package.json` e `instalar.nsi`: 7.6.0. `app.asar` reconstruido desde el de la 7.5.5 con `asar_reconstruir.py` (`write`), sustituyendo `index.cjs`, `rf-tray.cjs`, `preload.cjs`, `index-xm3nOg0u.js`, `rf-app.js`, `rf-themes.css` y `package.json`.
 
-## Próxima versión
+## 8.0.0
 
-Sobre las Fuentes 7.6.0. Textos en inglés con «tire» en lugar de «tyre»: `rf-app.js` (botón «Wheels and tires», «Tire», «Changed tire sets», error del modelo de neumático) e `index-xm3nOg0u.js` («Double tire» y su ayuda). Al publicar, el `app.asar` se reconstruye sustituyendo esos dos archivos.
+Sobre las Fuentes 7.6.0 (cambios hechos directamente). Issues #40, #41, #42 y #43 de NachtSterben y descripciones del inspector.
+
+- `rf-app.js`: bloque «8.0.0: descripciones claras del inspector» antes de `pctLeft` (`RF8_UNIT`, `RF8_LABEL`, `RF8_HELP`, `rf8Label`, `rf8Help`, `rf8Unit`, `rf8Prac`, `rf8GearWin`, `rf8Callout`). `paramRow` usa esos nombres, unidades y ayudas y añade la línea `.rf8-prac` (autonomía, L/min, km/h de cada marcha del cambio automático escalados como al guardar); `setParam` la refresca con `rf8RefreshPrac`. `deltaTxt`: diferencia en su unidad + porcentaje. Comprobado en los scripts del juego (`default_non_retail_resources.pak`): `prop_fuel_tank.ssc` resta `fuelConsumption` cada 1000 ms con el pedal pisado (al ralentí, `baseFuelConsumptionPercent` = 50 %); `truck_components.ssl`: `angularVelocity` es el giro de las ruedas, `targetSpeedRangeKmh` la ventana del cambio automático y `highGear` la marcha fija H.
+- `rf-app.js` (#43): pestaña «Dificultad» en Partidas (`RF8_HM`, `rf8DiffBody`, acción `sv-hm`); `writeSave` manda `hardmode`. `index.cjs`: `RF8hmRead`/`RF8hmWrite` leen y escriben `SslValue.hardmodeOptions` (enumerado: NORMAL 0, VERY_EASY 1, EASY 2, HARD 3, VERY_HARD 4, IMPOSSIBLE 5; solo los niveles que ofrece el juego para cada opción). Efectos sacados de `auto_hard_mode_settings.sso` y `auto_level_library.sso`.
+- `receta-ipc.cjs` (#42): `rf8:cistern-get` / `rf8:cistern-set`. Capacidad e `infinityFuel` en `resource/auto_fuel_resource/auto_fuel_resource_sub_fuel.cls` (`prop_fuel_station`) y `pricePurchase`/`priceSale` del `FUEL` en `prop_resource_shop.storage` de las 15 tiendas. Los cambios se guardan como operaciones de «Mis modificaciones» (`veh` «Tienda · cisterna de combustible») y se aplican con `A.apply`; los que vuelven al valor de fábrica salen de la receta. `preload.cjs`: `rfx.cisternGet` / `rfx.cisternSet`. `receta-app.cjs`: nombre en inglés del grupo.
+- `index.cjs` (ruedas): `RF8factoryWheels` lee las ruedas de la copia de fábrica (`RoadCraft_copias_pak\Fabrica`); `getWheels` y `restoreWheels` la usan cuando no hay instantánea guardada.
+- `rf-themes.css`: bloque «8.0.0».
+- `package.json`, `instalar.nsi` y `marca/lateral.bmp`: 8.0.0. `app.asar` reconstruido desde el de la 7.6.0 instalada con `asar_reconstruir.py` (`write`), sustituyendo `index.cjs`, `receta-ipc.cjs`, `receta-app.cjs`, `preload.cjs`, `rf-app.js`, `index-xm3nOg0u.js`, `rf-themes.css` y `package.json`. Ejecutable marcado como 8.0.0 con `seticon.mjs`. Instalador con NSIS 3.09.

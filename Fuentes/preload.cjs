@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('rcss', {
 contextBridge.exposeInMainWorld('rfx', {
   trayGet: () => ipcRenderer.invoke('rf:tray-get'), traySet: v => ipcRenderer.invoke('rf:tray-set', v), trayHide: () => ipcRenderer.invoke('rf:tray-hide'), trayLaunch: () => ipcRenderer.invoke('rf:tray-launch'),
   factoryStatus: find => ipcRenderer.invoke('rcss:factory-status', !!find),
+  cisternGet: () => ipcRenderer.invoke('rf8:cistern-get'), cisternSet: v => ipcRenderer.invoke('rf8:cistern-set', v),
 });})();
 
 ;(()=>{const { contextBridge, ipcRenderer } = require('electron');

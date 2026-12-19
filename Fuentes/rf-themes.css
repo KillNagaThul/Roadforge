@@ -843,3 +843,18 @@ dialog select option:hover,dialog select option:focus-visible{background:linear-
 #rf .rf-head .rf-pill.rf-launch i{background:#3a3d40 !important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45) !important}
 #rf .rf-head .rf-pill.rf-launch.run i{background:#35d26b !important;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 8px #35d26b !important}
 #rf .rf-head .rf-pill.rf-launch .rf-sh{color:#1c1105;opacity:.8}
+
+/* 8.0.0 · descripciones del inspector: dato práctico bajo cada ajuste (autonomía, km/h de cada marcha…) */
+#rf .rf8-prac{font-size:12.5px;line-height:1.45;color:#8fc0ee;margin-top:4px}
+#rf .rf8-prac:empty{display:none}
+#rf .rf8-note b{color:var(--y)}
+#rf .rf8-diff .opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#rf .rf8-diff .opt:last-child{border-bottom:0}
+#rf .rf8-diff .opt p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--soft)}
+#rf .rf8-diff .seg{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+#rf .rf8-diff .seg button{min-height:34px}
+#rf .rf8-diff .ch b{color:var(--y)}
+.rf8-cis label{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:6px 12px;align-items:center;margin:10px 0}
+.rf8-cis label small{grid-column:1/-1;color:var(--soft,#9aa0a6);font-size:12px}
+.rf8-cis input[type=number]{height:36px;text-align:right;font-weight:700;font-size:16px;padding:0 10px;background:#0c0d0f;color:inherit;border:1px solid #33383e;border-radius:6px}
+.rf8-cis .chk{grid-template-columns:auto minmax(0,1fr)}
