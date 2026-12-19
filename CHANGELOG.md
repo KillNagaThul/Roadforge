@@ -1,14 +1,40 @@
 # Cambios / Changelog
 
-## Próxima versión / Next version
+## 8.0.0
 
 ### Español
 
-- Interfaz en inglés: «tire» en todos los textos de ruedas (antes se mezclaba con «tyre», p. ej. el botón «Wheels and tyres» abría el panel «Wheels and tires»).
+- **Cada ajuste explica qué es y en qué unidad está.** Todo el inspector tiene una descripción nueva, comprobada con los scripts del propio juego. Por ejemplo:
+  - **Consumo de combustible**: son **litros por segundo mientras pisas el acelerador** (no por cada 100 km). Al ralentí gasta la mitad; la tracción total, la marcha atrás y la marcha baja lo multiplican.
+  - **Marchas**: el valor es el **giro máximo de las ruedas** (unidad del juego), no km/h. Debajo de cada marcha se muestran los km/h en los que la usa el cambio automático, y en la última, el tope del velocímetro.
+  - **Marcha alta (H) y marcha baja (L)**: marchas fijas que eliges en el juego, fuera del cambio automático.
+  - **Fuerza del motor**: ya no pone «N·m» (es una unidad del juego); más fuerza no da más velocidad punta.
+  - **Esperas de la caja de cambios**, **dirección**, **dureza** y **amortiguación** de la suspensión, **tracción total** y **bloqueo diferencial**, con su explicación.
+- **Dato práctico bajo los ajustes**: autonomía con el depósito lleno (acelerando y al ralentí), litros por minuto y km/h de cada marcha. Se recalculan mientras cambias los valores.
+- **Diferencia en su unidad y en porcentaje** en todo el inspector, p. ej. «+75 L (+25 %)» o «+16 m (+400 %)» (issue #40).
+- **Rodillos** (issue #40): «Ancho de aplanado» (la franja que alisa) y «Ancho de compactado» (la que deja terminada) con nombres propios. En las topadoras el primero se llama «Ancho de la pala».
+- **Suspensión** (issue #41): aviso de que en los vehículos con suspensión por eje cada rueda usa la de su eje; si todas usan la delantera, se indica que no hay altura trasera aparte.
+- **Dificultad de la partida** (issue #43): nueva pestaña «Dificultad» en Partidas con las opciones que el juego pide al crear la partida (combustible, coste del combustible, convoyes, economía, puentes, evacuación, canteras, coste de vehículos y consumo de hormigón), con lo que hace cada nivel. Se guarda en la partida con copia de seguridad.
+- **Cisterna de combustible de la tienda** (issue #42): en «Mis modificaciones», «Tienda · cisterna de combustible» cambia la capacidad (de fábrica 1.500 L), la hace infinita y cambia los precios de compra (4.000 $) y venta (500 $) en las tiendas de todos los mapas. Se vuelve a aplicar si el juego se actualiza.
+- **Arreglo**: «Restaurar ruedas originales» estaba desactivado en los vehículos cuyas ruedas se cambiaron con otra versión o desde una receta. Ahora restaura desde la copia de fábrica del juego que guarda Roadforge.
+- Interfaz en inglés: «tire» en todos los textos de ruedas.
 
 ### English
 
-- English interface: "tire" in every wheel text (it used to mix with "tyre", e.g. the "Wheels and tyres" button opened the "Wheels and tires" panel).
+- **Every setting explains what it is and its unit.** The whole inspector has new descriptions, checked against the game's own scripts. For example:
+  - **Fuel consumption**: **litres per second while you press the accelerator** (not per 100 km). Idling uses half; all-wheel drive, reverse and low gear multiply it.
+  - **Gears**: the value is the **maximum wheel spin** (game unit), not km/h. Under each gear you see the km/h range the automatic gearbox uses it for, and on the last one, the top of the speedometer.
+  - **High gear (H) and low gear (L)**: fixed gears you pick in game, outside the automatic gearbox.
+  - **Engine torque**: no longer says "N·m" (it is a game unit); more torque does not raise top speed.
+  - **Gearbox waits**, **steering**, suspension **stiffness** and **damping**, **all-wheel drive** and **differential lock**, all explained.
+- **Practical figure under the settings**: full-tank range (accelerating and idling), litres per minute and km/h per gear. They update while you change values.
+- **Difference in its unit and as a percentage** across the inspector, e.g. "+75 L (+25 %)" or "+16 m (+400 %)" (issue #40).
+- **Rollers** (issue #40): "Flattening width" (the strip it smooths) and "Compaction width" (the strip it finishes) now have their own names. On dozers the first one is "Blade width".
+- **Suspension** (issue #41): note that on vehicles with per-axle suspension each wheel uses its axle's; if every wheel uses the front one, it says there is no separate rear height.
+- **Save game difficulty** (issue #43): new "Difficulty" tab in Save games with the options the game asks for when you start a game (fuel, fuel cost, convoys, economy, bridges, evacuation, quarries, vehicle cost and concrete consumption), with what each level does. Saved into the save with a backup.
+- **Shop fuel cistern** (issue #42): in My modifications, "Shop · fuel cistern" changes the capacity (factory 1,500 L), makes it infinite and changes the purchase ($4,000) and sale ($500) prices in every map shop. It is re-applied after a game update.
+- **Fix**: "Restore original wheels" was disabled on vehicles whose wheels were changed with another version or from a recipe. It now restores from the game's factory copy that Roadforge keeps.
+- English interface: "tire" in every wheel text.
 
 ## 7.6.0
 

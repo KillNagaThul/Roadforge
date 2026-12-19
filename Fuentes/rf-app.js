@@ -845,6 +845,7 @@ function paintRight(e) {
       extra += `<p class="rf-suspension-note">${note}</p>`;
     }
   }
+  extra = rf8Callout(e) + extra;
   const rows = g ? g.params.map(p => paramRow(e, p)).join('') : `<div class="rf-empty">${esc(t('noParams'))}</div>`;
   box.innerHTML = `<div class="rf-inspector-title">${L('Inspector de parámetros', 'Parameter inspector')}</div><div id="rf-components" class="rf-acc">${groups.length ? groups.map(gr => { const c = gr.params.filter(p => changed(e, p)).length, on = gr.key === S.tab && !S.tabShut; return `<button class="rf-tab${on ? ' on' : ''}" aria-expanded="${on}" id="rf-tab-${esc(gr.key)}" data-act="tab" data-v="${esc(gr.key)}">${esc(t(gr.key))}${c ? `<b>${c}</b>` : ''}</button>` + (on ? `<div class="rf-params" id="rf-panel" role="region" aria-labelledby="rf-tab-${esc(gr.key)}">${extra}${rows}</div>` : ''); }).join('') : `<div class="rf-params">${rows}</div>`}</div>` +
     `<div class="rf-bar"><span class="s ${pc ? '' : 'm'}" id="rf-pc">${pc ? `● ${pc} ${L(pc === 1 ? 'cambio sin guardar' : 'cambios sin guardar', pc === 1 ? 'unsaved change' : 'unsaved changes')}` : L('Sin cambios pendientes', 'No pending changes')}</span>` +
@@ -853,36 +854,162 @@ function paintRight(e) {
     `<button class="rf-prim" data-act="save" ${e.parameters.length && !conflicts.length ? '' : 'disabled'}>${L('Guardar cambios', 'Save changes')}</button></div>`;
   const nc = box.querySelector('#rf-components'); if (nc) nc.scrollTop = keep; const np = box.querySelector('.rf-params'); if (np) np.scrollTop = keepP; // 7.6.0 (#34): se guardaba de #rf-components y se devolvía a .rf-params
 }
+// ------------------------------------------------------------------ 8.0.0: descripciones claras del inspector
+// Qué es cada ajuste, en qué unidad está y un dato práctico (autonomía, km/h de cada marcha…).
+// Comprobado con los scripts del juego (prop_fuel_tank, truck_components, prop_truck_gearbox_controller).
+const RF8_GEAR = /^gear(\d+)Speed$/;
+const RF8_UNIT = {
+  engineTorque: ['uds. del juego', 'game units'], fuelConsumption: ['L/s', 'L/s'], buyCost: ['$', '$'],
+  highGearSpeed: ['giro', 'spin'], lowGearSpeed: ['giro', 'spin'], reverseGearSpeed: ['giro', 'spin'],
+};
+const RF8_LABEL = { // por labelKey
+  brakesDelay: ['Retardo del freno', 'Brake delay'],
+  frontSuspensionStrength: ['Dureza de la suspensión delantera', 'Front suspension stiffness'],
+  rearSuspensionStrength: ['Dureza de la suspensión trasera', 'Rear suspension stiffness'],
+  gearSwitchDelay: ['Espera antes de cambiar de marcha', 'Wait before shifting'],
+  upperGearSwitchDelay: ['Espera antes de subir de marcha', 'Wait before upshifting'],
+  downGearSwitchDelay: ['Espera antes de bajar de marcha', 'Wait before downshifting'],
+  neutralGearSwitchDelay: ['Pausa al pasar por punto muerto', 'Pause through neutral'],
+  highGearSpeed: ['Marcha alta (H) · giro de las ruedas', 'High gear (H) · wheel spin'],
+  lowGearSpeed: ['Marcha baja (L) · giro de las ruedas', 'Low gear (L) · wheel spin'],
+  reverseGearSpeed: ['Marcha atrás · giro de las ruedas', 'Reverse · wheel spin'],
+  maxSteerSpeed: ['Velocidad de giro del volante', 'Steering wheel speed'],
+  backSteerSpeed: ['Vuelta al centro de la dirección', 'Steering return to centre'],
+  rollerWidth: ['Ancho de compactado', 'Compaction width'],
+  fuelConsumption: ['Consumo de combustible', 'Fuel consumption'],
+};
+const RF8_HELP = {
+  engineTorque: ['Empuje del motor, en unidades del juego (no son N·m reales). Más fuerza = sube mejor las cuestas y arrastra más carga, pero no aumenta la velocidad punta: eso lo dan las marchas.', 'Engine push, in game units (not real N·m). More = climbs and pulls heavier loads better, but it does not raise top speed: the gears do that.'],
+  engineResponsiveness: ['Lo rápido que el motor sube de vueltas al acelerar. Más alto = reacciona antes; demasiado alto puede dar tirones.', 'How fast the engine revs up when you accelerate. Higher = reacts sooner; too high can make it jerky.'],
+  brakesDelay: ['Segundos que tardan los frenos en apretar del todo. Menos = frena antes.', 'Seconds the brakes take to bite fully. Less = brakes sooner.'],
+  fuelCapacity: ['Litros que caben en el depósito. Al empezar o comprar el vehículo viene lleno con esta cantidad.', 'Litres the tank holds. The vehicle starts or is bought with a full tank.'],
+  fuelConsumption: ['Litros por segundo mientras pisas el acelerador (no es por cada 100 km). Con el motor encendido y sin acelerar gasta la mitad. La tracción total, la marcha atrás y la marcha baja lo multiplican.', 'Litres per second while you press the accelerator (not per 100 km). Idling with the engine on uses half. All-wheel drive, reverse and low gear multiply it.'],
+  strength: ['Dureza del muelle (unidad del juego). Más dura = se hunde menos con carga, pero rebota más en los baches.', 'Spring stiffness (game unit). Stiffer = sinks less under load, but bounces more over bumps.'],
+  damping: ['Frena el rebote del muelle. Más = se estabiliza antes después de un bache; demasiado = va rígido.', 'Slows the spring rebound. More = settles sooner after a bump; too much = rigid ride.'],
+  height: ['Cuánto sube o baja la carrocería sobre estas ruedas, en metros. Negativo = más baja. Sirve para nivelar el vehículo si le pones ruedas más grandes.', 'How much the body rises or drops over these wheels, in metres. Negative = lower. Use it to level the vehicle with bigger wheels.'],
+  gearSwitchDelay: ['Segundos que el cambio automático espera antes de bajar de marcha o de arrancar en 1ª. Si pasado ese tiempo todavía hace falta, cambia. Menos = cambia antes.', 'Seconds the automatic gearbox waits before shifting down or pulling away in 1st. If the shift is still needed after that, it happens. Less = shifts sooner.'],
+  upperGearSwitchDelay: ['Segundos que espera antes de subir a la siguiente marcha (el juego añade un poco más en cada marcha). Menos = sube antes de marcha.', 'Seconds it waits before going up a gear (the game adds a little more for each gear). Less = upshifts sooner.'],
+  downGearSwitchDelay: ['Segundos que espera antes de reducir cuando pierde velocidad. Menos = reduce antes en las cuestas.', 'Seconds it waits before shifting down when it slows. Less = shifts down sooner on hills.'],
+  neutralGearSwitchDelay: ['Segundos sin fuerza al pasar por punto muerto, por ejemplo al cambiar de adelante a marcha atrás.', 'Seconds without drive when passing through neutral, e.g. from forward to reverse.'],
+  clutchSwitchTime: ['Segundos que tarda el embrague en cada cambio de marcha; mientras, el motor no empuja. 0 = instantáneo.', 'Seconds the clutch takes on each shift; meanwhile the engine does not push. 0 = instant.'],
+  gear: ['Lo rápido que pueden girar las ruedas en esta marcha (unidad del juego, no son km/h). Más alto = la marcha llega a más velocidad pero empuja menos. Cada marcha tiene que girar más que la anterior; para subir la velocidad de forma equilibrada, pulsa el mismo nivel (Poco, Medio o Alto) en todas las marchas.', 'How fast the wheels can spin in this gear (game unit, not km/h). Higher = the gear reaches more speed but pushes less. Each gear must spin faster than the previous one; to raise speed evenly, press the same level (Low, Medium or High) on every gear.'],
+  highGearSpeed: ['Marcha fija que eliges en el juego con el modo «marcha alta»: el vehículo va siempre en esta marcha, sin cambios automáticos. Es el giro máximo de las ruedas (unidad del juego, no km/h).', 'Fixed gear you pick in game with "high gear" mode: the vehicle stays in this gear, with no automatic shifting. It is the maximum wheel spin (game unit, not km/h).'],
+  lowGearSpeed: ['La reductora: marcha fija muy lenta y con mucha fuerza, para pendientes y barro. Gasta más combustible. Es el giro máximo de las ruedas (unidad del juego, no km/h).', 'The low range: a very slow, strong fixed gear for slopes and mud. It uses more fuel. It is the maximum wheel spin (game unit, not km/h).'],
+  reverseGearSpeed: ['Giro máximo de las ruedas marcha atrás (unidad del juego, no km/h). Más alto = retrocede más rápido.', 'Maximum wheel spin in reverse (game unit, not km/h). Higher = reverses faster.'],
+  maxSteerSpeed: ['Lo rápido que giran las ruedas cuando mueves la dirección (unidad del juego). Más = gira antes, pero es más nervioso a velocidad.', 'How fast the wheels turn when you steer (game unit). More = turns sooner, but twitchier at speed.'],
+  backSteerSpeed: ['Lo rápido que la dirección vuelve sola al centro al soltarla. Solo actúa con el vehículo en marcha.', 'How fast the steering returns to centre when released. Only while the vehicle is moving.'],
+  awdMode: ['Tracción total. «Siempre activo»: todos los ejes empujan siempre (gasta más combustible). «Controlado por el conductor»: la activas tú en el juego. «Siempre desactivado»: no se puede usar.', 'All-wheel drive. "Always on": every axle always pushes (uses more fuel). "Driver controlled": you switch it in game. "Always off": not available.'],
+  difflockMode: ['Bloqueo del diferencial: las ruedas de cada eje giran a la vez para salir del barro, pero el vehículo gira peor. Mismas opciones que la tracción total.', 'Differential lock: the wheels on each axle turn together to get out of mud, but the vehicle turns worse. Same options as all-wheel drive.'],
+  lowGearAvailable: ['Permite usar la marcha baja (L) en el juego.', 'Lets you use low gear (L) in game.'],
+  buyCost: ['Precio en la tienda del juego, en dólares del juego.', 'Price in the game shop, in game dollars.'],
+  dozerWidthRoller: ['Ancho de la franja que el rodillo alisa delante de él (asfalto sin compactar o arena). En las topadoras este mismo ajuste es el ancho de la pala.', 'Width of the strip the roller smooths in front of it (uncompacted asphalt or sand). On dozers this same setting is the blade width.'],
+  dozerWidth: ['Ancho de la franja de terreno que alisa la pala, en metros.', 'Width of the ground strip the blade smooths, in metres.'],
+  rollerWidth: ['Ancho de la franja de asfalto que deja terminada en cada pasada (cambia también las franjas delantera y trasera). El mod de la Arling 750R la sube de 4,3 a 5,5 m.', 'Width of the asphalt strip it leaves finished on each pass (front and rear strips change too). The Arling 750R mod raises it from 4.3 to 5.5 m.'],
+  paverWidth: ['Ancho de la franja de asfalto que extiende la pavimentadora, en metros.', 'Width of the asphalt strip the paver lays, in metres.'],
+  dumpWorkWidth: ['Ancho de la franja de arena que deja el volquete al descargar mientras avanza, en metros.', 'Width of the sand strip the dump truck leaves when unloading on the move, in metres.'],
+  sandMaterialCheckRadius: ['Radio en el que comprueba que debajo hay arena válida antes de trabajar, en metros.', 'Radius in which it checks there is valid sand underneath before working, in metres.'],
+};
+const rf8L = a => a ? L(a[0], a[1]) : '';
+function rf8Has(e, id) { return e.parameters.some(p => p.id === id); }
+function rf8P(e, id) { return e.parameters.find(p => p.id === id); }
+function rf8Cur(e, id) { const p = rf8P(e, id); return p ? numJS(curVal(e, p)) : NaN; }
+function rf8Unit(p) { if (RF8_UNIT[p.id]) return rf8L(RF8_UNIT[p.id]); if (RF8_GEAR.test(p.id)) return L('giro', 'spin'); return p.unit || ''; }
+function rf8Label(e, p) {
+  const m = RF8_GEAR.exec(p.id); if (m) return L(`${m[1]}ª marcha · giro de las ruedas`, `Gear ${m[1]} · wheel spin`);
+  if (p.id === 'dozerWidth') return rf8Has(e, 'rollerWidth') || rf8Has(e, 'rollerLevelBefore') ? L('Ancho de aplanado', 'Flattening width') : L('Ancho de la pala', 'Blade width');
+  if (RF8_LABEL[p.labelKey]) return rf8L(RF8_LABEL[p.labelKey]);
+  return t(p.labelKey);
+}
+function rf8Help(e, p) {
+  if (RF8_GEAR.test(p.id)) return rf8L(RF8_HELP.gear);
+  if (p.id === 'dozerWidth') return rf8L(rf8Has(e, 'rollerWidth') || rf8Has(e, 'rollerLevelBefore') ? RF8_HELP.dozerWidthRoller : RF8_HELP.dozerWidth);
+  if (RF8_HELP[p.id]) return rf8L(RF8_HELP[p.id]);
+  if (p.helpKey) return t(p.helpKey);
+  if (/Strength$/.test(p.labelKey || '') || /Strength$/.test(p.id)) return rf8L(RF8_HELP.strength);
+  if (/Damping$/.test(p.labelKey || '') || /Damping$/.test(p.id)) return rf8L(RF8_HELP.damping);
+  if (/SuspensionHeight$/.test(p.labelKey || '') || /^axle\w*Height\d*$/.test(p.id)) return rf8L(RF8_HELP.height);
+  return '';
+}
+function rf8Num(n, d = 1) { return Number(n).toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES', { maximumFractionDigits: d }); }
+function rf8Time(sec) { return sec < 90 ? `${rf8Num(sec, 0)} s` : sec < 5400 ? `${rf8Num(sec / 60, 0)} min` : `${rf8Num(sec / 3600, 1)} h`; }
+// Ventana de km/h del cambio automático para la marcha n (1, 2…). Si la velocidad de la marcha cambió y su rango no se tocó, el rango se escala igual que al guardar.
+function rf8GearWin(e, n) {
+  const ratio = k => { const p = rf8P(e, `gear${k}Speed`); if (!p) return 1; const b = numJS(p.value), c = numJS(curVal(e, p)); return isFinite(b) && isFinite(c) && b ? c / b : 1; };
+  const val = (id, k) => { const p = rf8P(e, id); if (!p) return NaN; const c = numJS(curVal(e, p)), b = numJS(p.value); if (!isFinite(c)) return NaN; return changed(e, p) && !same(c, b) ? c : b * ratio(k); };
+  const hi = val(`rfGear${n}Max`, n);
+  const lo = n === 1 && !rf8Has(e, 'rfGear1Min') ? 0 : rf8Has(e, `rfGear${n}Min`) ? val(`rfGear${n}Min`, n - 1) : val(`rfGear${n - 1}Max`, n - 1);
+  return [isFinite(lo) ? lo : 0, hi];
+}
+function rf8Prac(e, p) {
+  const id = p.id;
+  if (id === 'fuelCapacity' || id === 'fuelConsumption') {
+    const cap = rf8Cur(e, 'fuelCapacity'), con = rf8Cur(e, 'fuelConsumption');
+    if (!(con > 0)) return isFinite(con) ? L('En la práctica: este vehículo no gasta combustible.', 'In practice: this vehicle uses no fuel.') : '';
+    const per = id === 'fuelConsumption' ? L(`${rf8Num(con * 60, 1)} L por minuto acelerando · `, `${rf8Num(con * 60, 1)} L per minute accelerating · `) : '';
+    if (!(cap > 0)) return per ? L('En la práctica: ', 'In practice: ') + per.replace(/ · $/, '') : '';
+    return L('En la práctica: ', 'In practice: ') + per + L(`depósito lleno para ≈ ${rf8Time(cap / con)} acelerando o ≈ ${rf8Time(cap / (con * 0.5))} al ralentí.`, `a full tank lasts ≈ ${rf8Time(cap / con)} accelerating or ≈ ${rf8Time(cap / (con * 0.5))} idling.`);
+  }
+  const g = RF8_GEAR.exec(id);
+  if (g) {
+    const n = Number(g[1]); if (!rf8Has(e, `rfGear${n}Max`)) return '';
+    const [lo, hi] = rf8GearWin(e, n); if (!isFinite(hi)) return '';
+    const last = !rf8Has(e, `gear${n + 1}Speed`);
+    return L(`En la práctica: el cambio automático usa esta marcha de ${rf8Num(lo)} a ${rf8Num(hi)} km/h`, `In practice: the automatic gearbox uses this gear from ${rf8Num(lo)} to ${rf8Num(hi)} km/h`) + (last ? L(' · es el tope del velocímetro del juego.', ' · it is the top of the game speedometer.') : '.');
+  }
+  if (id === 'highGearSpeed') {
+    let n = 1; while (rf8Has(e, `gear${n + 1}Speed`)) n++;
+    const h = rf8Cur(e, id), top = rf8Cur(e, `gear${n}Speed`); if (!isFinite(h) || !isFinite(top)) return '';
+    return h > top ? L(`En la práctica: más rápida que la última marcha automática (giro ${rf8Num(top, 3)}).`, `In practice: faster than the last automatic gear (spin ${rf8Num(top, 3)}).`) : L(`En la práctica: más lenta que la última marcha automática (giro ${rf8Num(top, 3)}).`, `In practice: slower than the last automatic gear (spin ${rf8Num(top, 3)}).`);
+  }
+  if (id === 'rollerWidth' && rf8Has(e, 'dozerWidth')) {
+    const c = rf8Cur(e, 'rollerWidth'), f = rf8Cur(e, 'dozerWidth'); if (!isFinite(c) || !isFinite(f)) return '';
+    return c + 1e-9 < f ? L('En la práctica: compacta menos ancho del que aplana; quedarán bordes sin terminar.', 'In practice: it compacts a narrower strip than it flattens; edges will stay unfinished.') : L('En la práctica: cubre todo lo que aplana.', 'In practice: it covers everything it flattens.');
+  }
+  return '';
+}
+function rf8RefreshPrac(e) { document.querySelectorAll('[data-prac]').forEach(el => { const p = rf8P(e, el.dataset.prac); if (p) el.textContent = rf8Prac(e, p); }); }
+function rf8Callout(e) {
+  const ids = new Set(e.parameters.map(p => p.id));
+  if (S.tab === 'gearbox' && [...ids].some(id => RF8_GEAR.test(id) || id === 'highGearSpeed'))
+    return `<div class="rf-callout rf8-note"><div style="flex:1 1 260px"><b>${L('Cómo funciona la caja de cambios', 'How the gearbox works')}</b><div>${L('El cambio automático usa las marchas 1ª, 2ª, 3ª… según la velocidad. La marcha alta (H) y la marcha baja (L) son marchas fijas que eliges tú en el juego. La «velocidad» de cada marcha es el giro máximo de las ruedas (unidad del juego), no km/h: los km/h que ves debajo de cada marcha son los del cambio automático.', 'The automatic gearbox uses gears 1, 2, 3… depending on speed. High gear (H) and low gear (L) are fixed gears you pick in game. Each gear "speed" is the maximum wheel spin (game unit), not km/h: the km/h under each gear are the automatic gearbox ones.')}</div></div></div>`;
+  if (S.tab === 'suspension' && [...ids].some(id => /^axle/.test(id)))
+    return `<div class="rf-callout rf8-note"><div style="flex:1 1 260px"><b>${L('Suspensión por eje', 'Per-axle suspension')}</b><div>${L('En este vehículo cada rueda está conectada a la suspensión de su eje, que es la que lee el juego. Roadforge solo muestra esa: la suspensión general delantera y trasera de otros vehículos no se aplica aquí.', 'On this vehicle each wheel is connected to its axle suspension, which is what the game reads. Roadforge only shows that one: the general front and rear suspension of other vehicles does not apply here.')}${ids.has('axleFrontHeight') && !ids.has('axleRearHeight') && !ids.has('rearSuspensionHeight') ? ' ' + L('Aquí todas las ruedas usan la del eje delantero, así que no hay una altura trasera aparte.', 'Here every wheel uses the front axle one, so there is no separate rear height.') : ''}</div></div></div>`;
+  return '';
+}
 function pctLeft(v, lo, hi) { const x = (v - lo) / (hi - lo); return Math.max(0, Math.min(1, isFinite(x) ? x : 0)) * 100; }
 function deltaTxt(e, p) {
   const v = num(curVal(e, p)), o = num(p.original); if (!changed(e, p)) return '';
   if (!isFinite(v) || !isFinite(o)) return L('cambiado', 'changed');
-  if (o === 0) return (v > 0 ? '+' : '') + fmt(v);
-  const pc = (v - o) / Math.abs(o) * 100; const r = Math.abs(pc) >= 10 ? Math.round(pc) : Math.round(pc * 10) / 10;
-  return (r > 0 ? '+' : '') + r.toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES') + ' %';
+  // 8.0.0: diferencia en su unidad + porcentaje, p. ej. «+75 L (+25 %)»
+  const u = rf8Unit(p), us = u && !['giro', 'spin', 'uds. del juego', 'game units'].includes(u) ? ' ' + u : '';
+  const dv = v - o, abs = Math.abs(dv), dec = abs >= 100 ? 0 : abs >= 1 ? 2 : 4;
+  const dtx = (dv > 0 ? '+' : '−') + Number(abs.toFixed(dec)).toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES', { maximumFractionDigits: dec }) + us;
+  if (o === 0 || p.id === 'comHeight' || p.id === 'comLength' || p.id === 'comSide') return dtx;
+  const pc = dv / Math.abs(o) * 100; const r = Math.abs(pc) >= 10 ? Math.round(pc) : Math.round(pc * 10) / 10;
+  return dtx + ' (' + (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES') + ' %)';
 }
 function paramRow(e, p) {
   const kind = p.kind ?? 'number'; const v = curVal(e, p); const ch = changed(e, p);
-  const label = esc(t(p.labelKey));
+  const label = esc(rf8Label(e, p)); const unit = rf8Unit(p);
   if (p.referenceMissing && isVehicleMod(e)) return `<article class="rf-prm"><div class="t"><b>${label}</b></div><div class="rf-help">${L('Mod de vehículo · sin ajuste de fábrica verificado', 'Vehicle mod · no verified factory setting')}</div></article>`;
   if (p.referenceMissing) return `<article class="rf-prm"><div class="t"><b>${label}</b></div><div class="rf-help">${L('Sin valor de fábrica en la referencia. Edición bloqueada.', 'No factory value in the reference. Editing is disabled.')}</div></article>`;
-  const origTxt = kind === 'boolean' ? t(p.original ? 'enabled' : 'disabled') : kind === 'select' ? esc(t(p.options?.find(o => o.value === p.original)?.labelKey ?? String(p.original))) : `${fmt(p.original)}${p.unit ? ' ' + esc(p.unit) : ''}`;
+  const origTxt = kind === 'boolean' ? t(p.original ? 'enabled' : 'disabled') : kind === 'select' ? esc(t(p.options?.find(o => o.value === p.original)?.labelKey ?? String(p.original))) : `${fmt(p.original)}${unit ? ' ' + esc(unit) : ''}`;
   const head = `<div class="t"><b>${label}</b><div class="o">${L('Original', 'Original')} ${origTxt}<span class="d" data-delta>${esc(kind === 'number' ? deltaTxt(e, p) : ch ? L('cambiado', 'changed') : '')}</span>${`<button class="rf-rst" data-act="reset" data-v="${esc(p.id)}" aria-label="${L('Restaurar este valor', 'Restore this value')}" ${ch ? '' : 'hidden'}>↺ ${L('Original', 'Original')}</button>`}</div></div>`;
   let body = '';
   if (kind === 'number') {
     const [lo, hi] = rangeOf(p); const n = controlNum(v); const o = p.original;
     const shown = typeof v === 'number' ? controlFmt(v) : String(v ?? '');
-    body = `<div class="v"><input class="rf-num${outside(n, p) ? ' bad' : overLimit(n, p) ? ' warn' : ''}" id="rf-p-${esc(p.id)}" data-p="${esc(p.id)}" value="${esc(shown)}" inputmode="decimal" autocomplete="off" aria-invalid="${outside(n, p)}" aria-label="${label}"><span class="rf-unit">${esc(p.unit || '')}</span>` +
+    body = `<div class="v"><input class="rf-num${outside(n, p) ? ' bad' : overLimit(n, p) ? ' warn' : ''}" id="rf-p-${esc(p.id)}" data-p="${esc(p.id)}" value="${esc(shown)}" inputmode="decimal" autocomplete="off" aria-invalid="${outside(n, p)}" aria-label="${label}"><span class="rf-unit">${esc(unit)}</span>` +
       `<div class="rf-sl"><div class="tr"></div><div class="fi" style="width:${pctLeft(n, lo, hi)}%"></div>${isFinite(o) ? `<div class="og" title="${L('Original', 'Original')}" style="left:${pctLeft(o, lo, hi)}%"></div>` : ''}<input type="range" data-r="${esc(p.id)}" min="0" max="1000" step="1" value="${Math.round(pctLeft(n, lo, hi) * 10)}" ${lo === hi ? "disabled" : ""} aria-label="${label}"></div>` +
       (p.recommended ? `<div class="rf-pre">${[['low', 'Poco', 'Low'], ['medium', 'Medio', 'Medium'], ['high', 'Alto', 'High']].map(([k, es, en]) => `<button class="${same(num(v), numJS(p.recommended[k])) ? 'on' : ''}" data-act="preset" data-v="${esc(p.id)}" data-x="${esc(p.recommended[k])}" title="${controlFmt(p.recommended[k])}">${L(es, en)}</button>`).join('')}</div>` : '') + `</div>` +
       (p.id === 'sandOperatingDistance' ? `<div><button class="rf-ghost" data-act="preset" data-v="${esc(p.id)}" data-x="10000">${esc(t('wholeMapSand'))}</button></div>` : '') +
-      `<div class="rf-rng">${p.minimum !== undefined && p.maximum !== undefined ? `${L(S.unlimited ? 'Recomendado' : 'Permitido', S.unlimited ? 'Recommended' : 'Allowed')}: ${controlFmt(p.minimum)} – ${controlFmt(p.maximum)}${p.unit ? ' ' + esc(p.unit) : ''}${S.unlimited ? ` · <span class="unl">${L('Sin límites: escribe cualquier valor en el campo', 'No limits: type any value in the field')}</span>` : ''}` : ''}${p.recommended ? `${p.minimum !== undefined ? ' · ' : ''}${L('Poco', 'Low')} ${controlFmt(p.recommended.low)} · ${L('Medio', 'Medium')} ${controlFmt(p.recommended.medium)} · ${L('Alto', 'High')} ${controlFmt(p.recommended.high)}` : ''}</div>`;
+      `<div class="rf-rng">${p.minimum !== undefined && p.maximum !== undefined ? `${L(S.unlimited ? 'Recomendado' : 'Permitido', S.unlimited ? 'Recommended' : 'Allowed')}: ${controlFmt(p.minimum)} – ${controlFmt(p.maximum)}${unit ? ' ' + esc(unit) : ''}${S.unlimited ? ` · <span class="unl">${L('Sin límites: escribe cualquier valor en el campo', 'No limits: type any value in the field')}</span>` : ''}` : ''}${p.recommended ? `${p.minimum !== undefined ? ' · ' : ''}${L('Poco', 'Low')} ${controlFmt(p.recommended.low)} · ${L('Medio', 'Medium')} ${controlFmt(p.recommended.medium)} · ${L('Alto', 'High')} ${controlFmt(p.recommended.high)}` : ''}</div>`;
   } else if (kind === 'select') {
     body = `<div class="v"><select class="rf-sel" data-p="${esc(p.id)}" aria-label="${label}">${(p.options || []).map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(t(o.labelKey))}</option>`).join('')}</select></div>`;
   } else {
     body = `<div class="v"><button class="rf-sw" role="switch" aria-checked="${!!v}" data-act="toggle" data-v="${esc(p.id)}" aria-label="${label}"><span></span></button><span>${esc(t(v ? 'enabled' : 'disabled'))}</span></div>`;
   }
-  return `<article class="rf-prm${ch ? ' ch' : ''}" data-row="${esc(p.id)}">${head}${body}${kind === 'number' ? liftNote(e, p) : ''}${p.helpKey ? `<div class="rf-help">${esc(t(p.helpKey))}</div>` : ''}</article>`;
+  return `<article class="rf-prm${ch ? ' ch' : ''}" data-row="${esc(p.id)}">${head}${body}${kind === 'number' ? liftNote(e, p) : ''}${(() => { const h = rf8Help(e, p), pr = kind === 'number' ? rf8Prac(e, p) : ''; return (h ? `<div class="rf-help">${esc(h)}</div>` : '') + (pr || RF8_GEAR.test(p.id) || p.id === 'fuelCapacity' || p.id === 'fuelConsumption' || p.id === 'highGearSpeed' || p.id === 'rollerWidth' ? `<div class="rf8-prac" data-prac="${esc(p.id)}">${esc(pr)}</div>` : ''); })()}</article>`;
 }
 // 7.6.0 (issue #35): «Enlazar marchas»: la mínima de una marcha y la máxima de la anterior van juntas.
 function gearLinkOn() { try { return localStorage.getItem('rf.gearLink') !== '0'; } catch { return true; } }
@@ -900,7 +1027,7 @@ function setParam(id, value, { full = false, noLink = false } = {}) {
   // actualización parcial (sin perder el foco del campo)
   const p = e.parameters.find(x => x.id === id); const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`); if (!p || !row) { paintRight(e); return; }
   const ch = changed(e, p); row.classList.toggle('ch', ch);
-  const dl = row.querySelector('[data-delta]'); if (dl) dl.textContent = deltaTxt(e, p);
+  const dl = row.querySelector('[data-delta]'); if (dl) dl.textContent = deltaTxt(e, p); rf8RefreshPrac(e);
   const rb = row.querySelector('.rf-rst'); if (rb) rb.hidden = !ch;
   const [lo, hi] = rangeOf(p); const n = num(value);
   const fi = row.querySelector('.fi'); if (fi && isFinite(n)) fi.style.width = pctLeft(n, lo, hi) + '%';
@@ -1032,6 +1159,37 @@ function recipeGroups() {
 }
 function splitLabel(it) { const i = it.label.lastIndexOf(': '); return i > 0 ? [it.label.slice(0, i), it.label.slice(i + 2)] : [it.label, '']; }
 const fmtRaw = s => { const n = numJS(String(s ?? '').replace(/^"|"$/g, '')); return isFinite(n) && /^-?[\d.]+$/.test(String(s).trim()) ? fmt(n) : String(s ?? '').replace(/^"|"$/g, ''); };
+// 8.0.0 (issue #42): cisterna de combustible de la tienda (capacidad, infinita y precios en todas las tiendas).
+async function openCistern() {
+  if (!window.rfx?.cisternGet || document.querySelector('.rf8-cis')) return;
+  let r; try { r = await window.rfx.cisternGet(); } catch (e) { return fail(e); }
+  if (!r?.ok) return fail(r?.message);
+  const c = r.data, f = c.factory || {};
+  const m = document.createElement('div'); m.className = 'rf-modal rf8-cis'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  const n = x => Number(x).toLocaleString(S.locale === 'en' ? 'en-US' : 'es-ES');
+  const pr = () => { const cap = Number(m.querySelector('#rf8-cap').value) || 0, buy = Number(m.querySelector('#rf8-buy').value) || 0; m.querySelector('#rf8-ppl').textContent = cap ? L(`${(buy / cap).toLocaleString('es-ES', { maximumFractionDigits: 2 })} $ por litro`, `$${(buy / cap).toLocaleString('en-US', { maximumFractionDigits: 2 })} per litre`) : ''; };
+  m.innerHTML = `<div><h3>${L('Tienda · cisterna de combustible', 'Shop · fuel cistern')}</h3><div class="bd">` +
+    `<p>${L('La cisterna naranja («FLAMMABLE») que se compra en la tienda de cada mapa. Los cambios se guardan en «Mis modificaciones» y se vuelven a aplicar si el juego se actualiza. Cierra RoadCraft antes de aplicar.', 'The orange cistern ("FLAMMABLE") bought in each map shop. Changes are kept in My modifications and re-applied after a game update. Close RoadCraft before applying.')}</p>` +
+    `<label><span>${L('Capacidad (litros)', 'Capacity (litres)')}</span><input id="rf8-cap" type="number" min="100" step="100" value="${c.cap}"><small>${L('Litros que trae al comprarla. De fábrica', 'Litres it comes with when bought. Factory')}: ${n(f.cap)} L</small></label>` +
+    (c.hasInf ? `<label class="chk"><input id="rf8-inf" type="checkbox" ${c.inf ? 'checked' : ''}><span>${L('Cisterna infinita: no se vacía nunca al repostar vehículos', 'Infinite cistern: it never empties when refuelling vehicles')}</span></label>` : '') +
+    `<label><span>${L('Precio de compra ($)', 'Purchase price ($)')}</span><input id="rf8-buy" type="number" min="0" step="100" value="${c.buy}"><small>${L('De fábrica', 'Factory')}: ${n(f.buy)} $ · ${L('ahora', 'now')}: <b id="rf8-ppl"></b></small></label>` +
+    `<label><span>${L('Precio de venta ($)', 'Sale price ($)')}</span><input id="rf8-sell" type="number" min="0" step="100" value="${c.sell}"><small>${L('Lo que devuelve la tienda si la vendes. De fábrica', 'What the shop pays if you sell it. Factory')}: ${n(f.sell)} $</small></label>` +
+    `<p class="rf-small">${L(`Se cambia en las ${c.stores} tiendas del juego a la vez.`, `Changed in all ${c.stores} game shops at once.`)}</p>` +
+    `</div><div class="ft"><button class="rf-ghost" data-c="factory">${L('Valores de fábrica', 'Factory values')}</button><button class="rf-ghost" data-c="close">${L('Cerrar', 'Close')}</button><button class="rf-prim" data-c="apply">${L('Aplicar al juego', 'Apply to game')}</button></div></div>`;
+  const close = () => m.remove();
+  m.addEventListener('input', pr);
+  m.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  m.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-c]'); if (!b) { if (ev.target === m) close(); return; }
+    if (b.dataset.c === 'close') return close();
+    if (b.dataset.c === 'factory') { m.querySelector('#rf8-cap').value = f.cap; m.querySelector('#rf8-buy').value = f.buy; m.querySelector('#rf8-sell').value = f.sell; const i = m.querySelector('#rf8-inf'); if (i) i.checked = !!f.inf; return pr(); }
+    const v = { cap: Number(m.querySelector('#rf8-cap').value), buy: Number(m.querySelector('#rf8-buy').value), sell: Number(m.querySelector('#rf8-sell').value), inf: !!m.querySelector('#rf8-inf')?.checked };
+    close(); busy(L('Aplicando…', 'Applying…'));
+    try { const x = await window.rfx.cisternSet(v); if (!x?.ok) throw new Error(x?.message); toast('success', x.data?.changed ? L('Cisterna actualizada en el juego', 'Cistern updated in the game') : L('No había nada que cambiar', 'Nothing to change')); await loadRecipe(); }
+    catch (e) { fail(e); } finally { busy(null); render(); }
+  });
+  $('#rf').appendChild(m); pr(); m.querySelector('#rf8-cap').focus();
+}
 function renderRecipe(m) {
   const R = S.recipe; const s = R?.status;
   let hero = '';
@@ -1063,7 +1221,7 @@ function renderRecipe(m) {
       (open ? `<div class="it">${g.shown.map(i => { const [nm, val] = splitLabel(i); return `<label class="rf-op${i.disabled ? ' off' : ''}"><input type="checkbox" data-op="${i.i}" ${i.disabled ? '' : 'checked'}><span class="l">${esc(nm)}</span>${i.base != null && val ? `<span class="a">${esc(fmtRaw(i.base))}</span><span class="a">→</span>` : ''}<span class="b">${esc(val ? fmtRaw(i.value ?? val) : '')}</span>${i.kind === 'set' ? `<button type="button" class="rf-ghost" data-act="rc-factory-op" data-v="${i.i}" data-key="${esc(i.key)}">${L('Restaurar', 'Restore')}</button>` : ''}<button type="button" class="rf-del sm" data-act="rc-del-op" data-v="${i.i}" data-key="${esc(i.key)}" title="${L('Borrar este cambio de la receta', 'Delete this change from the recipe')}" aria-label="${L('Borrar', 'Delete')}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></label>`; }).join('')}${ent ? `<a data-act="open" data-v="${esc(ent.id)}" style="font-size:13px">${L('Ver en la ficha →', 'Open vehicle →')}</a> <button class="rf-ghost" data-act="rc-factory-vehicle" data-v="${esc(ent.id)}">${L('Restaurar vehículo', 'Restore vehicle')}</button>` : ''}</div>` : '') + `</div>`;
   }).join('');
   m.innerHTML = unlNote + `<div class="rf-stack" style="gap:16px"><div class="rf-title" style="margin:0"><div><h1>${L('Mis modificaciones', 'My modifications')}</h1><div class="rf-sub">${L('Todo lo que guardas en el editor queda aquí y se puede volver a aplicar si el juego se actualiza.', 'Everything you save is kept here and can be re-applied after a game update.')}</div></div><div class="rf-row"><button class="rf-ghost" data-act="rc-import">${L('Importar receta', 'Import recipe')}</button><button class="rf-ghost" data-act="rc-export">${L('Exportar', 'Export')}</button></div></div>` +
-    hero + modList + (S.recipeResult || '') +
+    hero + modList + (window.rfx?.cisternGet ? `<div class="rf-callout"><div style="flex:1 1 260px"><b>${L('Tienda · cisterna de combustible', 'Shop · fuel cistern')}</b><div>${L('Capacidad, cisterna infinita y precios de la cisterna que se compra en la tienda de cada mapa.', 'Capacity, infinite cistern and prices of the cistern bought in each map shop.')}</div></div><button class="rf-ghost" data-act="rf8-cis">${L('Editar', 'Edit')}</button></div>` : '') + (S.recipeResult || '') +
     `<div class="rf-row">${chips.map(c => `<button class="rf-chip${S.recipeChip === c[0] ? ' on' : ''}" data-act="rchip" data-v="${c[0]}">${L(c[1], c[2])}</button>`).join('')}<label class="rf-sbox">${ICON.search}<input id="rf-rq" value="${esc(S.recipeQ)}" placeholder="${L('Buscar vehículo o ajuste…', 'Search vehicle or setting…')}" aria-label="${L('Buscar', 'Search')}"></label></div>` +
     `<div style="display:flex;flex-direction:column;gap:6px">${groups || `<p class="rf-sub">${R ? L('No hay cambios con ese filtro.', 'No changes match.') : ''}</p>`}</div>` +
     `<div class="rf-small">${L('Se guardan automáticamente las 10 últimas versiones en', 'The last 10 versions are kept in')} ${esc(R?.backups || 'Documentos\\RoadCraft_copias_pak')} · <a data-act="rc-backups">${L('Abrir carpeta', 'Open folder')}</a></div></div>`;
@@ -1112,6 +1270,7 @@ function svPending() {
   const bm = new Map(b.maps.map(x => [x.id, x]));
   for (const x of sv.maps) { const o = bm.get(x.id); if (!o || JSON.stringify(o) !== JSON.stringify(x)) n++; }
   for (const ed of Object.values(sv.bEdits || {})) n += Object.keys(ed).length;
+  for (const k of Object.keys(sv.hardmode || {})) if (k !== 'present' && sv.hardmode[k] !== b.hardmode?.[k]) n++;
   return n;
 }
 const SV_C = 2 * Math.PI * 38;
@@ -1239,9 +1398,34 @@ async function svLoadThumbs() {
   if (S.view === 'saves' && S.saveTab === 'maps') render();
 }
 function svBackupKind(k) { return k === 'manual' ? L('Copia manual', 'Manual backup') : k === 'restore' ? L('Antes de restaurar una copia', 'Before restoring a backup') : k === 'fog' ? L('Antes de quitar la niebla', 'Before clearing fog') : L('Antes de guardar desde Roadforge', 'Before saving from Roadforge'); }
+// 8.0.0 (issue #43): dificultad de la partida (hardmodeOptions de CompleteSave). Niveles y efectos sacados de los archivos del juego.
+const RF8_LV = { 0: ['Normal', 'Normal'], 1: ['Muy fácil', 'Very easy'], 2: ['Fácil', 'Easy'], 3: ['Difícil', 'Hard'], 4: ['Muy difícil', 'Very hard'], 5: ['Imposible', 'Impossible'] };
+const RF8_HM = [
+  ['fuel', ['Combustible', 'Fuel'], 'b', ['Si está activado, los vehículos gastan combustible y hay que repostar.', 'When on, vehicles use fuel and need refuelling.']],
+  ['fuelCost', ['Coste del combustible', 'Fuel cost'], [[2, ['Gratis', 'Free']], [0, ['1 $ por litro', '$1 per litre']], [3, ['De 2 a 5 $ por litro (al azar)', '$2 to $5 per litre (random)']]]],
+  ['convoyTerrainDeformationEnable', ['Dificultad del convoy', 'Convoy difficulty'], 'b', ['Si está activada, los convoyes estropean el terreno por el que pasan.', 'When on, convoys damage the ground they drive over.']],
+  ['realisticConvoys', ['Límites del convoy (convoyes realistas)', 'Convoy limitations (realistic convoys)'], 'b', ['Si están activados, los convoyes tienen límites realistas y las recompensas de los proyectos de infraestructura se duplican (200 %).', 'When on, convoys have realistic limits and infrastructure project rewards are doubled (200 %).']],
+  ['objectiveReward', ['Modificadores económicos', 'Economic modifiers'], [[2, ['150 % de recompensa', '150 % reward']], [0, ['100 % de recompensa', '100 % reward']], [3, ['90 % de recompensa', '90 % reward']]]],
+  ['bridges', ['Coste de los puentes', 'Bridge cost'], [[2, ['70 % de los recursos', '70 % of the resources']], [0, ['100 % de los recursos', '100 % of the resources']], [3, ['130 % de los recursos', '130 % of the resources']]]],
+  ['recovery', ['Reglas de evacuación', 'Evacuation rules'], [[0, ['Rescate al MOB por 1 ficha', 'Recovery to the MOB for 1 token']], [3, ['5 fichas al MOB o 1.000 $ a la base', '5 tokens to the MOB or $1,000 to the base']], [4, ['5.000 $ a la base (sin MOB)', '$5,000 to the base (no MOB)']], [5, ['10.000 $ a la base', '$10,000 to the base']]]],
+  ['quarryZones', ['Tamaño de las canteras', 'Quarry radius size'], [[1, ['Trivial: radio enorme (2.000)', 'Trivial: huge radius (2,000)']], [0, ['100 % del radio', '100 % of the radius']], [3, ['50 % del radio', '50 % of the radius']], [4, ['35 % del radio', '35 % of the radius']]], { 1: ['Trivial', 'Trivial'] }],
+  ['vehicleCost', ['Coste de los vehículos', 'Vehicle cost'], [[1, ['Todos los vehículos desbloqueados', 'All vehicles unlocked']], [2, ['Todos desbloqueados · precios normales', 'All unlocked · normal prices']], [0, ['Precios normales', 'Normal prices']], [3, ['Compra 160 % · venta 90 %', 'Buy 160 % · sell 90 %']], [4, ['Compra 300 % · venta 80 %', 'Buy 300 % · sell 80 %']]]],
+  ['concreteConsumption', ['Consumo de hormigón', 'Concrete consumption'], [[0, ['100 %', '100 %']], [3, ['130 %', '130 %']], [4, ['160 %', '160 %']], [5, ['200 %', '200 %']]]],
+];
+function rf8DiffBody(sv) {
+  const hm = sv.hardmode || {}, base = svBaseline()?.hardmode || {};
+  const rows = RF8_HM.map(([k, lab, lv, help, names]) => {
+    const v = hm[k], ch = v !== base[k];
+    let ctl, eff;
+    if (lv === 'b') { ctl = [[true, L('Activado', 'On')], [false, L('Desactivado', 'Off')]].map(([x, n]) => `<button class="rf-chip${v === x ? ' on' : ''}" data-act="sv-hm" data-k="${k}" data-v="${x}" aria-pressed="${v === x}">${esc(n)}</button>`).join(''); eff = rf8L(help); }
+    else { ctl = lv.map(([x]) => `<button class="rf-chip${v === x ? ' on' : ''}" data-act="sv-hm" data-k="${k}" data-v="${x}" aria-pressed="${v === x}">${esc(rf8L((names && names[x]) || RF8_LV[x]))}</button>`).join(''); const cur = lv.find(([x]) => x === v); eff = cur ? rf8L(cur[1]) : L('Nivel no reconocido: se mantiene el de la partida.', 'Unrecognised level: the save value is kept.'); }
+    return `<div class="opt${ch ? ' ch' : ''}"><b>${esc(rf8L(lab))}${ch ? ' ●' : ''}</b><span class="seg" role="group" aria-label="${esc(rf8L(lab))}">${ctl}</span><p>${esc(eff)}</p></div>`;
+  }).join('');
+  return `<div class="rf-callout rf-plate"><div><b>${esc(L('Dificultad de esta partida', 'Difficulty of this save'))}</b><div>${esc(L('Son las opciones que el juego pide al crear la partida. Se guardan en esta partida y solo afectan a ella. Cambiarlas a mitad de partida es experimental: se hace una copia de seguridad antes de guardar.', 'These are the options the game asks for when you start a new game. They are stored in this save and only affect it. Changing them mid-game is experimental: a backup is made before saving.'))}${sv.hardmode && !sv.hardmode.present ? ' ' + esc(L('Esta partida no tenía opciones de dificultad guardadas: se muestran los valores normales.', 'This save had no difficulty options stored: normal values are shown.')) : ''}</div></div></div><div class="rf8-diff rf-plate" style="padding:4px 16px">${rows}</div>`;
+}
 function renderSaves(m) {
   const sv = S.save; const mask = s => s && s.length > 4 ? '••••' + s.slice(-4) : (s || '');
-  const tab = ['trucks', 'maps', 'backups'].includes(S.saveTab) ? S.saveTab : 'trucks';
+  const tab = ['trucks', 'maps', 'difficulty', 'backups'].includes(S.saveTab) ? S.saveTab : 'trucks';
   const colorsOf = s => s?.filePath === sv?.filePath && S.paint?.colors?.length ? S.paint.colors.slice(0, 3).map(c => `<i style="background:rgb(${c.join(',')})"></i>`).join('') : '';
   const slots = S.saves.map(s => { const on = sv?.filePath === s.filePath; const pct = on && sv.maps.length ? Math.round(sv.maps.filter(x => x.completed).length / sv.maps.length * 100) : null; return `<button class="rf-slot${on ? ' on' : ''}" data-act="slot" data-v="${esc(s.filePath)}"><span class="r1"><b>${esc(on && sv.companyName ? sv.companyName : s.slotName)}</b><em>${esc(s.slotName)}</em></span>${colorsOf(s) ? `<span class="rf-scol">${colorsOf(s)}</span>` : ''}<small>${esc(t('profile'))} ${esc(mask(s.profileId))}</small><small>${fmtDate(s.modifiedAt)}${s.size ? ' · ' + (s.size / 1024).toFixed(1) + ' KB' : ''}</small>${pct != null ? `<span class="rf-sbar"><i style="width:${pct}%"></i></span><small class="pg">${esc(L('MAPAS COMPLETADOS', 'MAPS COMPLETED'))} ${pct}%</small>` : ''}</button>`; }).join('');
   let ed = '';
@@ -1257,7 +1441,7 @@ function renderSaves(m) {
       `<label class="rf-kpi rf-plate"><span class="rf-lab">${esc(t('experience'))}</span><input class="big" type="text" inputmode="numeric" data-sf="xp" data-num="1" value="${esc(SV_NUM(sv.xp))}"><span class="rf-lab2">${esc(L('PUNTOS XP', 'XP POINTS'))}</span></label>` +
       `<div class="rf-kpi rf-plate rg"><div><span class="rf-lab">${esc(L('CAMIONES', 'TRUCKS'))}</span><b class="big g"><span id="rf-sv-ton">${on}</span><small>/${real.length}</small></b><span class="rf-lab2">${esc(L('DESBLOQUEADOS', 'UNLOCKED'))}</span></div>${svRing(real.length ? on / real.length : 0, '#8fbf5a', L('Camiones desbloqueados', 'Unlocked trucks'), 'rf-sv-tring')}</div>` +
       `<div class="rf-kpi rf-plate rg"><div><span class="rf-lab">${esc(L('MAPAS', 'MAPS'))}</span><b class="big o"><span id="rf-sv-mdone">${done}</span><small>/${sv.maps.length}</small></b><span class="rf-lab2">${esc(L('COMPLETADOS', 'COMPLETED'))}</span></div>${svRing(sv.maps.length ? done / sv.maps.length : 0, 'var(--y)', L('Mapas completados', 'Completed maps'), 'rf-sv-mring')}</div></div>`;
-    const tabs = [['trucks', L('Camiones', 'Trucks'), `<b id="rf-sv-tabtrucks">${on}/${real.length}</b>`], ['maps', t('mapsResources'), `<b>${sv.maps.length}</b>`], ['backups', L('Copias de seguridad', 'Backups'), S.saveBackups ? `<b>${S.saveBackups.length}</b>` : '']]
+    const tabs = [['trucks', L('Camiones', 'Trucks'), `<b id="rf-sv-tabtrucks">${on}/${real.length}</b>`], ['maps', t('mapsResources'), `<b>${sv.maps.length}</b>`], ['difficulty', L('Dificultad', 'Difficulty'), ''], ['backups', L('Copias de seguridad', 'Backups'), S.saveBackups ? `<b>${S.saveBackups.length}</b>` : '']]
       .map(([k, l, c]) => `<button class="rf-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-act="stab" data-v="${k}">${esc(l)}${c}</button>`).join('');
     let tools = '', body = '';
     if (tab === 'trucks') {
@@ -1272,6 +1456,8 @@ function renderSaves(m) {
       tools = `<button class="rf-ghost" data-act="maps-unlock">${esc(t('unlockAllMaps'))}</button><button class="rf-ghost" data-act="maps-prog" data-v="0">${esc(t('resetProgress'))}</button><button class="rf-prim" data-act="maps-prog" data-v="100">${esc(t('completeAll'))}</button>`;
       body = `<div class="rf-mapsv"><div class="rf-maplist rf-plate"><div class="rf-sec">${esc(L('MAPAS', 'MAPS'))} · ${sv.maps.length}</div><div class="ls">${svMapList(sv)}</div><p class="rf-small">${esc(t('mapsResourcesHelp'))}</p></div>${svMapDetail(sv)}</div>`;
       svLoadThumbs(); svLoadMap(S.mapSel);
+    } else if (tab === 'difficulty') {
+      body = rf8DiffBody(sv);
     } else {
       tools = `<button class="rf-prim" data-act="sbk-make">${esc(L('Hacer copia ahora', 'Back up now'))}</button><button class="rf-ghost" data-act="sbk-folder">${esc(L('Abrir carpeta', 'Open folder'))}</button>`;
       const bk = S.saveBackups;
@@ -1296,7 +1482,7 @@ async function svClearFog() {
     const r = await RC().clearSaveFog({ filePath: sv.filePath, id });
     if (!r?.ok) throw new Error(r?.message);
     const keep = structuredClone(sv); await openSave(sv.filePath, false);
-    if (S.save) { for (const k of ['money', 'xp', 'companyName']) S.save[k] = keep[k]; S.save.trucks = keep.trucks; S.save.maps = keep.maps; }
+    if (S.save) { for (const k of ['money', 'xp', 'companyName']) S.save[k] = keep[k]; S.save.trucks = keep.trucks; S.save.maps = keep.maps; if (keep.hardmode) S.save.hardmode = keep.hardmode; }
     S.mapInfo = {}; S.saveBackups = null; toast('success', L('Niebla quitada', 'Fog cleared'));
   } catch (e) { fail(e); } finally { busy(null); render(); }
 }
@@ -1335,7 +1521,7 @@ async function svRestore(name, confirmed = false) {
 async function writeSave() {
   const sv = S.save; if (!sv || S.busy) return; busy(t('savingSaveGame'));
   try {
-    const r = await RC().writeSaveGame(JSON.parse(JSON.stringify({ filePath: sv.filePath, money: sv.money, xp: sv.xp, companyName: sv.companyName, trucks: sv.trucks, maps: sv.maps, buildingEdits: sv.bEdits || {} })));
+    const r = await RC().writeSaveGame(JSON.parse(JSON.stringify({ filePath: sv.filePath, money: sv.money, xp: sv.xp, companyName: sv.companyName, trucks: sv.trucks, maps: sv.maps, buildingEdits: sv.bEdits || {}, hardmode: sv.hardmode })));
     if (!r.ok) throw new Error(r.message); await openSave(sv.filePath, false); toast('success', t('saveGameSaved'));
   } catch (e) { fail(e); } finally { busy(null); render(); }
 }
@@ -1600,7 +1786,9 @@ async function act(a, v, el) {
     case 'rc-import': { const r = await RCSS().importRecipe(); if (r.ok && r.data) toast('success', `${L('Receta cargada', 'Recipe loaded')}: ${r.data.added} ${L('nuevos', 'new')}, ${r.data.updated} ${L('actualizados', 'updated')}`); else if (!r.ok) fail(r.message); await loadRecipe(); return render(); }
     // partidas
     case 'slot': S.savesLoading = true; render(); await openSave(v, false); S.savesLoading = false; return render();
+    case 'rf8-cis': return openCistern();
     case 'stab': S.saveTab = v; return render();
+    case 'sv-hm': { const sv = S.save; if (!sv?.hardmode) return; const k = el.dataset.k; const x = v === 'true' ? true : v === 'false' ? false : Number(v); sv.hardmode[k] = x; return render(); }
     case 'saves-find': return loadSaves(true);
     case 'saves-open': {
       try { const r = await RC().chooseSaveGame(); if (r) { S.save = structuredClone(r); if (!S.saves.some(s => s.filePath === r.filePath)) S.saves.unshift({ filePath: r.filePath, slotName: r.slotName, profileId: r.profileId, modifiedAt: r.modifiedAt, size: 0 }); render(); } } catch (err) { fail(err); } return;
