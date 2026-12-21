@@ -6,6 +6,8 @@
   <a href="https://github.com/KillNagaThul/Roadforge/releases/latest"><b>⬇ Download / Descargar</b></a> ·
   <a href="#english">English</a> ·
   <a href="#español">Español</a> ·
+  <a href="docs/GUIDE_EN.md"><b>📖 User guide</b></a> ·
+  <a href="docs/GUIA_ES.md"><b>📖 Guía de uso</b></a> ·
   <a href="NOTICE.md">Credits / Créditos</a>
 </p>
 
@@ -37,6 +39,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 | **Speedometer** | Speedometer (0–120 km/h) and tachometer on top of the game (F10), in 8 styles, also with the outside camera. They hide with Tab or Esc and come back when you accelerate; move and resize them in game (F11). Needs “Borderless window”. |
 | **Extras** | Infinite sand (F9) with a custom level and weightless sand, free roads, and a system tray mode that keeps F9 working. |
 
+> 📖 **New to Roadforge?** The [user guide](docs/GUIDE_EN.md) explains every value, with steps for rollers, dozers, drive per axle and rear-wheel steering.
+
 ### Screenshots
 
 <p align="center">
@@ -59,8 +63,8 @@ High-contrast steel interface with three themes (Forge Industrial, Forge Enginee
 
 If you already applied changes with 7.0.6 or the original 7.0.7 release, follow the [recovery guide](docs/RESTAURACION.md#recover-roadcraft-after-applying-earlier-adjustments).
 
-1. Download **Roadforge_7.6.0.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
-2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_7.6.0.exe`.
+1. Download **Roadforge_8.0.0.zip** from [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) and unzip it.
+2. Close Roadforge and ROADCRAFT, then run `Instalar_Roadforge_8.0.0.exe`.
 3. It installs over any previous version and keeps your data, drafts, recipes and saves.
 
 The installer is **not code-signed**, so Windows SmartScreen or your antivirus may warn you: *More info → Run anyway*. You can verify the file with the SHA-256 in `SHA256SUMS.txt`.
@@ -98,6 +102,8 @@ Interfaz de acero de alto contraste con tres temas (Forge Industrial, Forge Engi
 | **Velocímetro** | Velocímetro (0–120 km/h) y cuentarrevoluciones encima del juego (F10), en 8 estilos, también con la cámara exterior. Se ocultan con Tab o Esc y vuelven al acelerar; se mueven y cambian de tamaño en el juego (F11). Necesita «Ventana sin bordes». |
 | **Extras** | Arena infinita (F9) con nivel personalizado y arena sin peso, carreteras libres y modo bandeja con F9 activo. |
 
+> 📖 **¿Empiezas con Roadforge?** La [guía de uso](docs/GUIA_ES.md) explica cada valor, con pasos para rodillos, topadoras, tracción por eje y giro de las ruedas traseras.
+
 ### Capturas
 
 <p align="center">
@@ -119,8 +125,8 @@ Interfaz de acero de alto contraste con tres temas (Forge Industrial, Forge Engi
 
 Si ya aplicaste ajustes con 7.0.6 o la primera publicación de 7.0.7, consulta la [guía de restauración](docs/RESTAURACION.md).
 
-1. Descarga **Roadforge_7.6.0.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
-2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_7.6.0.exe`.
+1. Descarga **Roadforge_8.0.0.zip** desde [Releases](https://github.com/KillNagaThul/Roadforge/releases/latest) y descomprímelo.
+2. Cierra Roadforge y ROADCRAFT y ejecuta `Instalar_Roadforge_8.0.0.exe`.
 3. Se instala encima de la versión anterior y conserva tus datos, borradores, recetas y partidas.
 
 El instalador **no está firmado**: SmartScreen o el antivirus pueden avisar. Pulsa «Más información → Ejecutar de todas formas». Puedes comprobarlo con el SHA-256 de `SHA256SUMS.txt`.
