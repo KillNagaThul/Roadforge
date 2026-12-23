@@ -11,6 +11,14 @@ The copyright notice and license are kept in `LICENSE`.
 Las modificaciones de Roadforge (interfaz propia, ajustes de ruedas, «Mis modificaciones», gestor de mods,
 instalador, etc.) son Copyright (c) 2026 TCN Design Studio, también bajo licencia MIT.
 
+## Arena infinita / Infinite sand (F9)
+Basada en el script de Cheat Engine **Infinite sand RoadCraft**, de **DeliveryB00yNL**
+(<https://www.nexusmods.com/roadcraft/mods/77>), modificado y convertido en un programa auxiliar para Roadforge.
+El script original pertenece a su autor y no está cubierto por la licencia MIT de Roadforge.
+
+Based on the Cheat Engine script **Infinite sand RoadCraft** by **DeliveryB00yNL**, modified and turned into a
+standalone helper for Roadforge. The original script belongs to its author and is not covered by Roadforge's MIT license.
+
 ## Componentes de terceros / Third-party components
 | Componente | Licencia | Texto |
 |---|---|---|
